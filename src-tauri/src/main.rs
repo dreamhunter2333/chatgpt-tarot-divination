@@ -128,28 +128,24 @@ fn main() {
                     let remaining = deadline.saturating_duration_since(Instant::now());
                     rx.recv_timeout(remaining).ok().flatten()
                 });
-                match port {
-                    Some(port) => {
-                        if !wait_for_sidecar(&handle, port, deadline) {
-                            log::error!("[tauri] Sidecar not reachable on port {port}");
-                        }
-                    }
-                    None => {
-                        log::error!("[tauri] Sidecar did not report a listening port");
-                    }
+                let Some(port) = port else {
+                    log::error!("[tauri] Sidecar did not report a listening port");
+                    handle.exit(1);
+                    return;
+                };
+                if !wait_for_sidecar(&handle, port, deadline) {
+                    log::error!("[tauri] Sidecar not reachable on port {port}");
                 }
                 let main_handle = handle.clone();
                 if let Err(e) = handle.run_on_main_thread(move || {
                     let window = match WebviewWindowBuilder::from_config(&main_handle, &window_config)
                     {
-                        Ok(mut builder) => {
-                            if let Some(port) = port {
-                                builder = builder.initialization_script(format!(
-                                    "window.__API_BASE__ = 'http://127.0.0.1:{port}';"
-                                ));
-                            }
-                            builder.visible(true).build()
-                        }
+                        Ok(builder) => builder
+                            .initialization_script(format!(
+                                "window.__API_BASE__ = 'http://127.0.0.1:{port}';"
+                            ))
+                            .visible(true)
+                            .build(),
                         Err(e) => Err(e),
                     };
                     if let Err(e) = window {

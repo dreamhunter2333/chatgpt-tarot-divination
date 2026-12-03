@@ -51,6 +51,8 @@ if __name__ == "__main__":
     # 12333 keeps standalone runs working
     requested_port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 12333
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if sys.platform != "win32":
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     sock.bind(("127.0.0.1", requested_port))
     actual_port = sock.getsockname()[1]
     print(f"SIDECAR_PORT={actual_port}", flush=True)
