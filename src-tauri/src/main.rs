@@ -1,63 +1,88 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::net::{SocketAddr, TcpListener, TcpStream};
-use std::sync::Mutex;
+use std::net::{SocketAddr, TcpStream};
+use std::sync::{mpsc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{Manager, RunEvent, WebviewWindowBuilder};
 use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
 const SIDECAR_TIMEOUT: Duration = Duration::from_secs(120);
+const SIDECAR_PORT_PREFIX: &str = "SIDECAR_PORT=";
 
 struct Sidecar(Mutex<Option<CommandChild>>);
 
-// a fixed port breaks when another program holds it, so ask the OS for a free one
-fn free_port() -> std::io::Result<u16> {
-    Ok(TcpListener::bind(("127.0.0.1", 0))?.local_addr()?.port())
-}
-
-fn spawn_sidecar(app: &tauri::AppHandle, port: u16) -> Result<(), String> {
+fn spawn_sidecar(app: &tauri::AppHandle) -> Result<mpsc::Receiver<Option<u16>>, String> {
     let (mut rx, child) = app
         .shell()
         .sidecar("awsl-divination")
         .map_err(|e| e.to_string())?
-        .args(["--port", &port.to_string()])
+        .args(["--port", "0"])
         .spawn()
         .map_err(|e| e.to_string())?;
     *app.state::<Sidecar>().0.lock().unwrap() = Some(child);
 
+    let (port_tx, port_rx) = mpsc::channel();
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
+        let mut port_tx = Some(port_tx);
         while let Some(event) = rx.recv().await {
             match event {
-                CommandEvent::Stdout(line) | CommandEvent::Stderr(line) => {
+                CommandEvent::Stdout(line) => {
+                    let text = String::from_utf8_lossy(&line);
+                    let trimmed = text.trim();
+                    if let Some(port_str) = trimmed.strip_prefix(SIDECAR_PORT_PREFIX) {
+                        if let Ok(port) = port_str.parse::<u16>() {
+                            if let Some(tx) = port_tx.take() {
+                                let _ = tx.send(Some(port));
+                            }
+                        }
+                    }
+                    log::info!("[sidecar] {trimmed}");
+                }
+                CommandEvent::Stderr(line) => {
                     log::info!("[sidecar] {}", String::from_utf8_lossy(&line).trim_end());
                 }
                 CommandEvent::Terminated(payload) => {
                     log::warn!("[sidecar] terminated: {:?}", payload.code);
                     app.state::<Sidecar>().0.lock().unwrap().take();
+                    if let Some(tx) = port_tx.take() {
+                        let _ = tx.send(None);
+                    }
                 }
                 _ => {}
             }
         }
+        if let Some(tx) = port_tx.take() {
+            let _ = tx.send(None);
+        }
     });
-    Ok(())
+    Ok(port_rx)
 }
 
-fn wait_for_sidecar(app: &tauri::AppHandle, port: u16) -> bool {
+enum SidecarStatus {
+    Ready,
+    Terminated,
+    TimedOut,
+}
+
+fn wait_for_sidecar(app: &tauri::AppHandle, port: u16, deadline: Instant) -> SidecarStatus {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    let deadline = Instant::now() + SIDECAR_TIMEOUT;
     while Instant::now() < deadline {
         if app.state::<Sidecar>().0.lock().unwrap().is_none() {
-            return false;
+            return SidecarStatus::Terminated;
         }
         if TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_ok() {
-            return true;
+            return SidecarStatus::Ready;
         }
         std::thread::sleep(Duration::from_millis(250));
     }
-    false
+    if app.state::<Sidecar>().0.lock().unwrap().is_none() {
+        SidecarStatus::Terminated
+    } else {
+        SidecarStatus::TimedOut
+    }
 }
 
 fn shutdown_sidecar(app: &tauri::AppHandle) {
@@ -91,22 +116,65 @@ fn main() {
         .manage(Sidecar(Mutex::new(None)))
         .setup(|app| {
             let handle = app.handle().clone();
-            let port = free_port()?;
-            if let Err(e) = spawn_sidecar(&handle, port) {
-                log::error!("[tauri] Failed to spawn sidecar: {e}");
-            }
-            // The frontend reads the sidecar address from this global before any request.
-            let window_config = app.config().app.windows.first().ok_or("missing window config")?;
-            WebviewWindowBuilder::from_config(app.handle(), window_config)?
-                .initialization_script(format!("window.__API_BASE__ = 'http://127.0.0.1:{port}';"))
-                .build()?;
-            // Show the window only after the backend is reachable, without blocking the event loop.
-            std::thread::spawn(move || {
-                if !wait_for_sidecar(&handle, port) {
-                    log::error!("[tauri] Sidecar not reachable on port {port}");
+            let port_rx = match spawn_sidecar(&handle) {
+                Ok(rx) => Some(rx),
+                Err(e) => {
+                    log::error!("[tauri] Failed to spawn sidecar: {e}");
+                    None
                 }
-                if let Some(window) = handle.get_webview_window("main") {
-                    let _ = window.show();
+            };
+            let window_config = app
+                .config()
+                .app
+                .windows
+                .first()
+                .ok_or("missing window config")?
+                .clone();
+            // Create the webview only after the sidecar binds its ephemeral port and
+            // starts accepting connections so the first frontend requests do not race startup.
+            std::thread::spawn(move || {
+                let deadline = Instant::now() + SIDECAR_TIMEOUT;
+                let port = port_rx.and_then(|rx| {
+                    let remaining = deadline.saturating_duration_since(Instant::now());
+                    rx.recv_timeout(remaining).ok().flatten()
+                });
+                let Some(port) = port else {
+                    log::error!("[tauri] Sidecar did not report a listening port");
+                    handle.exit(1);
+                    return;
+                };
+                match wait_for_sidecar(&handle, port, deadline) {
+                    SidecarStatus::Ready => {}
+                    SidecarStatus::Terminated => {
+                        log::error!("[tauri] Sidecar terminated before accepting connections on port {port}");
+                        handle.exit(1);
+                        return;
+                    }
+                    SidecarStatus::TimedOut => {
+                        log::error!("[tauri] Sidecar not reachable on port {port} before timeout");
+                        handle.exit(1);
+                        return;
+                    }
+                }
+                let main_handle = handle.clone();
+                if let Err(e) = handle.run_on_main_thread(move || {
+                    let window = match WebviewWindowBuilder::from_config(&main_handle, &window_config)
+                    {
+                        Ok(builder) => builder
+                            .initialization_script(format!(
+                                "window.__API_BASE__ = 'http://127.0.0.1:{port}';"
+                            ))
+                            .visible(true)
+                            .build(),
+                        Err(e) => Err(e),
+                    };
+                    if let Err(e) = window {
+                        log::error!("[tauri] Failed to create main window: {e}");
+                        main_handle.exit(1);
+                    }
+                }) {
+                    log::error!("[tauri] Failed to dispatch window creation: {e}");
+                    handle.exit(1);
                 }
             });
             Ok(())
