@@ -61,18 +61,28 @@ fn spawn_sidecar(app: &tauri::AppHandle) -> Result<mpsc::Receiver<Option<u16>>, 
     Ok(port_rx)
 }
 
-fn wait_for_sidecar(app: &tauri::AppHandle, port: u16, deadline: Instant) -> bool {
+enum SidecarStatus {
+    Ready,
+    Terminated,
+    TimedOut,
+}
+
+fn wait_for_sidecar(app: &tauri::AppHandle, port: u16, deadline: Instant) -> SidecarStatus {
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
     while Instant::now() < deadline {
         if app.state::<Sidecar>().0.lock().unwrap().is_none() {
-            return false;
+            return SidecarStatus::Terminated;
         }
         if TcpStream::connect_timeout(&addr, Duration::from_millis(500)).is_ok() {
-            return true;
+            return SidecarStatus::Ready;
         }
         std::thread::sleep(Duration::from_millis(250));
     }
-    false
+    if app.state::<Sidecar>().0.lock().unwrap().is_none() {
+        SidecarStatus::Terminated
+    } else {
+        SidecarStatus::TimedOut
+    }
 }
 
 fn shutdown_sidecar(app: &tauri::AppHandle) {
@@ -133,8 +143,18 @@ fn main() {
                     handle.exit(1);
                     return;
                 };
-                if !wait_for_sidecar(&handle, port, deadline) {
-                    log::error!("[tauri] Sidecar not reachable on port {port}");
+                match wait_for_sidecar(&handle, port, deadline) {
+                    SidecarStatus::Ready => {}
+                    SidecarStatus::Terminated => {
+                        log::error!("[tauri] Sidecar terminated before accepting connections on port {port}");
+                        handle.exit(1);
+                        return;
+                    }
+                    SidecarStatus::TimedOut => {
+                        log::error!("[tauri] Sidecar not reachable on port {port} before timeout");
+                        handle.exit(1);
+                        return;
+                    }
                 }
                 let main_handle = handle.clone();
                 if let Err(e) = handle.run_on_main_thread(move || {
