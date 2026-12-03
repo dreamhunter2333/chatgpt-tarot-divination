@@ -20,7 +20,11 @@ import { RefreshCw, Sparkles } from 'lucide-react'
 import MainLayout from '@/layouts/MainLayout'
 import { API_BASE } from '@/config/api'
 
-const INITIAL_RETRY_DELAYS_MS = [500, 1000, 1500]
+const INITIAL_RETRY_DELAYS_MS = [
+  500, 500, 1000, 1000, 1000,
+  2000, 2000, 2000, 2000, 2000,
+  2000, 2000, 2000, 2000, 2000,
+]
 
 
 function App() {
@@ -31,10 +35,12 @@ function App() {
   } = useGlobalState()
 
   const [loading, setLoading] = useState(false)
+  const [retryCount, setRetryCount] = useState(0)
   const mountedRef = useRef(true)
 
   const fetchSettings = useCallback(async (retryDelays: number[] = []) => {
     setLoading(true)
+    setRetryCount(0)
     try {
       for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
         try {
@@ -58,6 +64,7 @@ function App() {
           return
         } catch (error) {
           if (attempt < retryDelays.length) {
+            setRetryCount(attempt + 1)
             await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]))
             if (!mountedRef.current) return
             continue
@@ -72,6 +79,7 @@ function App() {
     } finally {
       if (mountedRef.current) {
         setLoading(false)
+        setRetryCount(0)
       }
     }
   }, [jwt, setSettings])
@@ -95,7 +103,9 @@ function App() {
               <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 text-primary animate-pulse" />
             </div>
             <p className="text-sm font-medium text-muted-foreground animate-pulse">
-              星辰指引中...
+              {retryCount > 0
+                ? `正在连接服务（第 ${retryCount}/${INITIAL_RETRY_DELAYS_MS.length} 次重试）...`
+                : '星辰指引中...'}
             </p>
           </div>
         </div>
