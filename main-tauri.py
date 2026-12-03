@@ -1,4 +1,5 @@
 import logging
+import socket
 import sys
 import threading
 import uvicorn
@@ -46,9 +47,19 @@ def start_input_thread(server: uvicorn.Server):
 
 
 if __name__ == "__main__":
-    # the tauri app passes a free port picked at launch, 12333 keeps standalone runs working
-    port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 12333
+    # pass `--port 0` to let the OS bind an ephemeral port with no TOCTOU race;
+    # 12333 keeps standalone runs working
+    requested_port = int(sys.argv[sys.argv.index("--port") + 1]) if "--port" in sys.argv else 12333
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.bind(("127.0.0.1", requested_port))
+    actual_port = sock.getsockname()[1]
+    print(f"SIDECAR_PORT={actual_port}", flush=True)
     # cap the wait for in-flight streams, otherwise quitting mid divination keeps the sidecar alive
-    server = uvicorn.Server(uvicorn.Config(app, port=port, timeout_graceful_shutdown=3))
+    server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=actual_port, timeout_graceful_shutdown=3)
+    )
     start_input_thread(server)
-    server.run()
+    try:
+        server.run(sockets=[sock])
+    finally:
+        sock.close()

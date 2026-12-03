@@ -35,60 +35,75 @@ function App() {
   } = useGlobalState()
 
   const [loading, setLoading] = useState(false)
-  const [retryCount, setRetryCount] = useState(0)
-  const mountedRef = useRef(true)
+  const activeRequestRef = useRef<AbortController | null>(null)
 
   const fetchSettings = useCallback(async (retryDelays: number[] = []) => {
+    activeRequestRef.current?.abort()
+    const controller = new AbortController()
+    activeRequestRef.current = controller
+    const { signal } = controller
+
     setLoading(true)
-    setRetryCount(0)
     try {
       for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+        if (signal.aborted) return
         try {
           const response = await fetch(`${API_BASE}/api/v1/settings`, {
             method: 'GET',
+            signal,
             headers: {
               Authorization: `Bearer ${jwt || 'xxx'}`,
               'Content-Type': 'application/json',
             },
           })
-          if (!mountedRef.current) return
+          if (signal.aborted) return
           if (response.ok) {
             const data = await response.json()
+            if (signal.aborted) return
             setSettings({ ...data, fetched: true, error: null })
           } else {
             setSettings({
               fetched: true,
-              error: `Failed to fetch settings: ${response.status} ${response.statusText}`,
+              error: `获取配置失败（${response.status}${response.statusText ? ` ${response.statusText}` : ''}）`,
             })
           }
           return
         } catch (error) {
+          if (signal.aborted) return
           if (attempt < retryDelays.length) {
-            setRetryCount(attempt + 1)
-            await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]))
-            if (!mountedRef.current) return
+            await new Promise<void>((resolve) => {
+              const timer = setTimeout(() => {
+                signal.removeEventListener('abort', onAbort)
+                resolve()
+              }, retryDelays[attempt])
+              const onAbort = () => {
+                clearTimeout(timer)
+                resolve()
+              }
+              signal.addEventListener('abort', onAbort, { once: true })
+            })
+            if (signal.aborted) return
             continue
           }
           console.error(error)
           setSettings({
             fetched: true,
-            error: `Failed to fetch settings: ${error instanceof Error ? error.message : String(error)}`,
+            error: '无法连接到后端服务，请稍后重试',
           })
         }
       }
     } finally {
-      if (mountedRef.current) {
+      if (activeRequestRef.current === controller) {
+        activeRequestRef.current = null
         setLoading(false)
-        setRetryCount(0)
       }
     }
   }, [jwt, setSettings])
 
   useEffect(() => {
-    mountedRef.current = true
     fetchSettings(INITIAL_RETRY_DELAYS_MS)
     return () => {
-      mountedRef.current = false
+      activeRequestRef.current?.abort()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -103,9 +118,7 @@ function App() {
               <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 text-primary animate-pulse" />
             </div>
             <p className="text-sm font-medium text-muted-foreground animate-pulse">
-              {retryCount > 0
-                ? `正在连接服务（第 ${retryCount}/${INITIAL_RETRY_DELAYS_MS.length} 次重试）...`
-                : '星辰指引中...'}
+              星辰指引中...
             </p>
           </div>
         </div>
