@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { useGlobalState } from '@/store'
@@ -15,9 +15,12 @@ import DreamPage from '@/pages/divination/DreamPage'
 import PlumFlowerPage from '@/pages/divination/PlumFlowerPage'
 import FatePage from '@/pages/divination/FatePage'
 import { Alert, AlertDescription } from '@/components/ui/alert'
-import { Sparkles } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { RefreshCw, Sparkles } from 'lucide-react'
 import MainLayout from '@/layouts/MainLayout'
 import { API_BASE } from '@/config/api'
+
+const INITIAL_RETRY_DELAYS_MS = [500, 1000, 1500]
 
 
 function App() {
@@ -28,39 +31,57 @@ function App() {
   } = useGlobalState()
 
   const [loading, setLoading] = useState(false)
+  const mountedRef = useRef(true)
 
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async (retryDelays: number[] = []) => {
     setLoading(true)
     try {
-      const response = await fetch(`${API_BASE}/api/v1/settings`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${jwt || 'xxx'}`,
-          'Content-Type': 'application/json',
-        },
-      })
-      if (response.ok) {
-        const data = await response.json()
-        setSettings({ ...data, fetched: true, error: null })
-      } else {
-        setSettings({
-          fetched: true,
-          error: `Failed to fetch settings: ${response.status} ${response.statusText}`,
-        })
+      for (let attempt = 0; attempt <= retryDelays.length; attempt++) {
+        try {
+          const response = await fetch(`${API_BASE}/api/v1/settings`, {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${jwt || 'xxx'}`,
+              'Content-Type': 'application/json',
+            },
+          })
+          if (!mountedRef.current) return
+          if (response.ok) {
+            const data = await response.json()
+            setSettings({ ...data, fetched: true, error: null })
+          } else {
+            setSettings({
+              fetched: true,
+              error: `Failed to fetch settings: ${response.status} ${response.statusText}`,
+            })
+          }
+          return
+        } catch (error) {
+          if (attempt < retryDelays.length) {
+            await new Promise((resolve) => setTimeout(resolve, retryDelays[attempt]))
+            if (!mountedRef.current) return
+            continue
+          }
+          console.error(error)
+          setSettings({
+            fetched: true,
+            error: `Failed to fetch settings: ${error instanceof Error ? error.message : String(error)}`,
+          })
+        }
       }
-    } catch (error) {
-      console.error(error)
-      setSettings({
-        fetched: true,
-        error: `Failed to fetch settings: ${error instanceof Error ? error.message : String(error)}`,
-      })
     } finally {
-      setLoading(false)
+      if (mountedRef.current) {
+        setLoading(false)
+      }
     }
-  }
+  }, [jwt, setSettings])
 
   useEffect(() => {
-    fetchSettings()
+    mountedRef.current = true
+    fetchSettings(INITIAL_RETRY_DELAYS_MS)
+    return () => {
+      mountedRef.current = false
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -81,6 +102,21 @@ function App() {
       )}
 
       <MainLayout>
+        {settings.error && (
+          <Alert variant="destructive" className="glass mb-6 flex items-center justify-between gap-4">
+            <AlertDescription>{settings.error}</AlertDescription>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchSettings()}
+              disabled={loading}
+              className="shrink-0 gap-1.5"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              重试
+            </Button>
+          </Alert>
+        )}
         {settings.fetched && !settings.error ? (
           <Routes>
             <Route path="/" element={<MarketPage />} />
@@ -98,9 +134,11 @@ function App() {
             <Route path="/history/:type" element={<HistoryPage />} />
           </Routes>
         ) : settings.error ? (
-          <Alert variant="destructive" className="glass">
-            <AlertDescription>{settings.error}</AlertDescription>
-          </Alert>
+          <Routes>
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/about" element={<AboutPage />} />
+            <Route path="*" element={null} />
+          </Routes>
         ) : null}
       </MainLayout>
       <Toaster />

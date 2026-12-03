@@ -95,18 +95,36 @@ fn main() {
             if let Err(e) = spawn_sidecar(&handle, port) {
                 log::error!("[tauri] Failed to spawn sidecar: {e}");
             }
-            // The frontend reads the sidecar address from this global before any request.
-            let window_config = app.config().app.windows.first().ok_or("missing window config")?;
-            WebviewWindowBuilder::from_config(app.handle(), window_config)?
-                .initialization_script(format!("window.__API_BASE__ = 'http://127.0.0.1:{port}';"))
-                .build()?;
-            // Show the window only after the backend is reachable, without blocking the event loop.
+            let window_config = app
+                .config()
+                .app
+                .windows
+                .first()
+                .ok_or("missing window config")?
+                .clone();
+            // Create the webview only after the backend is reachable so the first
+            // frontend requests do not race sidecar startup.
             std::thread::spawn(move || {
                 if !wait_for_sidecar(&handle, port) {
                     log::error!("[tauri] Sidecar not reachable on port {port}");
                 }
-                if let Some(window) = handle.get_webview_window("main") {
-                    let _ = window.show();
+                let main_handle = handle.clone();
+                if let Err(e) = handle.run_on_main_thread(move || {
+                    let window = match WebviewWindowBuilder::from_config(&main_handle, &window_config)
+                    {
+                        Ok(builder) => builder
+                            .initialization_script(format!(
+                                "window.__API_BASE__ = 'http://127.0.0.1:{port}';"
+                            ))
+                            .visible(true)
+                            .build(),
+                        Err(e) => Err(e),
+                    };
+                    if let Err(e) = window {
+                        log::error!("[tauri] Failed to create main window: {e}");
+                    }
+                }) {
+                    log::error!("[tauri] Failed to dispatch window creation: {e}");
                 }
             });
             Ok(())
