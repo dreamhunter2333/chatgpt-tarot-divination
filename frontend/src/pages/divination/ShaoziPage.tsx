@@ -25,18 +25,18 @@ export default function ShaoziPage() {
   const calc = useMemo(() => calculateShaozi(birthday, sex), [birthday, sex])
 
   const handleSubmit = () => {
+    if (!calc) return
     const date = new Date(birthday)
+    if (Number.isNaN(date.getTime())) return
     const pad = (n: number) => String(n).padStart(2, '0')
     const formattedBirthday =
       `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
       `${pad(date.getHours())}:${pad(date.getMinutes())}:00`
 
-    const codeSummary = calc ? formatShaoziSummary(calc, formattedBirthday) : ''
+    const codeSummary = formatShaoziSummary(calc, formattedBirthday)
 
     divination.onSubmit({
-      prompt: calc
-        ? `${calc.pillars.join(' ')} · 本命码 ${calc.primaryCode} · ${calc.preHeaven.name}`
-        : formattedBirthday,
+      prompt: `${calc.pillars.join(' ')} · 本命码 ${calc.primaryCode} · ${calc.preHeaven.name}`,
       shaozi: {
         birthday: formattedBirthday,
         sex,

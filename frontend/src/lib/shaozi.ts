@@ -139,7 +139,9 @@ export interface ShaoziCalculation {
 }
 
 /**
- * 按《康节说易全书·邵子神数》与《河洛理数》正统规则计算八字密码与前后天命卦。
+ * 基于《河洛理数》干支配数、天地数、前后天命卦与元堂动爻规则，
+ * 推演确定性的四位八进制数理密码（每位 1..8，不含 0 与 9），供 AI 结合传统易理进行解盘。
+ * 注：本算法不内置版权原书条文库，密码为河洛卦数推演标识。
  */
 export function calculateShaozi(birthdayStr: string, sex: '男' | '女'): ShaoziCalculation | null {
   const date = new Date(birthdayStr)
