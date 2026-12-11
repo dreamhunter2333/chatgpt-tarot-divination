@@ -1,26 +1,29 @@
-import { useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import { Solar } from 'lunar-javascript'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { DivinationCardHeader } from '@/components/DivinationCardHeader'
-import { ResultDrawer } from '@/components/ResultDrawer'
+import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
-import { Sparkles, Eye, Loader2 } from 'lucide-react'
+import { Clock } from 'lucide-react'
 
 const CONFIG = getDivinationOption('birthday')!
 
+function formatLocalDateTimeInput(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
 export default function BirthdayPage() {
   const [birthday, setBirthday] = useLocalStorage('birthday', '2000-08-17T00:00')
-  const [lunarBirthday, setLunarBirthday] = useState('')
-  const { result, loading, resultLoading, streaming, showDrawer, setShowDrawer, onSubmit } =
-    useDivination('birthday')
+  const divination = useDivination('birthday')
 
-  const computeLunarBirthday = (birthdayStr: string) => {
+  const lunarInfo = useMemo(() => {
     try {
-      const date = new Date(birthdayStr)
+      const date = new Date(birthday)
+      if (Number.isNaN(date.getTime())) return null
       const solar = Solar.fromYmdHms(
         date.getFullYear(),
         date.getMonth() + 1,
@@ -29,94 +32,109 @@ export default function BirthdayPage() {
         date.getMinutes(),
         date.getSeconds()
       )
-      setLunarBirthday(solar.getLunar().toFullString())
-    } catch (error) {
-      console.error(error)
-      setLunarBirthday('转换失败')
+      const lunar = solar.getLunar()
+      const eightChar = lunar.getEightChar()
+      return {
+        fullText: lunar.toFullString(),
+        yearPillar: eightChar.getYear(),
+        monthPillar: eightChar.getMonth(),
+        dayPillar: eightChar.getDay(),
+        timePillar: eightChar.getTime(),
+        zodiac: lunar.getYearShengXiao(),
+      }
+    } catch {
+      return null
     }
-  }
-
-  useEffect(() => {
-    computeLunarBirthday(birthday)
   }, [birthday])
 
   const handleSubmit = () => {
-    // 将日期格式从 ISO 格式转换为后端期望的格式
     const date = new Date(birthday)
-    const formattedBirthday = date.getFullYear() + '-' +
-      String(date.getMonth() + 1).padStart(2, '0') + '-' +
-      String(date.getDate()).padStart(2, '0') + ' ' +
-      String(date.getHours()).padStart(2, '0') + ':' +
-      String(date.getMinutes()).padStart(2, '0') + ':' +
-      String(date.getSeconds()).padStart(2, '0')
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const formattedBirthday =
+      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+      `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 
-    onSubmit({
+    divination.onSubmit({
       prompt: formattedBirthday,
       birthday: formattedBirthday,
     })
   }
 
   return (
-    <DivinationCardHeader
+    <DivinationWorkspace
+      divinationType="birthday"
       title={CONFIG.title}
       description={CONFIG.description}
       icon={CONFIG.icon}
-      divinationType="birthday"
+      result={divination.result}
+      error={divination.error}
+      loading={divination.loading}
+      resultLoading={divination.resultLoading}
+      streaming={divination.streaming}
+      elapsedMs={divination.elapsedMs}
+      showDrawer={divination.showDrawer}
+      setShowDrawer={divination.setShowDrawer}
+      onSubmit={handleSubmit}
+      onStop={divination.stop}
+      onRetry={divination.retry}
+      canRetry={divination.canRetry}
+      submitLabel="排盘测算"
+      promptSummary={lunarInfo ? `${lunarInfo.yearPillar} ${lunarInfo.monthPillar} ${lunarInfo.dayPillar} ${lunarInfo.timePillar}` : birthday}
     >
-      <div className="max-w-2xl mx-auto">
-        <div className="space-y-4">
-          <div>
-            <Label className="block mb-2">生日</Label>
-            <Input
-              type="datetime-local"
-              value={birthday}
-              onChange={(e) => setBirthday(e.target.value)}
-              className="w-auto inline-block"
-            />
-          </div>
-          <div>
-            <Label>农历</Label>
-            <p className="text-sm mt-2 text-foreground/80">{lunarBirthday}</p>
-          </div>
-        </div>
-
-        <div className="flex gap-2 md:gap-3 justify-center pt-4 md:pt-6">
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="birthday-input" className="text-sm font-medium">
+            公历出生日期与时间
+          </Label>
           <Button
-            onClick={() => setShowDrawer(!showDrawer)}
-            variant="outline"
-            className="gap-2 flex-1 md:flex-initial md:min-w-[140px]"
-            disabled={!result}
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => setBirthday(formatLocalDateTimeInput(new Date()))}
+            className="h-7 px-2 gap-1 text-xs text-muted-foreground hover:text-foreground"
           >
-            <Eye className="h-4 w-4" />
-            查看结果
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="gap-2 flex-1 md:flex-initial md:min-w-[140px] bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                占卜中
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                开始占卜
-              </>
-            )}
+            <Clock className="h-3 w-3" />
+            此刻
           </Button>
         </div>
+        <Input
+          id="birthday-input"
+          type="datetime-local"
+          value={birthday}
+          onChange={(e) => setBirthday(e.target.value)}
+          className="h-11 font-mono-data"
+        />
       </div>
 
-      <ResultDrawer
-        show={showDrawer}
-        onClose={() => setShowDrawer(false)}
-        result={result}
-        loading={resultLoading}
-        streaming={streaming}
-      />
-    </DivinationCardHeader>
+      {/* 四柱八字实时排盘预览 */}
+      {lunarInfo ? (
+        <div className="rounded-xl border border-border/70 bg-muted/35 p-4 space-y-3">
+          <div className="grid grid-cols-4 gap-2 text-center">
+            {[
+              { label: '年柱', value: lunarInfo.yearPillar },
+              { label: '月柱', value: lunarInfo.monthPillar },
+              { label: '日柱', value: lunarInfo.dayPillar },
+              { label: '时柱', value: lunarInfo.timePillar },
+            ].map((pillar) => (
+              <div
+                key={pillar.label}
+                className="rounded-lg bg-card border border-border/60 py-2 px-1"
+              >
+                <div className="text-[11px] text-muted-foreground">{pillar.label}</div>
+                <div className="text-base font-serif-display font-semibold text-primary mt-0.5">
+                  {pillar.value}
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="text-xs text-muted-foreground leading-relaxed pt-1 border-t border-border/50">
+            <span className="font-medium text-foreground/80">农历：</span>
+            {lunarInfo.fullText}（生肖：{lunarInfo.zodiac}）
+          </div>
+        </div>
+      ) : (
+        <p className="text-xs text-destructive">请选择有效的出生日期与时间</p>
+      )}
+    </DivinationWorkspace>
   )
 }

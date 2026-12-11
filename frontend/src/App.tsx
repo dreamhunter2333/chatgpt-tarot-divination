@@ -1,24 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { useGlobalState } from '@/store'
-import MarketPage from '@/pages/Market'
-import AboutPage from '@/pages/About'
-import SettingsPage from '@/pages/Settings'
-import LoginPage from '@/pages/Login'
-import HistoryPage from '@/pages/History'
-import TarotPage from '@/pages/divination/TarotPage'
-import BirthdayPage from '@/pages/divination/BirthdayPage'
-import NewNamePage from '@/pages/divination/NewNamePage'
-import NamePage from '@/pages/divination/NamePage'
-import DreamPage from '@/pages/divination/DreamPage'
-import PlumFlowerPage from '@/pages/divination/PlumFlowerPage'
-import FatePage from '@/pages/divination/FatePage'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { RefreshCw, Sparkles } from 'lucide-react'
+import { Loader2, RefreshCw } from 'lucide-react'
 import MainLayout from '@/layouts/MainLayout'
 import { API_BASE } from '@/config/api'
+
+const MarketPage = lazy(() => import('@/pages/Market'))
+const AboutPage = lazy(() => import('@/pages/About'))
+const SettingsPage = lazy(() => import('@/pages/Settings'))
+const LoginPage = lazy(() => import('@/pages/Login'))
+const HistoryPage = lazy(() => import('@/pages/History'))
+const TarotPage = lazy(() => import('@/pages/divination/TarotPage'))
+const BirthdayPage = lazy(() => import('@/pages/divination/BirthdayPage'))
+const NewNamePage = lazy(() => import('@/pages/divination/NewNamePage'))
+const NamePage = lazy(() => import('@/pages/divination/NamePage'))
+const DreamPage = lazy(() => import('@/pages/divination/DreamPage'))
+const PlumFlowerPage = lazy(() => import('@/pages/divination/PlumFlowerPage'))
+const FatePage = lazy(() => import('@/pages/divination/FatePage'))
+const ZiweiPage = lazy(() => import('@/pages/divination/ZiweiPage'))
+
+function PageFallback() {
+  return (
+    <div className="flex items-center justify-center py-24 text-muted-foreground">
+      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+    </div>
+  )
+}
 
 const INITIAL_RETRY_DELAYS_MS = [
   500, 500, 1000, 1000, 1000,
@@ -110,23 +120,9 @@ function App() {
 
   return (
     <>
-      {loading && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-background/80 backdrop-blur-sm">
-          <div className="text-center space-y-4">
-            <div className="relative">
-              <div className="animate-spin rounded-full h-16 w-16 border-4 border-primary/20 border-t-primary mx-auto"></div>
-              <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 text-primary animate-pulse" />
-            </div>
-            <p className="text-sm font-medium text-muted-foreground animate-pulse">
-              星辰指引中...
-            </p>
-          </div>
-        </div>
-      )}
-
       <MainLayout>
         {settings.error && (
-          <Alert variant="destructive" className="glass mb-6 flex items-center justify-between gap-4">
+          <Alert variant="destructive" className="mb-6 flex items-center justify-between gap-4">
             <AlertDescription>{settings.error}</AlertDescription>
             <Button
               variant="outline"
@@ -135,12 +131,12 @@ function App() {
               disabled={loading}
               className="shrink-0 gap-1.5"
             >
-              <RefreshCw className="h-3.5 w-3.5" />
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               重试
             </Button>
           </Alert>
         )}
-        {settings.fetched && !settings.error ? (
+        <Suspense fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<MarketPage />} />
             <Route path="/about" element={<AboutPage />} />
@@ -151,18 +147,14 @@ function App() {
             <Route path="/divination/dream" element={<DreamPage />} />
             <Route path="/divination/plum_flower" element={<PlumFlowerPage />} />
             <Route path="/divination/fate" element={<FatePage />} />
+            <Route path="/divination/ziwei" element={<ZiweiPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/login/:login_type" element={<LoginPage />} />
+            <Route path="/history" element={<HistoryPage />} />
             <Route path="/history/:type" element={<HistoryPage />} />
           </Routes>
-        ) : settings.error ? (
-          <Routes>
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="*" element={null} />
-          </Routes>
-        ) : null}
+        </Suspense>
       </MainLayout>
       <Toaster />
     </>

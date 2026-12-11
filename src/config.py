@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     api_key: str = Field(default="", exclude=True)
     api_base: str = "https://api.openai.com/v1"
     model: str = "gpt-3.5-turbo"
-    # upstream api style: chat | responses
+    # upstream api style: chat | responses | messages
     api_style: str = "chat"
     # temperature used by the chat api, ignored by the responses api
     api_temperature: float = 0.9

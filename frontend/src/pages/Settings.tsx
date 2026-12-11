@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -7,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { DivinationCardHeader } from '@/components/DivinationCardHeader'
 import { useGlobalState, type ApiStyle } from '@/store'
-import { Save, Settings as SettingsIcon, ExternalLink, CheckCircle2 } from 'lucide-react'
+import { Save, Settings as SettingsIcon, ExternalLink, CheckCircle2, BookOpen, ArrowRight } from 'lucide-react'
 
 export default function SettingsPage() {
   const { customOpenAISettings, setCustomOpenAISettings, settings } = useGlobalState()
@@ -146,21 +147,22 @@ export default function SettingsPage() {
               <SelectContent>
                 <SelectItem value="chat">chat completions（/v1/chat/completions）</SelectItem>
                 <SelectItem value="responses">responses（/v1/responses）</SelectItem>
+                <SelectItem value="messages">messages（/v1/messages · Anthropic/Claude）</SelectItem>
               </SelectContent>
             </Select>
             <p className="text-xs md:text-sm text-muted-foreground">
-              推理类模型（如 gpt-6-luna）通常只能走 responses 接口
+              OpenAI 兼容接口选 chat，推理模型选 responses，Claude / Anthropic 兼容接口选 messages
             </p>
           </div>
 
-          {tempSettings.apiStyle === 'chat' ? (
+          {tempSettings.apiStyle === 'chat' || tempSettings.apiStyle === 'messages' ? (
             <div className="space-y-2 md:space-y-3">
               <Label htmlFor="temperature" className="text-sm md:text-base">Temperature</Label>
               <Input
                 id="temperature"
                 type="number"
                 min={0}
-                max={2}
+                max={tempSettings.apiStyle === 'messages' ? 1 : 2}
                 step={0.1}
                 value={tempSettings.temperature}
                 onChange={(e) =>
@@ -172,7 +174,9 @@ export default function SettingsPage() {
                 className="h-11"
               />
               <p className="text-xs md:text-sm text-muted-foreground">
-                0 - 2，越高越发散；不填则默认 0.9
+                {tempSettings.apiStyle === 'messages'
+                  ? '0 - 1，越高越发散；超过 1 将自动限制为 1'
+                  : '0 - 2，越高越发散；不填则默认 0.9'}
               </p>
             </div>
           ) : (
@@ -232,6 +236,20 @@ export default function SettingsPage() {
             </AlertDescription>
           </Alert>
         )}
+
+        <div className="mt-8 pt-6 border-t border-border/60 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+            <BookOpen className="h-4 w-4 shrink-0" />
+            <span>想了解七门占卜术的起源与含义？</span>
+          </div>
+          <Link
+            to="/about"
+            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4 shrink-0"
+          >
+            查看典籍
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     </DivinationCardHeader>
   )

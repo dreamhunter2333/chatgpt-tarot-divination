@@ -39,7 +39,16 @@ declare module 'lunar-javascript' {
     getLunar(): Lunar
   }
 
+  export class EightChar {
+    getYear(): string
+    getMonth(): string
+    getDay(): string
+    getTime(): string
+  }
+
   export class Lunar {
     toFullString(): string
+    getEightChar(): EightChar
+    getYearShengXiao(): string
   }
 }

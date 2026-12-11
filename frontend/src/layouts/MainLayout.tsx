@@ -1,276 +1,660 @@
-import { ReactNode, useEffect } from 'react'
+import { ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { motion, AnimatePresence } from 'framer-motion'
-import { ChevronDown, Info, LogIn, LogOut, Menu, Moon, Settings, Sparkles, Sun } from 'lucide-react'
+import { useTodayAlmanac } from '@/hooks/useTodayAlmanac'
+import {
+  ArrowLeft,
+  BookOpen,
+  Check,
+  ChevronsUpDown,
+  Compass,
+  History,
+  LogIn,
+  LogOut,
+  Moon,
+  Settings,
+  Sparkles,
+  Sun,
+  X,
+} from 'lucide-react'
 import { GithubIcon } from '@/components/GithubIcon'
 import { Button } from '@/components/ui/button'
 import {
-    DropdownMenu,
-    DropdownMenuContent,
-    DropdownMenuItem,
-    DropdownMenuLabel,
-    DropdownMenuSeparator,
-    DropdownMenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { DIVINATION_OPTIONS } from '@/config/constants'
+import { DIVINATION_OPTIONS, getDivinationOption } from '@/config/constants'
 import { formatRateLimit } from '@/utils/rateLimit'
 import { useGlobalState } from '@/store'
 import { useIsMobile } from '@/hooks'
 
 interface MainLayoutProps {
-    children: ReactNode
+  children: ReactNode
 }
 
 export default function MainLayout({ children }: MainLayoutProps) {
-    const navigate = useNavigate()
-    const { pathname } = useLocation()
-    const isMobile = useIsMobile()
-    const { isDark, toggleDark, settings, setJwt, customOpenAISettings } = useGlobalState()
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  const isMobile = useIsMobile()
+  const { isDark, toggleDark, settings, setJwt, customOpenAISettings } = useGlobalState()
 
-    useEffect(() => {
-        if (isDark) {
-            document.documentElement.classList.add('dark')
-        } else {
-            document.documentElement.classList.remove('dark')
-        }
-    }, [isDark])
+  useEffect(() => {
+    const root = document.documentElement
+    root.classList.toggle('dark', isDark)
+    root.style.colorScheme = isDark ? 'dark' : 'light'
+  }, [isDark])
 
-    const showAd = !isMobile && settings.ad_client && settings.ad_slot
+  const [switcherOpen, setSwitcherOpen] = useState(false)
+  const switcherDialogRef = useRef<HTMLDialogElement | null>(null)
+  const switcherTitleId = useId()
 
-    useEffect(() => {
-        if (!showAd || !settings.fetched) return
-        try {
-            // AdSense needs one push per rendered unit, and never twice for the same one
-            document.querySelectorAll('ins.adsbygoogle:not([data-ad-pushed])').forEach((unit) => {
-                unit.setAttribute('data-ad-pushed', '')
-                ;(window.adsbygoogle = window.adsbygoogle || []).push({})
-            })
-        } catch (e) {
-            console.error('AdSense error:', e)
-        }
-    }, [showAd, settings.fetched])
-
-    const logOut = () => {
-        setJwt('')
-        window.location.reload()
+  useEffect(() => {
+    const dialog = switcherDialogRef.current
+    if (!dialog) return
+    if (switcherOpen && !dialog.open) {
+      dialog.showModal()
+    } else if (!switcherOpen && dialog.open) {
+      dialog.close()
     }
+  }, [switcherOpen])
 
-    const quota = settings.user_name ? settings.user_rate_limit : settings.rate_limit
-    const status = !settings.fetched ? null
-        // an empty key falls back to the server key and quota
-        : customOpenAISettings.enable && customOpenAISettings.apiKey ? { label: '自定义 API', tone: 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25' }
-        : settings.enable_rate_limit ? { label: `${settings.user_name ? '已登录' : '游客'} · ${formatRateLimit(quota)}`, tone: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25' }
+  useEffect(() => {
+    const dialog = switcherDialogRef.current
+    if (!dialog) return
+    const onClose = () => {
+      dialog.returnValue = ''
+      setSwitcherOpen(false)
+    }
+    dialog.addEventListener('close', onClose)
+    return () => dialog.removeEventListener('close', onClose)
+  }, [])
+
+  // 为不支持 closedby="any" 的浏览器（如 Safari）提供轻触外部关闭回退
+  useEffect(() => {
+    const dialog = switcherDialogRef.current
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
+    let pressedOutside = false
+    const isOutside = (e: PointerEvent) => {
+      const rect = dialog.getBoundingClientRect()
+      return (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      )
+    }
+    const onDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e)
+    }
+    const onUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e)) dialog.close()
+      pressedOutside = false
+    }
+    dialog.addEventListener('pointerdown', onDown)
+    dialog.addEventListener('pointerup', onUp)
+    return () => {
+      dialog.removeEventListener('pointerdown', onDown)
+      dialog.removeEventListener('pointerup', onUp)
+    }
+  }, [])
+
+  const showAd =
+    !isMobile &&
+    Boolean(settings.ad_client?.startsWith('ca-pub-')) &&
+    Boolean(settings.ad_slot)
+
+  useEffect(() => {
+    if (!showAd || !settings.fetched || !settings.ad_client) return
+    // 仅在配置了合法 AdSense ID 时按需动态注入脚本，避免无广告场景额外外链请求
+    const scriptId = 'adsense-sdk-script'
+    if (!document.getElementById(scriptId)) {
+      const script = document.createElement('script')
+      script.id = scriptId
+      script.async = true
+      script.crossOrigin = 'anonymous'
+      script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(settings.ad_client)}`
+      document.head.appendChild(script)
+    }
+    try {
+      document.querySelectorAll('ins.adsbygoogle:not([data-ad-pushed])').forEach((unit) => {
+        unit.setAttribute('data-ad-pushed', '')
+        ;(window.adsbygoogle = window.adsbygoogle || []).push({})
+      })
+    } catch (e) {
+      console.error('AdSense error:', e)
+    }
+  }, [showAd, settings.fetched, settings.ad_client])
+
+  const almanac = useTodayAlmanac()
+  const todayLunar = almanac?.shortPillars || ''
+
+  const logOut = () => {
+    setJwt('')
+    window.location.reload()
+  }
+
+  const quota = settings.user_name ? settings.user_rate_limit : settings.rate_limit
+  const status = !settings.fetched
+    ? null
+    : customOpenAISettings.enable && customOpenAISettings.apiKey
+      ? {
+          label: '自定义 API',
+          tone: 'text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/25',
+        }
+      : settings.enable_rate_limit
+        ? {
+            label: `${settings.user_name ? '已登录' : '游客'} · ${formatRateLimit(quota)}`,
+            tone: 'text-amber-700 dark:text-amber-400 bg-amber-500/10 border-amber-500/25',
+          }
         : null
-    const navClass = (active: boolean) => active ? 'bg-accent text-foreground' : 'text-muted-foreground hover:text-foreground'
 
-    return (
-        <div className="min-h-screen bg-gradient-to-br from-background via-muted/10 to-primary/5 text-foreground overflow-x-hidden selection:bg-primary/30">
-            {/* Mystical Background Decorations */}
-            <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-                <div className="absolute top-0 left-1/4 w-[500px] h-[500px] bg-primary/10 rounded-full blur-[100px] animate-pulse" />
-                <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-secondary/10 rounded-full blur-[80px] animate-pulse delay-1000" />
-            </div>
+  // 移动端顶栏标题推导
+  const currentDivinationKey = pathname.startsWith('/divination/')
+    ? pathname.split('/')[2]
+    : null
+  const currentDivination = currentDivinationKey ? getDivinationOption(currentDivinationKey) : null
+  const mobileTitle = currentDivination
+    ? currentDivination.title
+    : pathname.startsWith('/history')
+      ? '占卜典录'
+      : pathname === '/settings'
+        ? 'API 设置'
+        : pathname === '/about'
+          ? '占卜典籍'
+          : pathname.startsWith('/login')
+            ? '账号登录'
+            : '灵枢占卜'
 
-            <div className="w-full px-4 md:px-8 py-4 md:py-6">
-                <div className="grid grid-cols-1 md:grid-cols-6 gap-6">
+  const isHome = pathname === '/'
+  const isDivinationRoute = pathname.startsWith('/divination')
 
-                    {/* Left Ad Column */}
-                    {showAd && (
-                        <div className="hidden md:block md:col-span-1">
-                            <ins
-                                className="adsbygoogle sticky top-4"
-                                style={{ display: 'block', minHeight: '600px' }}
-                                data-ad-client={settings.ad_client}
-                                data-ad-slot={settings.ad_slot}
-                                data-ad-format="auto"
-                                data-full-width-responsive="true"
-                            ></ins>
-                        </div>
-                    )}
-
-                    {/* Main Content Area */}
-                    <div className={`flex flex-col min-h-[calc(100vh-3rem)] ${showAd ? 'md:col-span-4' : 'md:col-span-6 md:px-12 lg:px-24'}`}>
-
-                        {/* Header / Navigation */}
-                        <motion.header
-                            initial={{ y: -20, opacity: 0 }}
-                            animate={{ y: 0, opacity: 1 }}
-                            transition={{ duration: 0.5 }}
-                            className="backdrop-blur-md bg-card/75 border border-border/60 rounded-2xl shadow-sm px-2 py-2 md:px-3 mb-6 sticky top-2 z-50"
-                        >
-                            <div className="flex items-center gap-1">
-                                <Link to="/" className="flex items-center gap-2.5 rounded-xl px-1.5 py-1 mr-2 group" title="主页">
-                                    <div className="p-1.5 rounded-lg bg-primary/10 ring-1 ring-primary/20 group-hover:bg-primary/15 transition-colors">
-                                        <Sparkles className="h-5 w-5 text-primary" />
-                                    </div>
-                                    <span className="text-lg font-bold bg-gradient-to-r from-primary via-blue-400 to-secondary bg-clip-text text-transparent tracking-tight whitespace-nowrap">
-                                        AI 占卜
-                                    </span>
-                                </Link>
-
-                                {/* Desktop navigation */}
-                                <nav className="hidden xl:flex items-center gap-1">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="sm" className={`gap-1 ${navClass(pathname.startsWith('/divination') || pathname.startsWith('/history'))}`}>
-                                                占卜
-                                                <ChevronDown className="h-3.5 w-3.5 opacity-60" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="start" className="w-44">
-                                            {DIVINATION_OPTIONS.map(({ key, label, icon: Icon }) => (
-                                                <DropdownMenuItem
-                                                    key={key}
-                                                    onSelect={() => navigate(`/divination/${key}`)}
-                                                    className={pathname === `/divination/${key}` ? 'bg-accent' : ''}
-                                                >
-                                                    <Icon className="text-primary" />
-                                                    {label}
-                                                </DropdownMenuItem>
-                                            ))}
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                    <Button variant="ghost" size="sm" onClick={() => navigate('/about')} className={navClass(pathname === '/about')}>
-                                        关于
-                                    </Button>
-                                </nav>
-
-                                <div className="ml-auto flex items-center gap-1">
-                                    {status && (
-                                        <Link
-                                            to="/settings"
-                                            title="点击自定义 API 配置"
-                                            className={`hidden lg:inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 mr-1 text-xs font-medium whitespace-nowrap transition-opacity hover:opacity-80 ${status.tone}`}
-                                        >
-                                            <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                                            {status.label}
-                                        </Link>
-                                    )}
-
-                                    <Button variant="ghost" size="icon" onClick={toggleDark} title="切换主题" className="text-muted-foreground hover:text-foreground">
-                                        {isDark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
-                                    </Button>
-                                    <Button variant="ghost" size="icon" onClick={() => navigate('/settings')} title="设置" className={navClass(pathname === '/settings')}>
-                                        <Settings className="h-[18px] w-[18px]" />
-                                    </Button>
-                                    <Button variant="ghost" size="icon" asChild className="hidden xl:inline-flex text-muted-foreground hover:text-foreground">
-                                        <a href="https://github.com/dreamhunter2333/chatgpt-tarot-divination" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
-                                            <GithubIcon className="h-[18px] w-[18px]" />
-                                        </a>
-                                    </Button>
-
-                                    {settings.enable_login && (
-                                        settings.user_name ? (
-                                            <DropdownMenu>
-                                                <DropdownMenuTrigger asChild>
-                                                    <Button variant="ghost" size="sm" aria-label={`账户：${settings.user_name}`} className="gap-2 px-1.5 xl:pr-2.5 ml-1 rounded-full border border-border/60">
-                                                        {settings.login_type === 'github' ? (
-                                                            <img src={`https://github.com/${settings.user_name}.png?size=48`} alt="" className="h-6 w-6 rounded-full" />
-                                                        ) : (
-                                                            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
-                                                                {settings.user_name.slice(0, 1).toUpperCase()}
-                                                            </span>
-                                                        )}
-                                                        <span className="hidden xl:inline max-w-[8rem] truncate">{settings.user_name}</span>
-                                                    </Button>
-                                                </DropdownMenuTrigger>
-                                                <DropdownMenuContent align="end" className="w-48">
-                                                    <DropdownMenuLabel className="font-normal">
-                                                        <div className="truncate text-sm font-medium text-foreground">{settings.user_name}</div>
-                                                        <div className="text-xs text-muted-foreground">已通过 {settings.login_type === 'github' ? 'GitHub' : settings.login_type} 登录</div>
-                                                    </DropdownMenuLabel>
-                                                    <DropdownMenuSeparator />
-                                                    <DropdownMenuItem onSelect={logOut} className="text-destructive focus:text-destructive">
-                                                        <LogOut />
-                                                        登出
-                                                    </DropdownMenuItem>
-                                                </DropdownMenuContent>
-                                            </DropdownMenu>
-                                        ) : (
-                                            <Button variant="outline" size="sm" onClick={() => navigate('/login')} aria-label="登录" className="gap-1.5 ml-1 border-primary/40 text-primary hover:bg-primary/10 hover:text-primary">
-                                                <LogIn className="h-4 w-4" />
-                                                <span className="hidden sm:inline">登录</span>
-                                            </Button>
-                                        )
-                                    )}
-
-                                    {/* Mobile navigation */}
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                            <Button variant="ghost" size="icon" className="xl:hidden text-muted-foreground hover:text-foreground" aria-label="菜单">
-                                                <Menu className="h-5 w-5" />
-                                            </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end" className="w-52">
-                                            {status && (
-                                                <>
-                                                    <DropdownMenuItem onSelect={() => navigate('/settings')} className={`mb-1 justify-center rounded-full border text-xs font-medium ${status.tone}`}>
-                                                        {status.label}
-                                                    </DropdownMenuItem>
-                                                    <DropdownMenuSeparator />
-                                                </>
-                                            )}
-                                            <DropdownMenuLabel>占卜</DropdownMenuLabel>
-                                            {DIVINATION_OPTIONS.map(({ key, label, icon: Icon }) => (
-                                                <DropdownMenuItem
-                                                    key={key}
-                                                    onSelect={() => navigate(`/divination/${key}`)}
-                                                    className={pathname === `/divination/${key}` ? 'bg-accent' : ''}
-                                                >
-                                                    <Icon className="text-primary" />
-                                                    {label}
-                                                </DropdownMenuItem>
-                                            ))}
-                                            <DropdownMenuSeparator />
-                                            <DropdownMenuItem onSelect={() => navigate('/about')}>
-                                                <Info />
-                                                关于
-                                            </DropdownMenuItem>
-                                            <DropdownMenuItem asChild>
-                                                <a href="https://github.com/dreamhunter2333/chatgpt-tarot-divination" target="_blank" rel="noopener noreferrer">
-                                                    <GithubIcon className="h-4 w-4" />
-                                                    GitHub
-                                                </a>
-                                            </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </div>
-                            </div>
-                        </motion.header>
-
-                        {/* Page Content */}
-                        <main className="flex-1 relative">
-                            <AnimatePresence mode="wait">
-                                {/* 
-                    Ideally we would wrap children in a motion.div here keyed by location.pathname, 
-                    but since children is passed as prop, the animation needs to be handled 
-                    either in App.tsx or we accept that only inner content animates.
-                    For now, we just render children.
-                 */}
-                                {children}
-                            </AnimatePresence>
-                        </main>
-
-                        <footer className="mt-8 py-6 text-center text-sm text-muted-foreground border-t border-border/40">
-                            <p>© {new Date().getFullYear()} AI 占卜 · 结果仅供娱乐参考，保持开放的心态</p>
-                        </footer>
-                    </div>
-
-                    {/* Right Ad Column */}
-                    {showAd && (
-                        <div className="hidden md:block md:col-span-1">
-                            <ins
-                                className="adsbygoogle sticky top-4"
-                                style={{ display: 'block', minHeight: '600px' }}
-                                data-ad-client={settings.ad_client}
-                                data-ad-slot={settings.ad_slot}
-                                data-ad-format="auto"
-                                data-full-width-responsive="true"
-                            ></ins>
-                        </div>
-                    )}
+  return (
+    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col lg:flex-row">
+      {/* ================= 桌面端左侧常驻典籍侧栏 (≥ 1024px) ================= */}
+      <aside
+        aria-label="主导航侧栏"
+        className="hidden lg:flex lg:flex-col lg:w-64 xl:w-68 shrink-0 border-r border-border/75 bg-card/65 sticky top-0 h-screen"
+      >
+        {/* 品牌头 */}
+        <div className="px-5 pt-6 pb-4 border-b border-border/60">
+          <Link to="/" className="flex items-center gap-3 group">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <div className="font-serif-display text-lg font-semibold tracking-tight text-foreground leading-tight">
+                灵枢占卜
+              </div>
+              {todayLunar && (
+                <div className="text-[11px] text-muted-foreground font-mono-data mt-0.5 truncate">
+                  {todayLunar}
                 </div>
+              )}
             </div>
+          </Link>
         </div>
-    )
+
+        {/* 导航菜单 */}
+        <nav className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4 space-y-5">
+          <div className="space-y-1">
+            <Link
+              to="/"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                isHome
+                  ? 'bg-primary/10 text-primary font-medium'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+              }`}
+            >
+              <Compass className="h-4 w-4 shrink-0" />
+              观象台
+            </Link>
+            <Link
+              to="/history"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                pathname.startsWith('/history')
+                  ? 'bg-primary/10 text-primary font-medium'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+              }`}
+            >
+              <History className="h-4 w-4 shrink-0" />
+              占卜典录
+            </Link>
+          </div>
+
+          <div className="space-y-1">
+            <div className="px-3 pb-1 text-[11px] font-medium text-muted-foreground/80">
+              占卜术
+            </div>
+            {DIVINATION_OPTIONS.map(({ key, label, icon: Icon }) => {
+              const active = pathname === `/divination/${key}`
+              return (
+                <Link
+                  key={key}
+                  to={`/divination/${key}`}
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                    active
+                      ? 'bg-primary/10 text-primary font-medium'
+                      : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground'
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+                  <span className="truncate">{label}</span>
+                </Link>
+              )
+            })}
+          </div>
+
+          <div className="space-y-1 pt-2 border-t border-border/60">
+            <Link
+              to="/about"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                pathname === '/about'
+                  ? 'bg-primary/10 text-primary font-medium'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+              }`}
+            >
+              <BookOpen className="h-4 w-4 shrink-0" />
+              占卜典籍
+            </Link>
+            <Link
+              to="/settings"
+              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+                pathname === '/settings'
+                  ? 'bg-primary/10 text-primary font-medium'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
+              }`}
+            >
+              <Settings className="h-4 w-4 shrink-0" />
+              API 设置
+            </Link>
+          </div>
+        </nav>
+
+        {/* 侧栏底部状态与工具 */}
+        <div className="p-3.5 border-t border-border/60 space-y-2.5">
+          {status && (
+            <Link
+              to="/settings"
+              className={`flex items-center justify-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-opacity hover:opacity-80 ${status.tone}`}
+            >
+              <span className="h-1.5 w-1.5 rounded-full bg-current shrink-0" />
+              <span className="truncate">{status.label}</span>
+            </Link>
+          )}
+
+          <div className="flex items-center justify-between gap-1.5">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={toggleDark}
+              className="flex-1 justify-start gap-2 h-9 text-xs text-muted-foreground hover:text-foreground"
+            >
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+              {isDark ? '浅色宣纸' : '深色星盘'}
+            </Button>
+
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              className="h-9 w-9 text-muted-foreground hover:text-foreground shrink-0"
+            >
+              <a
+                href="https://github.com/dreamhunter2333/chatgpt-tarot-divination"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub"
+                title="GitHub"
+              >
+                <GithubIcon className="h-4 w-4" />
+              </a>
+            </Button>
+
+            {settings.enable_login &&
+              (settings.user_name ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`账户：${settings.user_name}`}
+                      className="h-9 w-9 rounded-full shrink-0"
+                    >
+                      {settings.login_type === 'github' ? (
+                        <img
+                          src={`https://github.com/${settings.user_name}.png?size=48`}
+                          alt=""
+                          className="h-6 w-6 rounded-full"
+                        />
+                      ) : (
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+                          {settings.user_name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="truncate text-sm font-medium text-foreground">
+                        {settings.user_name}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        已通过 {settings.login_type === 'github' ? 'GitHub' : settings.login_type} 登录
+                      </div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem
+                      onSelect={logOut}
+                      className="text-destructive focus:text-destructive"
+                    >
+                      <LogOut />
+                      登出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigate('/login')}
+                  className="h-9 px-2.5 gap-1 text-xs shrink-0"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  登录
+                </Button>
+              ))}
+          </div>
+        </div>
+      </aside>
+
+      {/* ================= 移动端顶部精炼栏 (< 1024px) ================= */}
+      <header className="lg:hidden sticky top-0 z-40 border-b border-border/70 bg-background/92 backdrop-blur-md">
+        <div className="h-13 px-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            {isHome ? (
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Sparkles className="h-4 w-4" />
+              </span>
+            ) : (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  if (window.history.length > 1) {
+                    navigate(-1)
+                  } else {
+                    navigate('/')
+                  }
+                }}
+                aria-label="返回上一页"
+                className="h-10 w-10 -ml-1.5 shrink-0"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+            )}
+            <div className="min-w-0">
+              {isDivinationRoute && currentDivination ? (
+                (() => {
+                  const CurrentIcon = currentDivination.icon
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => setSwitcherOpen(true)}
+                      aria-haspopup="dialog"
+                      aria-expanded={switcherOpen}
+                      aria-label={`当前：${currentDivination.title}，点击切换其他占卜术`}
+                      className="inline-flex items-center gap-2 rounded-full border border-border/90 bg-card hover:border-primary/45 active:scale-[0.98] shadow-2xs px-3 py-1.5 transition-all min-h-[36px] max-w-full"
+                    >
+                      <CurrentIcon className="h-4 w-4 text-primary shrink-0" />
+                      <span className="font-serif-display text-sm font-semibold tracking-tight text-foreground truncate">
+                        {currentDivination.title}
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-[11px] text-primary font-medium pl-1 border-l border-border/70 shrink-0">
+                        切换
+                        <ChevronsUpDown className="h-3.5 w-3.5" />
+                      </span>
+                    </button>
+                  )
+                })()
+              ) : (
+                <>
+                  <div className="font-serif-display text-base font-semibold tracking-tight text-foreground truncate">
+                    {mobileTitle}
+                  </div>
+                  {isHome && todayLunar && (
+                    <div className="text-[11px] text-muted-foreground font-mono-data leading-none mt-0.5">
+                      {todayLunar}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-0.5 shrink-0">
+            {isDivinationRoute && currentDivination && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => navigate(`/history/${currentDivination.key}`)}
+                aria-label="查看历史记录"
+                className="h-10 w-10 text-muted-foreground"
+              >
+                <History className="h-5 w-5" />
+              </Button>
+            )}
+
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={toggleDark}
+              aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
+              className="h-10 w-10 text-muted-foreground"
+            >
+              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+            </Button>
+
+            {settings.enable_login &&
+              (settings.user_name ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`账户：${settings.user_name}`}
+                      className="h-10 w-10 rounded-full"
+                    >
+                      {settings.login_type === 'github' ? (
+                        <img
+                          src={`https://github.com/${settings.user_name}.png?size=48`}
+                          alt=""
+                          className="h-7 w-7 rounded-full"
+                        />
+                      ) : (
+                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
+                          {settings.user_name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    <DropdownMenuLabel className="font-normal">
+                      <div className="truncate text-sm font-medium">{settings.user_name}</div>
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem onSelect={logOut} className="text-destructive focus:text-destructive">
+                      <LogOut />
+                      登出
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => navigate('/login')}
+                  aria-label="登录"
+                  className="h-10 w-10 text-muted-foreground"
+                >
+                  <LogIn className="h-5 w-5" />
+                </Button>
+              ))}
+          </div>
+        </div>
+
+      </header>
+
+      {/* 移动端：原生 <dialog> 底部「择术起卦」切换面板（替代难滑的顶部气泡条） */}
+      <dialog
+        ref={switcherDialogRef}
+        aria-labelledby={switcherTitleId}
+        {...({ closedby: 'any' } as Record<string, unknown>)}
+        className="divination-dialog fixed inset-x-0 bottom-0 m-0 mt-auto w-full rounded-t-2xl shadow-2xl overflow-hidden"
+      >
+        <div className="bg-card text-card-foreground border-t border-border/80 rounded-t-2xl pb-safe">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-border/70">
+            <h1 id={switcherTitleId} className="font-serif-display text-base font-semibold">
+              选择占卜术
+            </h1>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={() => setSwitcherOpen(false)}
+              aria-label="关闭"
+              className="h-9 w-9 rounded-full"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
+
+          <div className="max-h-[68dvh] overflow-y-auto divide-y divide-border/60">
+            {DIVINATION_OPTIONS.map(({ key, title, description, icon: Icon }) => {
+              const active = pathname === `/divination/${key}`
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    setSwitcherOpen(false)
+                    navigate(`/divination/${key}`)
+                  }}
+                  className={`w-full text-left px-5 py-3.5 flex items-center gap-3.5 transition-colors active:bg-muted/70 ${
+                    active ? 'bg-primary/8' : ''
+                  }`}
+                >
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                      active
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-foreground/80'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className={`font-serif-display text-sm font-semibold ${active ? 'text-primary' : 'text-foreground'}`}>
+                      {title}
+                    </div>
+                    <p className="text-xs text-muted-foreground truncate mt-0.5">
+                      {description}
+                    </p>
+                  </div>
+                  {active && <Check className="h-4 w-4 text-primary shrink-0" />}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </dialog>
+
+      {/* ================= 主内容区 ================= */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        <div className="flex-1 w-full px-3 pt-3.5 pb-20 lg:px-6 lg:py-6">
+          <div className={showAd ? 'grid grid-cols-1 xl:grid-cols-12 gap-6 max-w-[90rem] mx-auto' : 'max-w-7xl mx-auto'}>
+            <main className={showAd ? 'xl:col-span-10 min-w-0' : 'w-full min-w-0'}>
+              {children}
+            </main>
+
+            {showAd && (
+              <div className="hidden xl:block xl:col-span-2">
+                <ins
+                  className="adsbygoogle sticky top-8"
+                  style={{ display: 'block', minHeight: '600px' }}
+                  data-ad-client={settings.ad_client}
+                  data-ad-slot={settings.ad_slot}
+                  data-ad-format="auto"
+                  data-full-width-responsive="true"
+                ></ins>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* 桌面端极简页脚 */}
+        <footer className="hidden lg:block border-t border-border/60 py-3.5 px-6 text-xs text-muted-foreground">
+          <div className="max-w-7xl mx-auto flex items-center justify-between">
+            <span>© {new Date().getFullYear()} 灵枢占卜 · 内容由 AI 生成，仅供娱乐与启发思考</span>
+            <Link to="/about" className="hover:text-foreground transition-colors">
+              占卜典籍说明
+            </Link>
+          </div>
+        </footer>
+      </div>
+
+      {/* ================= 移动端底部原生感 Tab Bar (< 1024px) ================= */}
+      <nav
+        aria-label="移动端底部导航"
+        className="lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-border/75 bg-card/95 backdrop-blur-md pb-safe"
+      >
+        <div className="grid grid-cols-4 h-15">
+          {[
+            {
+              to: '/',
+              label: '观象',
+              icon: Compass,
+              active: isHome,
+            },
+            {
+              to: currentDivination ? `/divination/${currentDivination.key}` : '/divination/tarot',
+              label: '起卦',
+              icon: Sparkles,
+              active: isDivinationRoute,
+            },
+            {
+              to: '/history',
+              label: '典录',
+              icon: History,
+              active: pathname.startsWith('/history'),
+            },
+            {
+              to: '/settings',
+              label: '设置',
+              icon: Settings,
+              active: pathname === '/settings' || pathname === '/about',
+            },
+          ].map(({ to, label, icon: Icon, active }) => (
+            <Link
+              key={label}
+              to={to}
+              className={`flex flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors min-h-[48px] ${
+                active ? 'text-primary' : 'text-muted-foreground active:text-foreground'
+              }`}
+            >
+              <Icon className={`h-5 w-5 ${active ? 'stroke-[2.25]' : 'stroke-[1.75]'}`} />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </div>
+  )
 }

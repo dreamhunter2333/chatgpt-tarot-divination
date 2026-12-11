@@ -42,6 +42,15 @@ def is_valid_api_url(url: str) -> bool:
     return parsed.scheme in ("http", "https") and bool(parsed.hostname)
 
 
+def build_messages_url(base_url: str) -> str:
+    clean = base_url.rstrip("/")
+    if clean.endswith("/v1/messages") or clean.endswith("/messages"):
+        return clean
+    if clean.endswith("/v1"):
+        return f"{clean}/messages"
+    return f"{clean}/v1/messages"
+
+
 @router.post("/api/divination")
 async def divination(
         request: Request,
@@ -105,7 +114,7 @@ async def divination(
 
     # custom clients default to the chat api, most third party providers don't support responses
     api_style = (request.headers.get("x-api-style") or "chat") if custom_api_key else settings.api_style
-    if api_style not in ("chat", "responses"):
+    if api_style not in ("chat", "responses", "messages"):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"API style {api_style} not supported"
@@ -129,6 +138,84 @@ async def divination(
     api_reasoning_effort = (
         request.headers.get("x-api-reasoning-effort") if custom_api_key else settings.api_reasoning_effort
     )
+
+    if api_style == "messages":
+        messages_url = build_messages_url(custom_base_url or settings.api_base)
+        effective_api_key = custom_api_key or settings.api_key
+        # Anthropic Messages API temperature range is [0, 1]
+        messages_temperature = min(max(api_temperature, 0.0), 1.0)
+        messages_headers = {
+            "x-api-key": effective_api_key,
+            "Authorization": f"Bearer {effective_api_key}",
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+            "accept": "text/event-stream",
+        }
+        messages_payload = {
+            "model": api_model,
+            "max_tokens": settings.api_max_output_tokens,
+            "system": system_prompt,
+            "temperature": messages_temperature,
+            "stream": True,
+            "messages": [{"role": "user", "content": prompt}],
+        }
+
+        stream_cm = http_client.stream(
+            "POST",
+            messages_url,
+            headers=messages_headers,
+            json=messages_payload,
+            timeout=120.0,
+        )
+        try:
+            upstream_resp = await stream_cm.__aenter__()
+        except Exception as e:
+            _logger.error(f"Messages API connection error: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Messages API error: {str(e)}"
+            )
+
+        if upstream_resp.status_code >= 400:
+            err_body = (await upstream_resp.aread()).decode("utf-8", errors="replace")
+            await stream_cm.__aexit__(None, None, None)
+            _logger.error(f"Messages API error {upstream_resp.status_code}: {err_body}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Messages API error ({upstream_resp.status_code}): {err_body}"
+            )
+
+        async def get_messages_generator():
+            try:
+                async for line in upstream_resp.aiter_lines():
+                    if not line or not line.startswith("data:"):
+                        continue
+                    data_str = line[5:].strip()
+                    if not data_str or data_str == "[DONE]":
+                        continue
+                    try:
+                        event = json.loads(data_str)
+                    except json.JSONDecodeError:
+                        continue
+                    event_type = event.get("type")
+                    if event_type == "content_block_delta":
+                        delta = event.get("delta") or {}
+                        if delta.get("type") == "text_delta" and delta.get("text"):
+                            yield f"data: {json.dumps(delta['text'])}\n\n"
+                    elif event_type == "error":
+                        err_obj = event.get("error") or {}
+                        raise RuntimeError(err_obj.get("message") or str(err_obj) or "upstream error")
+                    elif event_type == "message_delta":
+                        delta = event.get("delta") or {}
+                        if delta.get("stop_reason") == "max_tokens":
+                            raise RuntimeError("upstream output truncated")
+            except Exception as e:
+                _logger.error(f"Messages streaming error: {e}")
+                yield f"event: FatalError\ndata: {str(e).replace(chr(10), ' ')}\n\n"
+            finally:
+                await stream_cm.__aexit__(None, None, None)
+
+        return StreamingResponse(get_messages_generator(), media_type='text/event-stream')
 
     try:
         if api_style == "responses":

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type ApiStyle = 'chat' | 'responses'
+export type ApiStyle = 'chat' | 'responses' | 'messages'
 
 interface CustomOpenAISettings {
   enable: boolean

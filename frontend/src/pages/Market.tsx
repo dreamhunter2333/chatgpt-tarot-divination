@@ -1,108 +1,197 @@
-import { useNavigate } from 'react-router-dom'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { DIVINATION_OPTIONS } from '@/config/constants'
-import { ArrowRight, Info } from 'lucide-react'
-import { motion } from 'framer-motion'
+import { DivinationHistoryItem, getHistory } from '@/utils/divinationHistory'
+import { extractMarkdownSummary } from '@/lib/textSummary'
+import { useTodayAlmanac } from '@/hooks/useTodayAlmanac'
+import { AstrolabeOrnament } from '@/components/AstrolabeOrnament'
+import { Button } from '@/components/ui/button'
+import { ArrowRight, BookOpen, Calendar, Clock, Sparkles } from 'lucide-react'
 
-const container = {
-  hidden: { opacity: 0 },
-  show: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1
-    }
-  }
-}
-
-const item = {
-  hidden: { y: 20, opacity: 0 },
-  show: { y: 0, opacity: 1 }
-}
+const FEATURED_KEYS = new Set(['tarot', 'ziwei', 'birthday'])
 
 export default function MarketPage() {
   const navigate = useNavigate()
+  const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
+  const almanac = useTodayAlmanac()
+
+  useEffect(() => {
+    setRecentHistory(getHistory().slice(0, 3))
+  }, [])
+
+  const featuredOptions = DIVINATION_OPTIONS.filter((opt) => FEATURED_KEYS.has(opt.key))
+  const catalogOptions = DIVINATION_OPTIONS.filter((opt) => !FEATURED_KEYS.has(opt.key))
 
   return (
-    <motion.div
-      variants={container}
-      initial="hidden"
-      animate="show"
-      className="space-y-4 md:space-y-6"
-    >
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6">
-        {DIVINATION_OPTIONS.map((option) => {
+    <div className="space-y-8 md:space-y-10">
+      {/* 观象台开篇：实时历盘 + 星轨罗盘 */}
+      <section className="relative overflow-hidden rounded-2xl border border-border/80 bg-card px-5 py-6 sm:px-7 sm:py-8 md:px-9 md:py-10">
+        <AstrolabeOrnament
+          className="absolute -right-14 -top-14 sm:-right-10 sm:-top-10 h-56 w-56 md:h-72 md:w-72 opacity-55"
+          spinning
+        />
+
+        <div className="relative z-10 max-w-xl space-y-4">
+          {almanac && (
+            <div className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-mono-data text-muted-foreground">
+              <span>{almanac.solarDate}</span>
+              <span aria-hidden="true">·</span>
+              <span className="text-primary font-medium">{almanac.pillars}</span>
+              <span aria-hidden="true">·</span>
+              <span>{almanac.zodiac}年</span>
+            </div>
+          )}
+
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground leading-snug">
+            观星问卜，以象启思
+          </h1>
+
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            融合东方易理与西方塔罗。择一门占卜术静心提问，解卦卷轴将逐段流式展开。
+          </p>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <Button
+              type="button"
+              onClick={() => navigate('/divination/tarot')}
+              className="h-11 px-5 gap-2 rounded-xl text-sm font-medium"
+            >
+              <Sparkles className="h-4 w-4" />
+              抽取塔罗牌
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate('/divination/birthday')}
+              className="h-11 px-4 gap-2 rounded-xl text-sm"
+            >
+              <Calendar className="h-4 w-4" />
+              生辰排盘
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* 主推三术 */}
+      <section aria-label="热门占卜" className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {featuredOptions.map((option) => {
           const Icon = option.icon
           return (
-            <motion.div
+            <button
               key={option.key}
-              variants={item}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="h-full"
+              type="button"
+              onClick={() => navigate(`/divination/${option.key}`)}
+              className="group text-left rounded-2xl border border-border/80 bg-card hover:border-primary/45 active:bg-muted/40 p-5 sm:p-6 transition-colors flex flex-col justify-between min-h-[156px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Card
-                className="group relative flex h-full flex-col cursor-pointer border-primary/20 bg-card/40 backdrop-blur-sm overflow-hidden transition-colors hover:border-primary/50 hover:shadow-[0_0_30px_-5px_hsl(var(--primary)/0.3)]"
-                onClick={() => navigate(`/divination/${option.key}`)}
-              >
-                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-
-                <CardHeader className="p-4 md:p-6 pb-3 md:pb-4 relative z-10">
-                  <div className="flex items-center gap-3 md:gap-4 mb-2">
-                    <div className="p-3 rounded-xl bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-all duration-300">
-                      <Icon className="h-6 w-6" />
-                    </div>
-                    <CardTitle className="text-lg md:text-xl font-semibold tracking-wide bg-clip-text text-transparent bg-gradient-to-r from-foreground to-foreground/70 group-hover:from-primary group-hover:to-secondary transition-all">
-                      {option.label}
-                    </CardTitle>
-                  </div>
-                  <CardDescription className="text-sm md:text-base line-clamp-2">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/15 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+                </div>
+                <div className="space-y-1">
+                  <h2 className="text-lg sm:text-xl font-semibold text-foreground">
+                    {option.title}
+                  </h2>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {option.description}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="mt-auto p-4 md:p-6 pt-0 relative z-10">
-                  <div className="flex items-center gap-1 text-sm font-medium text-primary">
-                    开始占卜
-                    <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-                  </div>
-                </CardContent>
-              </Card>
-            </motion.div>
+                  </p>
+                </div>
+              </div>
+              <span className="mt-4 text-xs font-medium text-primary">
+                进入占卜台
+              </span>
+            </button>
           )
         })}
+      </section>
 
-        {/* 关于卡片 */}
-        <motion.div
-          variants={item}
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          className="h-full"
-        >
-          <Card
-            className="group relative flex h-full flex-col cursor-pointer border-secondary/20 bg-card/40 backdrop-blur-sm overflow-hidden transition-colors hover:border-secondary/50 hover:shadow-[0_0_30px_-5px_hsl(var(--secondary)/0.3)]"
-            onClick={() => navigate('/about')}
+      {/* 其余五门占卜术：典籍目录 */}
+      <section aria-label="全部占卜术" className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-semibold text-foreground">更多占卜术</h2>
+          <Link
+            to="/about"
+            className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
           >
-            <div className="absolute inset-0 bg-gradient-to-br from-secondary/10 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+            <BookOpen className="h-3.5 w-3.5" />
+            典籍释义
+          </Link>
+        </div>
 
-            <CardHeader className="p-4 md:p-6 pb-3 md:pb-4 relative z-10">
-              <div className="flex items-center gap-3 md:gap-4 mb-2">
-                <div className="p-3 rounded-xl bg-secondary/10 text-secondary-foreground group-hover:bg-secondary group-hover:text-secondary-foreground transition-all duration-300">
-                  <Info className="h-6 w-6" />
+        <div className="rounded-2xl border border-border/80 bg-card divide-y divide-border/70 overflow-hidden">
+          {catalogOptions.map((option) => {
+            const Icon = option.icon
+            return (
+              <button
+                key={option.key}
+                type="button"
+                onClick={() => navigate(`/divination/${option.key}`)}
+                className="group w-full text-left px-4 py-4 sm:px-6 hover:bg-muted/45 active:bg-muted/65 transition-colors flex items-center gap-3.5 sm:gap-4 min-h-[68px] focus-visible:outline-none focus-visible:bg-muted/55"
+              >
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground/80 group-hover:bg-primary/10 group-hover:text-primary transition-colors">
+                  <Icon className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="font-serif-display text-base font-semibold text-foreground">
+                    {option.title}
+                  </div>
+                  <p className="text-xs sm:text-sm text-muted-foreground truncate mt-0.5">
+                    {option.description}
+                  </p>
                 </div>
-                <CardTitle className="text-lg md:text-xl font-semibold tracking-wide">关于占卜</CardTitle>
-              </div>
-              <CardDescription className="text-sm md:text-base">
-                了解各种占卜方式的起源与含义
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="mt-auto p-4 md:p-6 pt-0 relative z-10">
-              <div className="flex items-center gap-1 text-sm font-medium text-primary">
-                查看详情
-                <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-    </motion.div>
+                <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" />
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* 最近解读 */}
+      {recentHistory.length > 0 && (
+        <section aria-label="最近占卜记录" className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Clock className="h-4 w-4 text-muted-foreground" />
+              最近解读
+            </h2>
+            <Link
+              to="/history"
+              className="text-xs font-medium text-primary hover:underline underline-offset-4"
+            >
+              查看全部
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            {recentHistory.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => navigate(`/history?id=${encodeURIComponent(item.id)}`)}
+                className="text-left rounded-xl border border-border/80 bg-card hover:border-primary/40 active:bg-muted/40 p-4 transition-colors space-y-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-medium text-primary">{item.title}</span>
+                  <span className="text-muted-foreground font-mono-data">
+                    {new Date(item.timestamp).toLocaleDateString('zh-CN', {
+                      month: '2-digit',
+                      day: '2-digit',
+                    })}
+                  </span>
+                </div>
+                <p className="text-sm font-medium text-foreground truncate">
+                  {item.prompt || item.title}
+                </p>
+                <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                  {extractMarkdownSummary(item.result, 85)}
+                </p>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
   )
 }

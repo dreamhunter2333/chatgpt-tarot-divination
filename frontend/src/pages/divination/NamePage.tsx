@@ -1,82 +1,79 @@
-import { Button } from '@/components/ui/button'
+import { KeyboardEvent } from 'react'
 import { Input } from '@/components/ui/input'
-import { DivinationCardHeader } from '@/components/DivinationCardHeader'
-import { ResultDrawer } from '@/components/ResultDrawer'
+import { Label } from '@/components/ui/label'
+import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
-import { Sparkles, Eye, Loader2 } from 'lucide-react'
+import { toast } from 'sonner'
 
 const CONFIG = getDivinationOption('name')!
 
 export default function NamePage() {
   const [prompt, setPrompt] = useLocalStorage('name_prompt', '')
-  const { result, loading, resultLoading, streaming, showDrawer, setShowDrawer, onSubmit } =
-    useDivination('name')
+  const divination = useDivination('name')
 
   const handleSubmit = () => {
-    onSubmit({
-      prompt: prompt,
+    const trimmed = prompt.trim()
+    if (!trimmed) {
+      toast.error('请输入要测算的完整姓名')
+      return
+    }
+    divination.onSubmit({
+      prompt: trimmed,
     })
   }
 
+  const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !divination.loading && !divination.streaming) {
+      e.preventDefault()
+      handleSubmit()
+    }
+  }
+
   return (
-    <DivinationCardHeader
+    <DivinationWorkspace
+      divinationType="name"
       title={CONFIG.title}
       description={CONFIG.description}
       icon={CONFIG.icon}
-      divinationType="name"
+      result={divination.result}
+      error={divination.error}
+      loading={divination.loading}
+      resultLoading={divination.resultLoading}
+      streaming={divination.streaming}
+      elapsedMs={divination.elapsedMs}
+      showDrawer={divination.showDrawer}
+      setShowDrawer={divination.setShowDrawer}
+      onSubmit={handleSubmit}
+      onStop={divination.stop}
+      onRetry={divination.retry}
+      canRetry={divination.canRetry}
+      submitLabel="测算姓名"
+      promptSummary={prompt.trim()}
     >
-      <div className="max-w-2xl mx-auto">
-        <div>
-          <Input
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
-            placeholder="请输入姓名"
-            maxLength={10}
-          />
-          <p className="text-xs text-muted-foreground mt-2">
-            请输入完整姓名（最多10字）
-          </p>
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label htmlFor="name-input" className="text-sm font-medium">
+            完整姓名
+          </Label>
+          <span className="text-xs text-muted-foreground font-mono-data">
+            {prompt.length} / 10
+          </span>
         </div>
-
-        <div className="flex gap-2 md:gap-3 justify-center pt-4 md:pt-6">
-          <Button
-            onClick={() => setShowDrawer(!showDrawer)}
-            variant="outline"
-            className="gap-2 flex-1 md:flex-initial md:min-w-[140px]"
-            disabled={!result}
-          >
-            <Eye className="h-4 w-4" />
-            查看结果
-          </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="gap-2 flex-1 md:flex-initial md:min-w-[140px] bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                占卜中
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                开始占卜
-              </>
-            )}
-          </Button>
-        </div>
+        <Input
+          id="name-input"
+          value={prompt}
+          onChange={(e) => setPrompt(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="请输入中文姓名，如：林清玄"
+          maxLength={10}
+          className="h-11"
+        />
+        <p className="text-xs text-muted-foreground leading-relaxed">
+          将从天格、人格、地格、外格、总格与五行音义综合解读，按 Enter 快捷提交。
+        </p>
       </div>
-
-      <ResultDrawer
-        show={showDrawer}
-        onClose={() => setShowDrawer(false)}
-        result={result}
-        loading={resultLoading}
-        streaming={streaming}
-      />
-    </DivinationCardHeader>
+    </DivinationWorkspace>
   )
 }
