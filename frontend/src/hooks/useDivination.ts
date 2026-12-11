@@ -107,6 +107,7 @@ export function useDivination(promptType: string) {
       setError('请在设置中配置 API 地址与 API 密钥')
       setResultLoading(false)
       setLoading(false)
+      setStreaming(false)
       return null
     }
 
