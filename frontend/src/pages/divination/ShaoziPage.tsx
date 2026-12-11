@@ -65,6 +65,7 @@ export default function ShaoziPage() {
       showDrawer={divination.showDrawer}
       setShowDrawer={divination.setShowDrawer}
       onSubmit={handleSubmit}
+      onFollowUp={divination.askFollowUp}
       onStop={divination.stop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}

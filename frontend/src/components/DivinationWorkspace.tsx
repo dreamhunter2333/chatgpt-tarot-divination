@@ -2,6 +2,7 @@ import { ReactNode, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { StreamingMarkdown } from '@/components/StreamingMarkdown'
+import { FollowUpChatView } from '@/components/FollowUpChatView'
 import { ResultDrawer } from '@/components/ResultDrawer'
 import { ShareImageDialog } from '@/components/ShareImageDialog'
 import { AstrolabeOrnament } from '@/components/AstrolabeOrnament'
@@ -19,6 +20,7 @@ import {
   History,
   Loader2,
   Maximize2,
+  MessageSquarePlus,
   RefreshCw,
   Settings,
   Share2,
@@ -41,6 +43,7 @@ interface DivinationWorkspaceProps {
   showDrawer: boolean
   setShowDrawer: (open: boolean) => void
   onSubmit: () => void
+  onFollowUp?: (question: string) => void
   onStop: () => void
   onRetry: () => void
   canRetry: boolean
@@ -61,6 +64,7 @@ export function DivinationWorkspace({
   streaming,
   elapsedMs,
   onSubmit,
+  onFollowUp,
   onStop,
   onRetry,
   canRetry,
@@ -72,6 +76,7 @@ export function DivinationWorkspace({
   const [shareOpen, setShareOpen] = useState(false)
   const [fullscreenOpen, setFullscreenOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<'input' | 'result'>('input')
+  const [chatMode, setChatMode] = useState(false)
   const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
 
   const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
@@ -85,6 +90,7 @@ export function DivinationWorkspace({
   // 发起占卜时，移动端自动平滑切入同页「解卦卷轴」视图（无需弹窗遮挡）
   const handleTriggerSubmit = () => {
     setMobileTab('result')
+    setChatMode(false)
     onSubmit()
   }
 
@@ -355,118 +361,147 @@ export function DivinationWorkspace({
           )}
         </section>
 
-        {/* 右侧 / 移动端同页：宽幅流式解卦卷轴（全端内部滚动 + 自动跟随新内容） */}
+        {/* 右侧 / 移动端同页：宽幅流式解卦卷轴 ↔ 对话追问 Chat 模式 */}
         <section
           aria-label="占卜解读结果"
           className={`${
             mobileTab === 'result' && hasResultState ? 'flex' : 'hidden lg:flex'
           } lg:col-span-8 flex-col rounded-2xl border border-border/80 bg-card h-[calc(100dvh-10.5rem)] min-h-[420px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[580px] overflow-hidden`}
         >
-          {/* 卷轴顶栏 */}
-          <div className="flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-4 border-b border-border/70 shrink-0">
-            <div className="min-w-0 flex items-center gap-2">
-              <span className="hidden lg:inline font-serif-display text-sm font-semibold text-foreground shrink-0">
-                解卦卷轴
-              </span>
-              {streaming && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-xs font-medium shrink-0">
-                  <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-                  实时推演中
-                </span>
-              )}
-              {!streaming && charCount > 0 && (
-                <span className="text-xs text-muted-foreground font-mono-data truncate">
-                  {charCount} 字{elapsedMs ? ` · ${(elapsedMs / 1000).toFixed(1)}s` : ''}
-                </span>
-              )}
-              {!streaming && charCount === 0 && (
-                <span className="lg:hidden text-xs text-muted-foreground">等待起卦</span>
-              )}
-            </div>
+          {chatMode && onFollowUp && result && !resultLoading ? (
+            <FollowUpChatView
+              title={title}
+              promptSummary={promptSummary}
+              result={result}
+              streaming={streaming}
+              loading={loading}
+              error={error}
+              onBack={() => setChatMode(false)}
+              onSend={onFollowUp}
+              onStop={onStop}
+              onShare={() => setShareOpen(true)}
+            />
+          ) : (
+            <>
+              {/* 卷轴顶栏 */}
+              <div className="flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-4 border-b border-border/70 shrink-0">
+                <div className="min-w-0 flex items-center gap-2">
+                  <span className="hidden lg:inline font-serif-display text-sm font-semibold text-foreground shrink-0">
+                    解卦卷轴
+                  </span>
+                  {streaming && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-2.5 py-0.5 text-xs font-medium shrink-0">
+                      <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                      实时推演中
+                    </span>
+                  )}
+                  {!streaming && charCount > 0 && (
+                    <span className="text-xs text-muted-foreground font-mono-data truncate">
+                      {charCount} 字{elapsedMs ? ` · ${(elapsedMs / 1000).toFixed(1)}s` : ''}
+                    </span>
+                  )}
+                  {!streaming && charCount === 0 && (
+                    <span className="lg:hidden text-xs text-muted-foreground">等待起卦</span>
+                  )}
+                </div>
 
-            <div className="flex items-center gap-1 shrink-0">
-              {showScrollToTop && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => scrollToTop('smooth')}
-                  aria-label="回到顶部"
-                  title="回到顶部"
-                  className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <ArrowUp className="h-3.5 w-3.5" />
-                  顶部
-                </Button>
-              )}
-              {streaming && (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={onStop}
-                  className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
-                >
-                  <Square className="h-3 w-3 fill-current" />
-                  停止
-                </Button>
-              )}
-              {!streaming && result && (
-                <>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShareOpen(true)}
-                    className="h-8 gap-1.5 text-xs"
-                  >
-                    <Share2 className="h-3.5 w-3.5" />
-                    分享
-                  </Button>
-                  {canRetry && (
+                <div className="flex items-center gap-1 shrink-0">
+                  {showScrollToTop && (
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={onRetry}
-                      className="h-8 gap-1.5 text-xs"
+                      onClick={() => scrollToTop('smooth')}
+                      aria-label="回到顶部"
+                      title="回到顶部"
+                      className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      重测
+                      <ArrowUp className="h-3.5 w-3.5" />
+                      顶部
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setFullscreenOpen(true)}
-                    aria-label="专注全屏阅读"
-                    title="专注全屏阅读"
-                    className="hidden lg:inline-flex h-8 w-8"
-                  >
-                    <Maximize2 className="h-3.5 w-3.5" />
-                  </Button>
-                </>
+                  {streaming && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={onStop}
+                      className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
+                    >
+                      <Square className="h-3 w-3 fill-current" />
+                      停止
+                    </Button>
+                  )}
+                  {!streaming && result && (
+                    <>
+                      {onFollowUp && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setChatMode(true)}
+                          className="h-8 gap-1.5 text-xs text-primary hover:text-primary"
+                        >
+                          <MessageSquarePlus className="h-3.5 w-3.5" />
+                          追问
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShareOpen(true)}
+                        className="h-8 gap-1.5 text-xs"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        分享
+                      </Button>
+                      {canRetry && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={onRetry}
+                          className="h-8 gap-1.5 text-xs"
+                        >
+                          <RefreshCw className="h-3.5 w-3.5" />
+                          重测
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => setFullscreenOpen(true)}
+                        aria-label="专注全屏阅读"
+                        title="专注全屏阅读"
+                        className="hidden lg:inline-flex h-8 w-8"
+                      >
+                        <Maximize2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* 本次所问摘要条 */}
+              {promptSummary && hasResultState && (
+                <div className="px-4 py-2.5 lg:px-6 bg-muted/35 border-b border-border/50 text-xs text-muted-foreground truncate">
+                  <span className="font-medium text-foreground/75">所问：</span>
+                  {promptSummary}
+                </div>
               )}
-            </div>
-          </div>
 
-          {/* 本次所问摘要条 */}
-          {promptSummary && hasResultState && (
-            <div className="px-4 py-2.5 lg:px-6 bg-muted/35 border-b border-border/50 text-xs text-muted-foreground truncate">
-              <span className="font-medium text-foreground/75">所问：</span>
-              {promptSummary}
-            </div>
+              {/* 正文区：全端内部滚动，流式生成时自动向上推进最新内容 */}
+              <div
+                ref={containerRef}
+                onScroll={handleScroll}
+                className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-4 py-4 sm:px-5 lg:px-8 lg:py-6"
+              >
+                {renderResultBody(false)}
+              </div>
+            </>
           )}
-
-          {/* 正文区：全端内部滚动，流式生成时自动向上推进最新内容 */}
-          <div
-            ref={containerRef}
-            onScroll={handleScroll}
-            className="relative flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-4 py-4 sm:px-5 lg:px-8 lg:py-6"
-          >
-            {renderResultBody(false)}
-          </div>
         </section>
       </div>
 

@@ -80,6 +80,48 @@ async def divination(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Prompt contains stop words"
         )
+    MAX_HISTORY_MESSAGES = 12
+    MAX_HISTORY_MSG_CHARS = 4000
+    MAX_HISTORY_TOTAL_CHARS = 16000
+
+    conversation_history = []
+    if divination_body.history:
+        valid_history = []
+        for msg in divination_body.history:
+            content = msg.content.strip()
+            if msg.role not in ("user", "assistant") or not content:
+                continue
+            if msg.role == "user" and any(w in content.lower() for w in STOP_WORDS):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Prompt contains stop words"
+                )
+            valid_history.append({
+                "role": msg.role,
+                "content": content[:MAX_HISTORY_MSG_CHARS],
+            })
+
+        if len(valid_history) > MAX_HISTORY_MESSAGES:
+            # 截断过长历史时始终保留首轮占卜结果（如塔罗牌面），再拼接最近轮次并保持 user/assistant 交替
+            first = valid_history[0]
+            tail = valid_history[-(MAX_HISTORY_MESSAGES - 1):]
+            if first["role"] == "assistant" and tail and tail[0]["role"] == "assistant":
+                tail = tail[1:]
+            conversation_history = [first, *tail]
+        else:
+            conversation_history = valid_history
+
+        # 控制总上下文字符预算：超出时从中间最旧的追问轮次开始裁剪，始终保留首轮结果与最新追问
+        while (
+            len(conversation_history) > 2
+            and sum(len(m["content"]) for m in conversation_history) > MAX_HISTORY_TOTAL_CHARS
+        ):
+            # 删除索引 1（若后续连续同角色则成对删除），保持首轮与最新消息完整且角色交替
+            if len(conversation_history) > 3 and conversation_history[1]["role"] != conversation_history[2]["role"]:
+                del conversation_history[1:3]
+            else:
+                del conversation_history[1]
+
     divination_obj = DivinationFactory.get(divination_body.prompt_type)
     if not divination_obj:
         raise HTTPException(
@@ -87,6 +129,7 @@ async def divination(
             detail=f"No prompt type {divination_body.prompt_type} not supported"
         )
     prompt, system_prompt = divination_obj.build_prompt(divination_body)
+    conversation_messages = [{"role": "user", "content": prompt}, *conversation_history]
 
     # custom api key, model, base url, api style and temperature support
     custom_base_url = request.headers.get("x-api-url")
@@ -157,7 +200,7 @@ async def divination(
             "system": system_prompt,
             "temperature": messages_temperature,
             "stream": True,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": conversation_messages,
         }
 
         stream_cm = http_client.stream(
@@ -223,7 +266,7 @@ async def divination(
             responses_params = {
                 "model": api_model,
                 "instructions": system_prompt,
-                "input": prompt,
+                "input": conversation_messages if conversation_history else prompt,
                 "max_output_tokens": settings.api_max_output_tokens,
                 "stream": True,
             }
@@ -242,7 +285,7 @@ async def divination(
                         "role": "system",
                         "content": system_prompt
                     },
-                    {"role": "user", "content": prompt}
+                    *conversation_messages,
                 ]
             )
     except Exception as e:

@@ -1,17 +1,22 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { StreamingMarkdown } from '@/components/StreamingMarkdown'
+import { FollowUpChatView } from '@/components/FollowUpChatView'
 import { ShareImageDialog } from '@/components/ShareImageDialog'
 import { useSmartAutoScroll } from '@/hooks/useSmartAutoScroll'
+import { canFollowUpHistoryItem, useDivination } from '@/hooks/useDivination'
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowUp,
   Calendar,
+  MessageSquarePlus,
   Search,
   Share2,
   Sparkles,
+  Square,
   Trash2,
 } from 'lucide-react'
 import {
@@ -39,6 +44,7 @@ export default function HistoryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [chatMode, setChatMode] = useState(false)
 
   const divinationConfig = activeType !== 'all' ? getDivinationOption(activeType) : null
 
@@ -77,8 +83,38 @@ export default function HistoryPage() {
     return filteredHistory.find((item) => item.id === selectedId) ?? filteredHistory[0]
   }, [filteredHistory, selectedId])
 
+  const followUpDivination = useDivination(selectedItem?.type || 'tarot')
+  const { loadHistoryRecord } = followUpDivination
+  const [loadedRecordId, setLoadedRecordId] = useState<string | null>(null)
+  const wasStreamingRef = useRef(false)
+
+  // 切换选中的历史记录时，将其同步进多轮追问上下文
+  useEffect(() => {
+    const nextId = selectedItem?.id ?? null
+    if (loadedRecordId !== nextId) {
+      setLoadedRecordId(nextId)
+      loadHistoryRecord(selectedItem)
+      setChatMode(false)
+    }
+  }, [selectedItem, loadedRecordId, loadHistoryRecord])
+
+  // 追问流式结束后刷新列表，确保摘要与分享内容同步
+  useEffect(() => {
+    if (wasStreamingRef.current && !followUpDivination.streaming) {
+      loadHistory(activeType)
+    }
+    wasStreamingRef.current = followUpDivination.streaming
+  }, [followUpDivination.streaming, activeType, loadHistory])
+
+  const activeResult =
+    loadedRecordId === selectedItem?.id && followUpDivination.result
+      ? followUpDivination.result
+      : selectedItem?.result || ''
+
+  const canFollowUp = canFollowUpHistoryItem(selectedItem)
+
   const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
-    useSmartAutoScroll(selectedItem?.result || '', false)
+    useSmartAutoScroll(activeResult, followUpDivination.streaming)
 
   // 切换选中的记录时，把阅读卷轴滚回顶部
   useEffect(() => {
@@ -344,7 +380,7 @@ export default function HistoryPage() {
             })}
           </section>
 
-          {/* 同页详情阅读卷轴（零弹窗、内部滚动、顶栏回到顶部不挡文字） */}
+          {/* 同页详情阅读卷轴 ↔ 对话追问 Chat 模式 */}
           {selectedItem && (
             <section
               aria-label="历史解读详情"
@@ -352,80 +388,130 @@ export default function HistoryPage() {
                 mobileDetailOpen ? 'flex' : 'hidden lg:flex'
               } lg:col-span-8 flex-col rounded-2xl border border-border/80 bg-card h-[calc(100dvh-8.2rem)] min-h-[460px] lg:h-[calc(100vh-12rem)] overflow-hidden`}
             >
-              {/* 详情顶栏 */}
-              <div className="flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-3.5 border-b border-border/70 shrink-0">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={handleCloseMobileDetail}
-                    className="lg:hidden h-8 px-2 -ml-1 gap-1 text-xs shrink-0"
-                  >
-                    <ArrowLeft className="h-4 w-4" />
-                    {initialItemId ? '返回' : '列表'}
-                  </Button>
-                  <Sparkles className="hidden lg:block h-4 w-4 text-primary shrink-0" />
-                  <span className="font-serif-display text-sm font-semibold text-foreground truncate">
-                    {selectedItem.title}
-                  </span>
-                  <span className="hidden sm:inline text-xs text-muted-foreground font-mono-data shrink-0">
-                    {formatDate(selectedItem.timestamp)}
-                  </span>
-                </div>
+              {chatMode && canFollowUp ? (
+                <FollowUpChatView
+                  title={selectedItem.title}
+                  promptSummary={selectedItem.prompt}
+                  result={activeResult}
+                  streaming={followUpDivination.streaming}
+                  loading={followUpDivination.loading}
+                  error={followUpDivination.error}
+                  onBack={() => setChatMode(false)}
+                  onSend={followUpDivination.askFollowUp}
+                  onStop={followUpDivination.stop}
+                  onShare={() => setShareOpen(true)}
+                />
+              ) : (
+                <>
+                  {/* 详情顶栏 */}
+                  <div className="flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-3.5 border-b border-border/70 shrink-0">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleCloseMobileDetail}
+                        className="lg:hidden h-8 px-2 -ml-1 gap-1 text-xs shrink-0"
+                      >
+                        <ArrowLeft className="h-4 w-4" />
+                        {initialItemId ? '返回' : '列表'}
+                      </Button>
+                      <Sparkles className="hidden lg:block h-4 w-4 text-primary shrink-0" />
+                      <span className="font-serif-display text-sm font-semibold text-foreground truncate">
+                        {selectedItem.title}
+                      </span>
+                      <span className="hidden sm:inline text-xs text-muted-foreground font-mono-data shrink-0">
+                        {formatDate(selectedItem.timestamp)}
+                      </span>
+                    </div>
 
-                <div className="flex items-center gap-1 shrink-0">
-                  {showScrollToTop && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => scrollToTop('smooth')}
-                      className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      <ArrowUp className="h-3.5 w-3.5" />
-                      顶部
-                    </Button>
+                    <div className="flex items-center gap-1 shrink-0">
+                      {showScrollToTop && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => scrollToTop('smooth')}
+                          className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          <ArrowUp className="h-3.5 w-3.5" />
+                          顶部
+                        </Button>
+                      )}
+                      {followUpDivination.streaming ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={followUpDivination.stop}
+                          className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
+                        >
+                          <Square className="h-3 w-3 fill-current" />
+                          停止
+                        </Button>
+                      ) : (
+                        <>
+                          {canFollowUp && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setChatMode(true)}
+                              className="h-8 gap-1 text-xs text-primary hover:text-primary"
+                            >
+                              <MessageSquarePlus className="h-3.5 w-3.5" />
+                              追问
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setShareOpen(true)}
+                            className="h-8 gap-1 text-xs"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                            分享
+                          </Button>
+                        </>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDelete(selectedItem)}
+                        aria-label="删除此条记录"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* 所问摘要条 */}
+                  {selectedItem.prompt && (
+                    <div className="px-4 py-2.5 lg:px-6 bg-muted/35 border-b border-border/50 text-xs text-muted-foreground truncate shrink-0">
+                      <span className="font-medium text-foreground/75">所问：</span>
+                      {selectedItem.prompt}
+                    </div>
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShareOpen(true)}
-                    className="h-8 gap-1 text-xs"
-                  >
-                    <Share2 className="h-3.5 w-3.5" />
-                    分享
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleDelete(selectedItem)}
-                    aria-label="删除此条记录"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              </div>
 
-              {/* 所问摘要条 */}
-              {selectedItem.prompt && (
-                <div className="px-4 py-2.5 lg:px-6 bg-muted/35 border-b border-border/50 text-xs text-muted-foreground truncate shrink-0">
-                  <span className="font-medium text-foreground/75">所问：</span>
-                  {selectedItem.prompt}
-                </div>
+                  {/* 内部滚动正文 */}
+                  <div
+                    ref={containerRef}
+                    onScroll={handleScroll}
+                    className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-4 py-4 sm:px-5 lg:px-8 lg:py-6"
+                  >
+                    <StreamingMarkdown content={activeResult} streaming={followUpDivination.streaming} />
+                    {followUpDivination.error && (
+                      <div className="mt-4 flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive">
+                        <AlertCircle className="h-4 w-4 shrink-0" />
+                        <span className="truncate">追问中断：{followUpDivination.error}</span>
+                      </div>
+                    )}
+                  </div>
+                </>
               )}
-
-              {/* 内部滚动正文 */}
-              <div
-                ref={containerRef}
-                onScroll={handleScroll}
-                className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-4 py-4 sm:px-5 lg:px-8 lg:py-6"
-              >
-                <StreamingMarkdown content={selectedItem.result} />
-              </div>
             </section>
           )}
         </div>
@@ -437,7 +523,7 @@ export default function HistoryPage() {
           onClose={() => setShareOpen(false)}
           title={selectedItem.title}
           subtitle={selectedItem.prompt}
-          markdown={selectedItem.result}
+          markdown={activeResult}
           dateText={new Date(selectedItem.timestamp).toLocaleDateString('zh-CN', {
             year: 'numeric',
             month: '2-digit',

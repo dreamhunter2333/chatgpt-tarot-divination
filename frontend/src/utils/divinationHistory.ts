@@ -1,3 +1,8 @@
+export interface HistoryConversationTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 export interface DivinationHistoryItem {
   id: string
   type: string
@@ -5,6 +10,8 @@ export interface DivinationHistoryItem {
   prompt: string
   result: string
   timestamp: number
+  params?: Record<string, unknown>
+  messages?: HistoryConversationTurn[]
 }
 
 const HISTORY_KEY_PREFIX = 'divination_history_'
@@ -62,29 +69,49 @@ export function getHistory(): DivinationHistoryItem[] {
 }
 
 /**
- * 保存历史记录（按类型分开保存）
+ * 保存历史记录（按类型分开保存），返回生成的记录 ID
  */
-export function saveHistory(item: Omit<DivinationHistoryItem, 'id' | 'timestamp'>): void {
+export function saveHistory(item: Omit<DivinationHistoryItem, 'id' | 'timestamp'>): string | null {
   try {
     const history = getHistoryByType(item.type)
     const timestamp = Date.now()
+    const id = generateUniqueId()
 
-    // 使用统一的时间戳和生成的唯一ID
     const newItem: DivinationHistoryItem = {
       ...item,
-      id: generateUniqueId(),
+      id,
       timestamp,
     }
 
-    // 添加到开头
     history.unshift(newItem)
-
-    // 每个类型保留最近10条
     const limitedHistory = history.slice(0, MAX_HISTORY_COUNT)
-
     localStorage.setItem(`${HISTORY_KEY_PREFIX}${item.type}`, JSON.stringify(limitedHistory))
+    return id
   } catch (error) {
     console.error('Failed to save history:', error)
+    return null
+  }
+}
+
+/**
+ * 更新已有历史记录的结果与多轮上下文（用于多轮追问后同步完整对话）
+ */
+export function updateHistoryResult(
+  id: string,
+  type: string,
+  result: string,
+  messages?: HistoryConversationTurn[]
+): void {
+  try {
+    const history = getHistoryByType(type)
+    const updated = history.map((item) =>
+      item.id === id
+        ? { ...item, result, ...(messages ? { messages } : {}), timestamp: Date.now() }
+        : item
+    )
+    localStorage.setItem(`${HISTORY_KEY_PREFIX}${type}`, JSON.stringify(updated))
+  } catch (error) {
+    console.error('Failed to update history:', error)
   }
 }
 

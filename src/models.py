@@ -57,6 +57,11 @@ class Shaozi(BaseModel):
     code_summary: Optional[str] = ""
 
 
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
 class DivinationBody(BaseModel):
     prompt: str
     prompt_type: str
@@ -66,6 +71,7 @@ class DivinationBody(BaseModel):
     fate: Optional[Fate] = None
     ziwei: Optional[Ziwei] = None
     shaozi: Optional[Shaozi] = None
+    history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 
 class BirthdayBody(BaseModel):
