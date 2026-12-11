@@ -1,12 +1,12 @@
-import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { DivinationCardHeader } from '@/components/DivinationCardHeader'
-import { ResultDrawer } from '@/components/ResultDrawer'
+import { Button } from '@/components/ui/button'
+import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
-import { Sparkles, Eye, Loader2 } from 'lucide-react'
+import { ArrowLeftRight } from 'lucide-react'
+import { toast } from 'sonner'
 
 const CONFIG = getDivinationOption('fate')!
 
@@ -15,100 +15,106 @@ export default function FatePage() {
     name1: '',
     name2: '',
   })
-  const { result, loading, resultLoading, streaming, showDrawer, setShowDrawer, onSubmit } =
-    useDivination('fate')
+  const divination = useDivination('fate')
 
   const handleSubmit = () => {
-    onSubmit({
-      prompt: `${fate.name1} ${fate.name2}`,
-      fate: fate,
+    const n1 = fate.name1.trim()
+    const n2 = fate.name2.trim()
+    if (!n1 || !n2) {
+      toast.error('请填写双方的姓名')
+      return
+    }
+    divination.onSubmit({
+      prompt: `${n1} ${n2}`,
+      fate: { name1: n1, name2: n2 },
     })
   }
 
+  const swapNames = () => {
+    setFate({ name1: fate.name2, name2: fate.name1 })
+  }
+
   return (
-    <DivinationCardHeader
+    <DivinationWorkspace
+      divinationType="fate"
       title={CONFIG.title}
       description={CONFIG.description}
       icon={CONFIG.icon}
-      divinationType="fate"
+      result={divination.result}
+      error={divination.error}
+      loading={divination.loading}
+      resultLoading={divination.resultLoading}
+      streaming={divination.streaming}
+      elapsedMs={divination.elapsedMs}
+      showDrawer={divination.showDrawer}
+      setShowDrawer={divination.setShowDrawer}
+      onSubmit={handleSubmit}
+      onStop={divination.stop}
+      onRetry={divination.retry}
+      canRetry={divination.canRetry}
+      submitLabel="测算姻缘"
+      promptSummary={fate.name1 && fate.name2 ? `${fate.name1} × ${fate.name2}` : undefined}
     >
-      <div className="max-w-2xl mx-auto">
-        <div className="space-y-4">
-          <h4 className="font-medium">缘分是天定的，幸福是自己的。</h4>
-          <p className="text-sm text-muted-foreground">
-            想知道你和 ta 有没有缘分呢，编辑"姓名1" "姓名2"，然后点击"一键预测"。
-          </p>
-          <p className="text-sm text-muted-foreground">
-            如郭靖 黄蓉，然后点击一键预测。 就能查看你和 ta 的缘分了。
-          </p>
-          <div>
-            <Label>姓名1</Label>
-            <Input
-              value={fate.name1}
-              onChange={(e) => setFate({ ...fate, name1: e.target.value })}
-              maxLength={40}
-              className="mt-2"
-            />
-          </div>
-          <div>
-            <Label>姓名2</Label>
-            <Input
-              value={fate.name2}
-              onChange={(e) => setFate({ ...fate, name2: e.target.value })}
-              maxLength={40}
-              className="mt-2"
-            />
-          </div>
-          <div className="text-center text-sm">
-            <a
-              href="https://github.com/alongLFB/alonglfb.github.io/blob/master/images/wechatpay.png"
-              className="text-primary hover:underline"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              请作者喝杯咖啡
-            </a>{' '}
-            - 🤗 Along Li
-          </div>
+      <p className="text-sm text-muted-foreground leading-relaxed">
+        缘分是天定的，幸福是自己的。输入双方姓名，查看彼此的契合度与相处启示。
+      </p>
+
+      <div className="space-y-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="fate-name1">甲方姓名</Label>
+          <Input
+            id="fate-name1"
+            value={fate.name1}
+            onChange={(e) => setFate({ ...fate, name1: e.target.value })}
+            placeholder="例如：郭靖"
+            maxLength={40}
+            className="h-11"
+          />
         </div>
 
-        <div className="flex gap-2 md:gap-3 justify-center pt-4 md:pt-6">
+        <div className="flex justify-center">
           <Button
-            onClick={() => setShowDrawer(!showDrawer)}
-            variant="outline"
-            className="gap-2 flex-1 md:flex-initial md:min-w-[140px]"
-            disabled={!result}
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={swapNames}
+            className="h-7 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
           >
-            <Eye className="h-4 w-4" />
-            查看结果
+            <ArrowLeftRight className="h-3.5 w-3.5" />
+            互换双方
           </Button>
-          <Button
-            onClick={handleSubmit}
-            disabled={loading}
-            className="gap-2 flex-1 md:flex-initial md:min-w-[140px] bg-gradient-to-r from-primary to-primary/80 hover:from-primary/90 hover:to-primary/70"
-          >
-            {loading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                占卜中
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                开始占卜
-              </>
-            )}
-          </Button>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="fate-name2">乙方姓名</Label>
+          <Input
+            id="fate-name2"
+            value={fate.name2}
+            onChange={(e) => setFate({ ...fate, name2: e.target.value })}
+            placeholder="例如：黄蓉"
+            maxLength={40}
+            className="h-11"
+          />
         </div>
       </div>
 
-      <ResultDrawer
-        show={showDrawer}
-        onClose={() => setShowDrawer(false)}
-        result={result}
-        loading={resultLoading}
-        streaming={streaming}
-      />
-    </DivinationCardHeader>
+      <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
+        <button
+          type="button"
+          onClick={() => setFate({ name1: '郭靖', name2: '黄蓉' })}
+          className="text-primary hover:underline underline-offset-4"
+        >
+          填入示例：郭靖 × 黄蓉
+        </button>
+        <a
+          href="https://github.com/alongLFB/alonglfb.github.io/blob/master/images/wechatpay.png"
+          className="hover:text-foreground transition-colors"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          致谢 Along Li
+        </a>
+      </div>
+    </DivinationWorkspace>
   )
 }

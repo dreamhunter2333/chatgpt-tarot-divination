@@ -2,7 +2,10 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
+    <link rel="shortcut icon" href="/favicon.ico?v=2">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <!-- Primary Meta Tags -->
@@ -28,9 +31,16 @@
     <meta name="twitter:description" content="提供塔罗牌占卜、生辰八字、周公解梦、姓名测算等多种 AI 占卜服务">
     <meta name="twitter:image" content="https://divination.app.awsl.uk/assets/demo.png">
 
-    <!-- Theme Color -->
-    <meta name="theme-color" content="#3b82f6">
-    <meta name="msapplication-TileColor" content="#3b82f6">
+    <!-- Theme Color & Color Scheme -->
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#faf7f2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0e0d0b" media="(prefers-color-scheme: dark)">
+    <meta name="msapplication-TileColor" content="#b45309">
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600&family=Noto+Serif+SC:wght@500;600;700&display=swap" rel="stylesheet">
 
     <!-- Canonical URL -->
     <link rel="canonical" href="https://divination.app.awsl.uk/">
@@ -62,12 +72,8 @@
     }
     </script>
 
-    <!-- Google AdSense -->
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8486711392183862"
-      crossorigin="anonymous"></script>
-
     <!-- Icons -->
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
   </head>
   <body>
     <div id="root"></div>

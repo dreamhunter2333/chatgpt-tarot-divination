@@ -1,180 +1,448 @@
-import { useState, useEffect, useMemo } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { ArrowLeft, Trash2, Calendar } from 'lucide-react'
-import { getHistoryByType, deleteHistoryItem, DivinationHistoryItem } from '@/utils/divinationHistory'
-import { ResultDrawer } from '@/components/ResultDrawer'
+import { Input } from '@/components/ui/input'
+import { StreamingMarkdown } from '@/components/StreamingMarkdown'
+import { ShareImageDialog } from '@/components/ShareImageDialog'
+import { useSmartAutoScroll } from '@/hooks/useSmartAutoScroll'
+import {
+  ArrowLeft,
+  ArrowUp,
+  Calendar,
+  Search,
+  Share2,
+  Sparkles,
+  Trash2,
+} from 'lucide-react'
+import {
+  clearHistory,
+  deleteHistoryItem,
+  DivinationHistoryItem,
+  getHistory,
+  getHistoryByType,
+} from '@/utils/divinationHistory'
+import { DIVINATION_OPTIONS, getDivinationOption } from '@/config/constants'
+import { extractMarkdownSummary } from '@/lib/textSummary'
 import { toast } from 'sonner'
-import { getDivinationOption } from '@/config/constants'
-import MarkdownIt from 'markdown-it'
-
-const md = new MarkdownIt()
 
 export default function HistoryPage() {
   const navigate = useNavigate()
-  const { type } = useParams<{ type: string }>()
+  const { type } = useParams<{ type?: string }>()
+  const [searchParams] = useSearchParams()
+  const initialItemId = searchParams.get('id')
+  const activeType = type || 'all'
+
   const [history, setHistory] = useState<DivinationHistoryItem[]>([])
-  const [selectedItem, setSelectedItem] = useState<DivinationHistoryItem | null>(null)
-  const [showDrawer, setShowDrawer] = useState(false)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+  const [query, setQuery] = useState('')
+  const [confirmingClear, setConfirmingClear] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
 
-  // 获取占卜配置
-  const divinationConfig = type ? getDivinationOption(type) : null
+  const divinationConfig = activeType !== 'all' ? getDivinationOption(activeType) : null
 
-  const loadHistory = () => {
-    if (type) {
-      setHistory(getHistoryByType(type))
-    }
-  }
+  const loadHistory = useCallback((targetType: string) => {
+    const items = targetType === 'all' ? getHistory() : getHistoryByType(targetType)
+    setHistory(items)
+    setNowMs(Date.now())
+    return items
+  }, [])
 
   useEffect(() => {
-    if (type) {
-      setHistory(getHistoryByType(type))
+    const items = loadHistory(activeType)
+    setConfirmingClear(false)
+    if (initialItemId && items.some((item) => item.id === initialItemId)) {
+      setSelectedId(initialItemId)
+      setMobileDetailOpen(true)
+    } else {
+      setMobileDetailOpen(false)
+      setSelectedId(items[0]?.id ?? null)
     }
-  }, [type])
+  }, [activeType, initialItemId, loadHistory])
 
-  const handleDelete = (id: string) => {
-    if (type) {
-      deleteHistoryItem(id, type)
-      loadHistory()
-      toast.success('已删除')
+  const filteredHistory = useMemo(() => {
+    const keyword = query.trim().toLowerCase()
+    if (!keyword) return history
+    return history.filter(
+      (item) =>
+        item.prompt.toLowerCase().includes(keyword) ||
+        item.title.toLowerCase().includes(keyword) ||
+        item.result.toLowerCase().includes(keyword)
+    )
+  }, [history, query])
+
+  const selectedItem = useMemo(() => {
+    if (filteredHistory.length === 0) return null
+    return filteredHistory.find((item) => item.id === selectedId) ?? filteredHistory[0]
+  }, [filteredHistory, selectedId])
+
+  const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
+    useSmartAutoScroll(selectedItem?.result || '', false)
+
+  // 切换选中的记录时，把阅读卷轴滚回顶部
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = 0
     }
+  }, [selectedItem?.id, containerRef])
+
+  const goBack = useCallback(() => {
+    if (window.history.length > 1) {
+      navigate(-1)
+    } else if (activeType !== 'all') {
+      navigate(`/divination/${activeType}`)
+    } else {
+      navigate('/')
+    }
+  }, [navigate, activeType])
+
+  const handleCloseMobileDetail = useCallback(() => {
+    // 如果是从首页或占卜页直接点某条记录进来的（带 ?id=），返回直接回到之前的页面
+    if (initialItemId) {
+      goBack()
+    } else {
+      setMobileDetailOpen(false)
+    }
+  }, [initialItemId, goBack])
+
+  const handleSelectItem = (item: DivinationHistoryItem) => {
+    setSelectedId(item.id)
+    setMobileDetailOpen(true)
+  }
+
+  const handleDelete = (item: DivinationHistoryItem) => {
+    deleteHistoryItem(item.id, item.type)
+    const remaining = loadHistory(activeType)
+    if (selectedId === item.id) {
+      setSelectedId(remaining[0]?.id ?? null)
+      setMobileDetailOpen(false)
+    }
+    toast.success('已删除该条记录')
   }
 
   const handleClearAll = () => {
-    if (confirm('确定要清空所有历史记录吗？') && type) {
-      // 清空该类型的所有记录
-      const allHistory = getHistoryByType(type)
-      allHistory.forEach(item => deleteHistoryItem(item.id, type))
-      loadHistory()
-      toast.success('已清空所有历史记录')
+    if (activeType === 'all') {
+      clearHistory()
+    } else {
+      getHistoryByType(activeType).forEach((item) => deleteHistoryItem(item.id, activeType))
     }
+    loadHistory(activeType)
+    setSelectedId(null)
+    setMobileDetailOpen(false)
+    setConfirmingClear(false)
+    toast.success('已清空历史记录')
   }
-
-  const handleViewResult = (item: DivinationHistoryItem) => {
-    setSelectedItem(item)
-    setShowDrawer(true)
-  }
-
-  // 将 markdown 渲染成 HTML
-  const renderedResult = useMemo(() => {
-    if (!selectedItem) return ''
-    return md.render(selectedItem.result)
-  }, [selectedItem])
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp)
-    const now = new Date()
-    const diff = now.getTime() - date.getTime()
+    const diff = nowMs - date.getTime()
     const minutes = Math.floor(diff / 60000)
     const hours = Math.floor(diff / 3600000)
     const days = Math.floor(diff / 86400000)
 
     if (minutes < 1) return '刚刚'
-    if (minutes < 60) return `${minutes}分钟前`
-    if (hours < 24) return `${hours}小时前`
-    if (days < 7) return `${days}天前`
+    if (minutes < 60) return `${minutes} 分钟前`
+    if (hours < 24) return `${hours} 小时前`
+    if (days < 7) return `${days} 天前`
 
-    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+    return date.toLocaleDateString('zh-CN', {
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
   }
 
   return (
-    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
-      <Card className="backdrop-blur-lg bg-card/50 shadow-xl border-primary/10">
-        {/* 返回按钮 */}
-        <Button
-          onClick={() => navigate(`/divination/${type}`)}
-          variant="ghost"
-          size="sm"
-          className="absolute left-2 top-2 md:left-4 md:top-4 gap-1 text-primary hover:text-primary/80 z-10"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span className="text-xs md:text-sm">返回</span>
-        </Button>
-
-        {/* 标题区域 */}
-        <CardHeader className="p-4 md:p-6 pb-3 md:pb-4 text-center">
-          <CardTitle className="text-xl md:text-2xl bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-            {divinationConfig?.title || '历史记录'}
-          </CardTitle>
-          <p className="text-sm text-muted-foreground mt-2">
-            最近 {history.length} 条占卜记录
+    <div className="space-y-5">
+      {/* 抬头（移动端进入详情时隐藏，给正文留出完整阅读空间） */}
+      <div
+        className={`${
+          mobileDetailOpen ? 'hidden lg:flex' : 'flex'
+        } flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-border/70`}
+      >
+        <div className="space-y-1">
+          {activeType !== 'all' && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={goBack}
+              className="h-8 px-2 -ml-2 gap-1 text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              返回{divinationConfig?.label || '上一页'}
+            </Button>
+          )}
+          <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
+            {divinationConfig ? `${divinationConfig.title} · 典录` : '全部占卜典录'}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            共 {history.length} 条本地记录（仅保存在当前浏览器）
           </p>
-        </CardHeader>
+        </div>
 
-        {/* 内容区域 */}
-        <CardContent className="px-4 md:px-6 pb-4 md:pb-6">
-          {history.length > 0 && (
-            <div className="flex justify-end mb-4">
+        {/* 清空确认 */}
+        {history.length > 0 && (
+          <div className="flex items-center gap-2 shrink-0">
+            {confirmingClear ? (
+              <>
+                <span className="text-xs text-muted-foreground">确认清空？</span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmingClear(false)}
+                  className="h-8 text-xs"
+                >
+                  取消
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  onClick={handleClearAll}
+                  className="h-8 text-xs"
+                >
+                  确认清空
+                </Button>
+              </>
+            ) : (
               <Button
-                onClick={handleClearAll}
+                type="button"
                 variant="outline"
                 size="sm"
-                className="gap-2 text-destructive hover:text-destructive"
+                onClick={() => setConfirmingClear(true)}
+                className="h-9 gap-1.5 text-destructive hover:text-destructive"
               >
-                <Trash2 className="h-4 w-4" />
-                清空所有
+                <Trash2 className="h-3.5 w-3.5" />
+                清空记录
               </Button>
-            </div>
-          )}
+            )}
+          </div>
+        )}
+      </div>
 
-          {history.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">
-              <Calendar className="h-16 w-16 mx-auto mb-4 opacity-50" />
-              <p>暂无历史记录</p>
-              <p className="text-sm mt-2">开始占卜后会自动保存记录</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {history.map((item) => (
-                <Card
+      {/* 类型筛选与搜索（移动端进入详情时隐藏） */}
+      <div
+        className={`${
+          mobileDetailOpen ? 'hidden lg:flex' : 'flex'
+        } flex-col md:flex-row md:items-center justify-between gap-3`}
+      >
+        <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1 md:pb-0">
+          <button
+            type="button"
+            onClick={() => navigate('/history')}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors ${
+              activeType === 'all'
+                ? 'bg-primary text-primary-foreground border-primary'
+                : 'bg-card text-muted-foreground border-border/80 hover:text-foreground'
+            }`}
+          >
+            全部
+          </button>
+          {DIVINATION_OPTIONS.map((opt) => (
+            <button
+              key={opt.key}
+              type="button"
+              onClick={() => navigate(`/history/${opt.key}`)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium border transition-colors ${
+                activeType === opt.key
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-card text-muted-foreground border-border/80 hover:text-foreground'
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full md:w-64 shrink-0">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜索提问或解读内容…"
+            className="pl-9 h-10 text-base md:text-sm"
+          />
+        </div>
+      </div>
+
+      {/* 空状态 */}
+      {filteredHistory.length === 0 ? (
+        <div className="rounded-2xl border border-border/80 bg-card py-16 px-4 text-center space-y-2.5">
+          <Calendar className="h-10 w-10 mx-auto text-muted-foreground/60" />
+          <p className="text-sm font-medium text-foreground">
+            {query ? '没有匹配的占卜记录' : '暂无历史记录'}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {query ? '尝试更换关键词或切换占卜分类' : '完成一次占卜后，解读内容会自动保存于此'}
+          </p>
+        </div>
+      ) : (
+        /* 无弹窗设计：桌面端 4:8 宽幅左列表右详情，移动端同页列表 ↔ 全幅详情切换 */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* 列表面板 */}
+          <section
+            aria-label="历史记录列表"
+            className={`${
+              mobileDetailOpen ? 'hidden lg:block' : 'block'
+            } lg:col-span-4 rounded-2xl border border-border/80 bg-card divide-y divide-border/70 overflow-hidden lg:max-h-[calc(100vh-12rem)] lg:overflow-y-auto custom-scrollbar`}
+          >
+            {filteredHistory.map((item) => {
+              const isSelected = selectedItem?.id === item.id
+              return (
+                <div
                   key={item.id}
-                  className="hover:border-primary/30 transition-all cursor-pointer"
-                  onClick={() => handleViewResult(item)}
+                  onClick={() => handleSelectItem(item)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      handleSelectItem(item)
+                    }
+                  }}
+                  className={`group px-4 py-3.5 transition-colors cursor-pointer flex items-start justify-between gap-3 focus-visible:outline-none ${
+                    isSelected
+                      ? 'lg:bg-primary/8 hover:bg-primary/10'
+                      : 'hover:bg-muted/45 active:bg-muted/65'
+                  }`}
                 >
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-2">
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                            {item.title}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {formatDate(item.timestamp)}
-                          </span>
-                        </div>
-                        <p className="text-sm text-muted-foreground truncate">
-                          {item.prompt}
-                        </p>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="shrink-0 h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          handleDelete(item.id)
-                        }}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="rounded-full bg-primary/10 text-primary px-2.5 py-0.5 font-medium">
+                        {item.title}
+                      </span>
+                      <span className="text-muted-foreground font-mono-data">
+                        {formatDate(item.timestamp)}
+                      </span>
                     </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                    <p className="text-sm font-medium text-foreground truncate">
+                      {item.prompt || item.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                      {extractMarkdownSummary(item.result, 110)}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label="删除记录"
+                    className="shrink-0 h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleDelete(item)
+                    }}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              )
+            })}
+          </section>
 
-      {/* 结果抽屉 */}
+          {/* 同页详情阅读卷轴（零弹窗、内部滚动、顶栏回到顶部不挡文字） */}
+          {selectedItem && (
+            <section
+              aria-label="历史解读详情"
+              className={`${
+                mobileDetailOpen ? 'flex' : 'hidden lg:flex'
+              } lg:col-span-8 flex-col rounded-2xl border border-border/80 bg-card h-[calc(100dvh-8.2rem)] min-h-[460px] lg:h-[calc(100vh-12rem)] overflow-hidden`}
+            >
+              {/* 详情顶栏 */}
+              <div className="flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-3.5 border-b border-border/70 shrink-0">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleCloseMobileDetail}
+                    className="lg:hidden h-8 px-2 -ml-1 gap-1 text-xs shrink-0"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    {initialItemId ? '返回' : '列表'}
+                  </Button>
+                  <Sparkles className="hidden lg:block h-4 w-4 text-primary shrink-0" />
+                  <span className="font-serif-display text-sm font-semibold text-foreground truncate">
+                    {selectedItem.title}
+                  </span>
+                  <span className="hidden sm:inline text-xs text-muted-foreground font-mono-data shrink-0">
+                    {formatDate(selectedItem.timestamp)}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {showScrollToTop && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => scrollToTop('smooth')}
+                      className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      <ArrowUp className="h-3.5 w-3.5" />
+                      顶部
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShareOpen(true)}
+                    className="h-8 gap-1 text-xs"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    分享
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleDelete(selectedItem)}
+                    aria-label="删除此条记录"
+                    className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* 所问摘要条 */}
+              {selectedItem.prompt && (
+                <div className="px-4 py-2.5 lg:px-6 bg-muted/35 border-b border-border/50 text-xs text-muted-foreground truncate shrink-0">
+                  <span className="font-medium text-foreground/75">所问：</span>
+                  {selectedItem.prompt}
+                </div>
+              )}
+
+              {/* 内部滚动正文 */}
+              <div
+                ref={containerRef}
+                onScroll={handleScroll}
+                className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-4 py-4 sm:px-5 lg:px-8 lg:py-6"
+              >
+                <StreamingMarkdown content={selectedItem.result} />
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
       {selectedItem && (
-        <ResultDrawer
-          show={showDrawer}
-          onClose={() => setShowDrawer(false)}
-          result={renderedResult}
-          loading={false}
-          streaming={false}
+        <ShareImageDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          title={selectedItem.title}
+          subtitle={selectedItem.prompt}
+          markdown={selectedItem.result}
+          dateText={new Date(selectedItem.timestamp).toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          })}
         />
       )}
     </div>

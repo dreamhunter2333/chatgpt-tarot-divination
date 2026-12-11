@@ -44,6 +44,13 @@ class Fate(BaseModel):
     name2: str
 
 
+class Ziwei(BaseModel):
+    birthday: str
+    sex: str
+    focus: Optional[str] = ""
+    chart_summary: Optional[str] = ""
+
+
 class DivinationBody(BaseModel):
     prompt: str
     prompt_type: str
@@ -51,6 +58,7 @@ class DivinationBody(BaseModel):
     new_name: Optional[NewName] = None
     plum_flower: Optional[PlumFlower] = None
     fate: Optional[Fate] = None
+    ziwei: Optional[Ziwei] = None
 
 
 class BirthdayBody(BaseModel):

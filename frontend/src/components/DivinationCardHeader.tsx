@@ -1,6 +1,5 @@
 import { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { LucideIcon, History } from 'lucide-react'
 
@@ -17,26 +16,6 @@ interface DivinationCardHeaderProps {
   divinationType?: string
 }
 
-/**
- * 占卜页面通用卡片头部组件
- *
- * 包含：
- * - 居中的标题（带渐变色）
- * - 可选的标题图标
- * - 居中的描述文字
- * - 内容区域（children）
- *
- * @example
- * ```tsx
- * <DivinationCardHeader
- *   title="塔罗牌占卜"
- *   description="通过塔罗牌探索内心，洞察未来可能性"
- *   icon={Sparkles}
- * >
- *   <div>占卜表单内容</div>
- * </DivinationCardHeader>
- * ```
- */
 export function DivinationCardHeader({
   title,
   description,
@@ -47,43 +26,39 @@ export function DivinationCardHeader({
   const navigate = useNavigate()
 
   return (
-    <div className="space-y-4 md:space-y-6 animate-in fade-in duration-500">
-      <Card className="backdrop-blur-lg bg-card/50 shadow-xl border-primary/10 hover:border-primary/20 transition-all relative">
-        {/* 历史记录按钮 - 仅在提供了 divinationType 时显示 */}
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-border/70">
+        <div className="flex items-start gap-3.5">
+          {Icon && (
+            <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/15">
+              <Icon className="h-5 w-5" />
+            </div>
+          )}
+          <div>
+            <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-foreground">
+              {title}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">{description}</p>
+          </div>
+        </div>
+
         {divinationType && (
           <Button
+            type="button"
             onClick={() => navigate(`/history/${divinationType}`)}
-            variant="ghost"
+            variant="outline"
             size="sm"
-            className="absolute right-2 top-2 md:right-4 md:top-4 gap-1 text-primary hover:text-primary/80 z-10"
+            className="self-start sm:self-auto gap-1.5 text-xs h-9"
           >
-            <History className="h-4 w-4" />
-            <span className="text-xs md:text-sm">历史</span>
+            <History className="h-3.5 w-3.5" />
+            历史记录
           </Button>
         )}
+      </div>
 
-        {/* 标题区域 */}
-        <CardHeader className="p-4 md:p-6 pb-3 md:pb-4 text-center">
-          <div className="flex items-center justify-center gap-2 md:gap-3">
-            {Icon && (
-              <div className="p-1.5 md:p-2 rounded-lg bg-primary/10">
-                <Icon className="h-5 w-5 md:h-6 md:w-6 text-primary" />
-              </div>
-            )}
-            <CardTitle className="text-xl md:text-2xl bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent">
-              {title}
-            </CardTitle>
-          </div>
-          <CardDescription className="text-sm md:text-base mt-2">
-            {description}
-          </CardDescription>
-        </CardHeader>
-
-        {/* 内容区域 */}
-        <CardContent className="pt-0 space-y-4 md:space-y-6 px-4 md:px-6 pb-6 md:pb-8 flex items-center justify-center">
-          {children}
-        </CardContent>
-      </Card>
+      <div className="rounded-2xl border border-border/80 bg-card p-5 md:p-8">
+        {children}
+      </div>
     </div>
   )
 }

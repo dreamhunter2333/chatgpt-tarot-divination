@@ -6,118 +6,338 @@
 
 @layer base {
   :root {
-    --background: 220 40% 98%;
-    /* Light Blueish White */
-    --foreground: 222.2 84% 4.9%;
+    color-scheme: light;
 
-    /* Mystic Blue Primary (Vibrant Blue) */
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
+    /* 朱砂宣纸 — 浅色典籍主题 */
+    --background: 38 35% 95%;
+    --foreground: 26 16% 11%;
 
-    /* Ethereal Cyan/Gold Secondary */
-    --secondary: 190 90% 50%;
-    /* Cyan/Teal accent */
-    --secondary-foreground: 222.2 47.4% 11.2%;
+    /* 朱砂印泥主色（深邃有力度，对比度 > 6.5:1） */
+    --primary: 358 58% 38%;
+    --primary-foreground: 38 40% 98%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
+    /* 暖宣纸副色 */
+    --secondary: 36 24% 89%;
+    --secondary-foreground: 26 16% 16%;
 
-    --muted: 220 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --card: 40 45% 98%;
+    --card-foreground: 26 16% 11%;
+    --popover: 40 45% 98%;
+    --popover-foreground: 26 16% 11%;
 
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
+    --muted: 36 22% 91%;
+    --muted-foreground: 26 10% 41%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --accent: 36 28% 89%;
+    --accent-foreground: 26 16% 11%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 1rem;
+    --destructive: 0 72% 46%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 35 19% 83%;
+    --input: 35 18% 80%;
+    --ring: 358 58% 38%;
+    --radius: 0.875rem;
+
+    /* 鎏金点缀 */
+    --gold: 38 76% 42%;
+    --scrollbar-track: #efe9dc;
+    --scrollbar-thumb: #c1b39d;
+    --accent-native: #9e2a2b;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    accent-color: var(--accent-native);
   }
 
   .dark {
-    /* Soft night slate, less saturated than pure navy so layers stay distinguishable */
-    --background: 222 22% 12%;
-    --foreground: 210 40% 96%;
+    color-scheme: dark;
 
-    --card: 222 20% 16%;
-    --card-foreground: 210 40% 96%;
-    --popover: 222 20% 16%;
-    --popover-foreground: 210 40% 96%;
+    /* 玄夜星盘 — 深色主题 */
+    --background: 28 11% 6%;
+    --foreground: 38 26% 91%;
 
-    /* Glowing Blue Primary, white text keeps buttons readable */
-    --primary: 217 91% 64%;
-    --primary-foreground: 0 0% 100%;
+    /* 星辉鎏金主色（暗底高对比） */
+    --primary: 38 70% 58%;
+    --primary-foreground: 28 18% 8%;
 
-    /* Cyan Secondary */
-    --secondary: 190 70% 55%;
-    --secondary-foreground: 210 40% 98%;
+    --secondary: 28 9% 15%;
+    --secondary-foreground: 38 22% 89%;
 
-    --muted: 222 18% 21%;
-    --muted-foreground: 218 16% 74%;
-    --accent: 222 18% 23%;
-    --accent-foreground: 210 40% 98%;
+    --card: 28 10% 10%;
+    --card-foreground: 38 26% 91%;
+    --popover: 28 10% 11%;
+    --popover-foreground: 38 26% 91%;
 
-    --destructive: 0 70% 50%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 222 16% 28%;
-    --input: 222 16% 30%;
-    --ring: 217 91% 64%;
+    --muted: 28 9% 14%;
+    --muted-foreground: 35 12% 64%;
+
+    --accent: 30 14% 17%;
+    --accent-foreground: 38 26% 91%;
+
+    --destructive: 0 65% 56%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 30 11% 20%;
+    --input: 30 11% 22%;
+    --ring: 38 70% 58%;
+
+    --gold: 38 76% 62%;
+    --scrollbar-track: #14120f;
+    --scrollbar-thumb: #4b4338;
+    --accent-native: #dca44a;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    accent-color: var(--accent-native);
   }
 }
 
 @layer base {
   * {
     @apply border-border;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Inter', sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
+    caret-color: hsl(var(--primary));
+    overscroll-behavior-y: none;
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.22);
+    color: hsl(var(--foreground));
   }
 
   h1,
   h2,
   h3,
-  h4,
-  h5,
-  h6 {
-    @apply font-sans;
-    /* Revert to sans-serif if Cinzel is not desired */
+  .font-serif-display {
+    font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+    text-wrap: balance;
+  }
+
+  code,
+  pre,
+  .font-mono-data {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
+/* Native <dialog> modal scroll containment (modern-web-guidance) */
+dialog.divination-dialog {
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit;
+  max-width: none;
+  max-height: none;
+}
+
+dialog.divination-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.divination-dialog::backdrop {
+  background-color: rgb(12 11 10 / 0.66);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* WebKit scrollbar fallback only where standard scrollbar-color is unsupported */
+@supports not (scrollbar-color: auto) {
+  .custom-scrollbar {
+    scrollbar-width: auto;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+/* 典籍流式 Markdown 排版（移动端紧凑易读，桌面端舒展） */
+.divination-prose {
+  font-family: 'Noto Serif SC', 'Noto Sans SC', Georgia, serif;
+  line-height: 1.75;
+  color: hsl(var(--foreground) / 0.92);
+  font-size: 0.875rem;
+  word-break: break-word;
+}
+
+.divination-prose h1,
+.divination-prose h2,
+.divination-prose h3,
+.divination-prose h4 {
+  font-family: 'Noto Serif SC', Georgia, serif;
+  color: hsl(var(--foreground));
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin-top: 1.25em;
+  margin-bottom: 0.45em;
+  line-height: 1.4;
+}
+
+.divination-prose h1 {
+  font-size: 1.125rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid hsl(var(--border));
+}
+
+.divination-prose h2 {
+  font-size: 1.02rem;
+}
+
+.divination-prose h3 {
+  font-size: 0.94rem;
+  color: hsl(var(--primary));
+}
+
+.divination-prose p {
+  margin-top: 0.55em;
+  margin-bottom: 0.55em;
+}
+
+@media (min-width: 1024px) {
+  .divination-prose {
+    font-size: 0.96rem;
+    line-height: 1.85;
+  }
+
+  .divination-prose h1 {
+    font-size: 1.3rem;
+  }
+
+  .divination-prose h2 {
+    font-size: 1.14rem;
+  }
+
+  .divination-prose h3 {
+    font-size: 1.02rem;
+  }
+
+  .divination-prose p {
+    margin-top: 0.68em;
+    margin-bottom: 0.68em;
+  }
+}
+
+.divination-prose > :first-child {
+  margin-top: 0;
+}
+
+.divination-prose strong {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+
+.divination-prose ul,
+.divination-prose ol {
+  margin: 0.8em 0;
+  padding-left: 1.45em;
+}
+
+.divination-prose ul {
+  list-style-type: disc;
+}
+
+.divination-prose ol {
+  list-style-type: decimal;
+}
+
+.divination-prose li {
+  margin: 0.38em 0;
+  padding-left: 0.2em;
+}
+
+.divination-prose li::marker {
+  color: hsl(var(--primary) / 0.8);
+}
+
+.divination-prose blockquote {
+  margin: 1.05em 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid hsl(var(--border));
+  background-color: hsl(var(--muted) / 0.5);
+  border-radius: 0.625rem;
+  color: hsl(var(--foreground) / 0.86);
+}
+
+.divination-prose hr {
+  margin: 1.5em 0;
+  border: 0;
+  border-top: 1px solid hsl(var(--border));
+}
+
+.divination-prose code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.85em;
+  padding: 0.14em 0.42em;
+  border-radius: 0.35rem;
+  background-color: hsl(var(--muted));
+  color: hsl(var(--foreground));
+}
+
+.divination-prose pre {
+  margin: 1em 0;
+  padding: 0.9rem 1rem;
+  border-radius: 0.65rem;
+  background-color: hsl(var(--muted) / 0.8);
+  border: 1px solid hsl(var(--border));
+  overflow-x: auto;
+}
+
+.divination-prose pre code {
+  padding: 0;
+  background: transparent;
+}
+
+.divination-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: 0.88rem;
+  display: block;
+  overflow-x: auto;
+}
+
+.divination-prose th,
+.divination-prose td {
+  border: 1px solid hsl(var(--border));
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.divination-prose th {
+  background-color: hsl(var(--muted) / 0.65);
+  font-weight: 600;
+}
+
+.divination-prose a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 @layer utilities {
-  .animate-in {
-    animation-name: enter;
-    animation-duration: 0.5s;
-    animation-timing-function: ease-out;
-  }
-
-  .fade-in {
-    animation-name: fadeIn;
-  }
-
-  /* Glassmorphism utility */
-  .glass {
-    @apply backdrop-blur-md bg-white/30 border border-white/10 shadow-lg;
-  }
-
-  /* Text gradient utility */
-  .text-gradient-gold {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200;
-  }
-
-  .text-gradient-mystic {
-    /* Blue to Cyan Gradient */
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 via-cyan-400 to-blue-400;
-  }
-
   .scrollbar-hide {
     -ms-overflow-style: none;
     scrollbar-width: none;
@@ -126,26 +346,69 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }
+
+  .pb-safe {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .stream-caret {
+    display: inline-block;
+    width: 0.42rem;
+    height: 1.05em;
+    margin-left: 0.18rem;
+    vertical-align: -0.14em;
+    border-radius: 2px;
+    background-color: hsl(var(--primary));
+    animation: streamCaretPulse 1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .stream-block-enter {
+    animation: streamBlockReveal 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .astrolabe-spin {
+    animation: astrolabeRotate 42s linear infinite;
+  }
+
+  .astrolabe-spin-fast {
+    animation: astrolabeRotate 8s linear infinite;
+  }
 }
 
-@keyframes enter {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-
-  to {
+@keyframes streamCaretPulse {
+  0%, 100% {
     opacity: 1;
-    transform: scale(1);
+  }
+  50% {
+    opacity: 0.22;
   }
 }
 
-@keyframes fadeIn {
+@keyframes streamBlockReveal {
   from {
-    opacity: 0;
+    opacity: 0.18;
+    transform: translateY(4px);
   }
-
   to {
     opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes astrolabeRotate {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-caret,
+  .stream-block-enter,
+  .astrolabe-spin,
+  .astrolabe-spin-fast {
+    animation: none;
   }
 }

@@ -1,109 +1,281 @@
+import { useEffect, useId, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Sparkles, X } from 'lucide-react'
-import { useRef, useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { StreamingMarkdown } from '@/components/StreamingMarkdown'
+import { ShareImageDialog } from '@/components/ShareImageDialog'
+import { useSmartAutoScroll } from '@/hooks/useSmartAutoScroll'
+import {
+  AlertCircle,
+  ArrowUp,
+  RefreshCw,
+  Share2,
+  Sparkles,
+  Square,
+  X,
+} from 'lucide-react'
 
 interface ResultDrawerProps {
   show: boolean
   onClose: () => void
+  /** 原始 Markdown 文本 */
   result: string
   loading: boolean
   streaming: boolean
+  title?: string
+  subtitle?: string
+  error?: string | null
+  elapsedMs?: number | null
+  onStop?: () => void
+  onRetry?: () => void
 }
 
-export function ResultDrawer({ show, onClose, result, loading, streaming }: ResultDrawerProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [isAnimating, setIsAnimating] = useState(false)
+export function ResultDrawer({
+  show,
+  onClose,
+  result,
+  loading,
+  streaming,
+  title = '占卜解读',
+  subtitle,
+  error,
+  elapsedMs,
+  onStop,
+  onRetry,
+}: ResultDrawerProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+  const [shareOpen, setShareOpen] = useState(false)
 
-  // 控制入场动画
+  const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
+    useSmartAutoScroll(result, streaming)
+
+  // 同步原生 <dialog> 的 showModal / close 状态
   useEffect(() => {
-    if (show) {
-      // 延迟一帧，让浏览器先渲染初始状态
-      requestAnimationFrame(() => {
-        setIsAnimating(true)
-      })
-    } else {
-      setIsAnimating(false)
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    if (show && !dialog.open) {
+      dialog.showModal()
+    } else if (!show && dialog.open) {
+      dialog.close()
     }
   }, [show])
 
-  // 自动滚动到底部 - 在内容更新时自动滚动
+  // 监听原生 close（包含 Esc / 移动端返回手势 / closedby="any"）
   useEffect(() => {
-    if (result && containerRef.current) {
-      const timeoutId = setTimeout(() => {
-        if (containerRef.current) {
-          containerRef.current.scrollTop = containerRef.current.scrollHeight
-        }
-      }, 100)
-      return () => clearTimeout(timeoutId)
+    const dialog = dialogRef.current
+    if (!dialog) return
+
+    const handleNativeClose = () => {
+      dialog.returnValue = ''
+      if (show) {
+        onClose()
+      }
     }
-  }, [result])
 
-  if (!show) return null
+    dialog.addEventListener('close', handleNativeClose)
+    return () => dialog.removeEventListener('close', handleNativeClose)
+  }, [show, onClose])
 
-  const drawerContent = (
-    <div className="fixed inset-0 z-50 animate-in fade-in duration-200">
-      {/* 背景遮罩 */}
-      <div
-        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={onClose}
-      ></div>
-      {/* 抽屉容器 - 固定在底部 */}
-      <div
-        className="fixed inset-x-0 bottom-0 z-50 h-[80vh] rounded-t-2xl md:rounded-t-3xl border-t bg-background shadow-2xl transition-transform duration-300 ease-out"
-        style={{
-          transform: isAnimating ? 'translateY(0)' : 'translateY(100%)',
-        }}
-      >
-        {/* 头部 */}
-        <div className="flex items-center justify-between border-b p-4 md:p-6 bg-card">
-          <div className="flex items-center gap-2 md:gap-3">
-            <Sparkles className="h-4 w-4 md:h-5 md:w-5 text-primary" />
-            <h3 className="text-lg md:text-xl font-semibold">占卜结果</h3>
+  // 为不支持 closedby="any" 的浏览器（如 Safari）提供轻触外部关闭回退，
+  // 通过按下与抬起都在 dialog 边界外判断，避免划词拖拽误触关闭
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return
+
+    let pressedOutside = false
+    const isOutside = (e: PointerEvent) => {
+      const rect = dialog.getBoundingClientRect()
+      return (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      )
+    }
+
+    const onPointerDown = (e: PointerEvent) => {
+      pressedOutside = isOutside(e)
+    }
+    const onPointerUp = (e: PointerEvent) => {
+      if (pressedOutside && isOutside(e)) {
+        dialog.close()
+      }
+      pressedOutside = false
+    }
+
+    dialog.addEventListener('pointerdown', onPointerDown)
+    dialog.addEventListener('pointerup', onPointerUp)
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown)
+      dialog.removeEventListener('pointerup', onPointerUp)
+    }
+  }, [])
+
+  const charCount = result.trim().length
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      {...({ closedby: 'any' } as Record<string, unknown>)}
+      className="divination-dialog fixed inset-0 m-0 w-screen h-[100dvh] rounded-none overflow-hidden"
+    >
+      <div className="flex flex-col h-full w-full bg-background text-foreground">
+        {/* 头部工具栏 */}
+        <div className="flex items-center justify-between gap-3 px-4 py-3.5 md:px-8 md:py-4 border-b border-border/70 bg-card shrink-0">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary shrink-0" />
+              <h1 id={titleId} className="text-base md:text-lg font-semibold truncate">
+                {title}
+              </h1>
+              {streaming && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 text-primary px-2 py-0.5 text-xs font-medium shrink-0">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+                  生成中
+                </span>
+              )}
+            </div>
+            {subtitle && (
+              <p className="text-xs text-muted-foreground truncate mt-0.5">
+                {subtitle}
+              </p>
+            )}
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={onClose}
-            className="rounded-full hover:bg-muted h-8 w-8 md:h-10 md:w-10"
-          >
-            <X className="h-4 w-4 md:h-5 md:w-5" />
-          </Button>
+
+          <div className="flex items-center gap-1.5 shrink-0">
+            {showScrollToTop && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => scrollToTop('smooth')}
+                aria-label="回到顶部"
+                title="回到顶部"
+                className="h-8 gap-1 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+                顶部
+              </Button>
+            )}
+            {streaming && onStop && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onStop}
+                className="h-8 gap-1.5 text-xs"
+              >
+                <Square className="h-3 w-3 fill-current" />
+                停止
+              </Button>
+            )}
+            {!streaming && result && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setShareOpen(true)}
+                className="h-8 gap-1.5 text-xs"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                分享
+              </Button>
+            )}
+            {!streaming && onRetry && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onRetry}
+                className="h-8 gap-1.5 text-xs"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                重测
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              onClick={onClose}
+              aria-label="关闭解读"
+              className="h-8 w-8 rounded-full"
+            >
+              <X className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-        {/* 内容区域 */}
+
+        {/* 正文滚动区域 */}
         <div
           ref={containerRef}
-          className="overflow-y-auto p-4 md:p-6 h-[calc(80vh-5rem)]"
+          onScroll={handleScroll}
+          className="relative flex-1 overflow-y-auto custom-scrollbar px-5 py-5 md:px-8 md:py-7"
         >
           {loading ? (
-            <div className="flex flex-col items-center justify-center h-full space-y-4 md:space-y-6">
-              <div className="relative">
-                <div className="animate-spin rounded-full h-16 w-16 md:h-20 md:w-20 border-4 border-primary/20 border-t-primary"></div>
-                <Sparkles className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 h-6 w-6 md:h-8 md:w-8 text-primary animate-pulse" />
+            <div className="flex flex-col items-center justify-center h-full min-h-[260px] gap-4 text-center">
+              <div className="relative flex items-center justify-center h-14 w-14 rounded-full border border-primary/25 bg-primary/5">
+                <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin" />
+                <Sparkles className="h-5 w-5 text-primary" />
               </div>
-              <div className="text-center space-y-2">
-                <p className="text-base md:text-lg font-medium">正在占卜中...</p>
-                <p className="text-xs md:text-sm text-muted-foreground">
-                  请稍候，AI 正在为您解读
-                </p>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">正在起卦推演</p>
+                <p className="text-xs text-muted-foreground">凝神静候，解析即将呈现</p>
               </div>
             </div>
+          ) : error && !result ? (
+            <div className="flex flex-col items-center justify-center h-full min-h-[240px] gap-4 text-center max-w-md mx-auto">
+              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+                <AlertCircle className="h-5 w-5" />
+              </div>
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-foreground">本次占卜未能完成</p>
+                <p className="text-xs text-muted-foreground leading-relaxed break-words">
+                  {error}
+                </p>
+              </div>
+              {onRetry && (
+                <Button type="button" size="sm" variant="outline" onClick={onRetry} className="gap-1.5">
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  重新占卜
+                </Button>
+              )}
+            </div>
           ) : result ? (
-            <div className={streaming ? 'streaming-content' : 'animate-in fade-in duration-300'}>
-              <div
-                className="prose prose-xs md:prose-sm max-w-none dark:prose-invert prose-headings:text-foreground prose-p:text-foreground/90 prose-strong:text-foreground prose-ul:text-foreground/90 prose-ol:text-foreground/90"
-                dangerouslySetInnerHTML={{ __html: result }}
-              />
-              {streaming && (
-                <span className="inline-flex w-1.5 h-5 ml-1 bg-primary cursor-blink align-middle rounded-sm shadow-lg"></span>
+            <div className="max-w-3xl mx-auto space-y-4">
+              <StreamingMarkdown content={result} streaming={streaming} />
+              {error && (
+                <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive flex items-center justify-between gap-3">
+                  <span>生成中断：{error}</span>
+                  {onRetry && (
+                    <Button type="button" size="sm" variant="ghost" onClick={onRetry} className="h-7 px-2 text-xs">
+                      重试
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           ) : null}
         </div>
-      </div>
-    </div>
-  )
 
-  // 使用 Portal 将抽屉渲染到 body,避免父容器样式干扰
-  return createPortal(drawerContent, document.body)
+        {/* 底部元信息 */}
+        {(charCount > 0 || elapsedMs !== null) && !loading && (
+          <div className="flex items-center justify-between px-4 py-2.5 md:px-6 border-t border-border/60 text-xs text-muted-foreground bg-muted/25 shrink-0">
+            <span>内容由 AI 生成，仅供娱乐与启发思考</span>
+            <span className="font-mono-data">
+              {charCount} 字{elapsedMs ? ` · ${(elapsedMs / 1000).toFixed(1)}s` : ''}
+            </span>
+          </div>
+        )}
+      </div>
+      <ShareImageDialog
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        title={title}
+        subtitle={subtitle}
+        markdown={result}
+      />
+    </dialog>
+  )
 }
