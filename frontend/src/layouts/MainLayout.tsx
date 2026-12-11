@@ -106,8 +106,21 @@ export default function MainLayout({ children }: MainLayoutProps) {
     }
   }, [])
 
+  const [isXlDesktop, setIsXlDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1280px)').matches : false
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1280px)')
+    const onChange = () => setIsXlDesktop(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
   const showAd =
     !isMobile &&
+    isXlDesktop &&
     Boolean(settings.ad_client?.startsWith('ca-pub-')) &&
     Boolean(settings.ad_slot)
   const [adCollapsed, setAdCollapsed] = useState(false)
@@ -156,6 +169,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
     // 若浏览器插件静默拦截广告脚本（既不触发 error 也不填充高度），超时后自动收起右侧广告位，避免留白
     const fallbackTimer = window.setTimeout(() => {
+      if (unit.getClientRects().length === 0) return
       const adStatus = unit.getAttribute('data-ad-status')
       if (adStatus !== 'filled' && unit.offsetHeight < 20) {
         setAdCollapsed(true)
