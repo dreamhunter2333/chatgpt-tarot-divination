@@ -216,6 +216,50 @@ export function DivinationWorkspace({
     )
   }
 
+  const isDedicatedChat = Boolean(chatMode && onFollowUp && result && !resultLoading)
+
+  // 进入专注 Chat 模式时锁定底层页面滚动，避免移动端双层滚动穿透
+  useEffect(() => {
+    if (!isDedicatedChat) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [isDedicatedChat])
+
+  if (isDedicatedChat && onFollowUp) {
+    return (
+      <>
+        <section
+          aria-label="占卜对话追问"
+          className="fixed inset-0 z-50 bg-background flex flex-col chat-fullscreen-shell pt-[env(safe-area-inset-top)] lg:static lg:inset-auto lg:z-auto lg:pt-0 lg:h-[calc(100vh-3.5rem)] lg:max-w-4xl lg:mx-auto lg:w-full lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card overflow-hidden"
+        >
+          <FollowUpChatView
+            title={title}
+            promptSummary={promptSummary}
+            result={result}
+            streaming={streaming}
+            loading={loading}
+            error={error}
+            onBack={() => setChatMode(false)}
+            onSend={onFollowUp}
+            onStop={onStop}
+            onShare={() => setShareOpen(true)}
+          />
+        </section>
+
+        <ShareImageDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          title={title}
+          subtitle={promptSummary}
+          markdown={result}
+        />
+      </>
+    )
+  }
+
   return (
     <div className="space-y-5 lg:space-y-6">
       {/* 桌面端页面抬头（移动端顶栏已有标题，此处仅展示简洁副标题与历史入口） */}
@@ -361,29 +405,14 @@ export function DivinationWorkspace({
           )}
         </section>
 
-        {/* 右侧 / 移动端同页：宽幅流式解卦卷轴 ↔ 对话追问 Chat 模式 */}
+        {/* 右侧 / 移动端同页：宽幅流式解卦卷轴 */}
         <section
           aria-label="占卜解读结果"
           className={`${
             mobileTab === 'result' && hasResultState ? 'flex' : 'hidden lg:flex'
           } lg:col-span-8 flex-col rounded-2xl border border-border/80 bg-card h-[calc(100dvh-10.5rem)] min-h-[420px] lg:h-[calc(100vh-8.5rem)] lg:min-h-[580px] overflow-hidden`}
         >
-          {chatMode && onFollowUp && result && !resultLoading ? (
-            <FollowUpChatView
-              title={title}
-              promptSummary={promptSummary}
-              result={result}
-              streaming={streaming}
-              loading={loading}
-              error={error}
-              onBack={() => setChatMode(false)}
-              onSend={onFollowUp}
-              onStop={onStop}
-              onShare={() => setShareOpen(true)}
-            />
-          ) : (
-            <>
-              {/* 卷轴顶栏 */}
+          {/* 卷轴顶栏 */}
               <div className="flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-4 border-b border-border/70 shrink-0">
                 <div className="min-w-0 flex items-center gap-2">
                   <span className="hidden lg:inline font-serif-display text-sm font-semibold text-foreground shrink-0">
@@ -500,8 +529,6 @@ export function DivinationWorkspace({
               >
                 {renderResultBody(false)}
               </div>
-            </>
-          )}
         </section>
       </div>
 

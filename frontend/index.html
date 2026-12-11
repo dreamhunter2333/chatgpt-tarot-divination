@@ -6,7 +6,12 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2">
     <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png?v=2">
     <link rel="shortcut icon" href="/favicon.ico?v=2">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="灵枢占卜">
 
     <!-- Primary Meta Tags -->
     <title>AI 占卜 - 塔罗牌占卜、紫微斗数、生辰八字、周公解梦、姓名测算 | 智能占卜平台</title>
@@ -77,6 +82,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
   </head>
   <body>
+    <div class="ios-pwa-status-strip" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

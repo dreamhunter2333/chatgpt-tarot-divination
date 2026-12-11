@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { StreamingMarkdown } from '@/components/StreamingMarkdown'
@@ -82,13 +82,21 @@ export function FollowUpChatView({
   onStop,
   onShare,
 }: FollowUpChatViewProps) {
-  const [inputText, setInputText] = useState('')
-  const [initialCollapsed, setInitialCollapsed] = useState(false)
-
   const turns = parseResultToChatTurns(result)
   const followUpCount = turns.filter((t) => t.role === 'user').length
+  const [inputText, setInputText] = useState('')
+  const [initialCollapsed, setInitialCollapsed] = useState(() => followUpCount > 0)
+
   const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
     useSmartAutoScroll(result, streaming)
+
+  // 若已有追问记录，进入 Chat 模式时直接滚动到最新消息处
+  useEffect(() => {
+    if (followUpCount > 0 && containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const handleSend = () => {
     const q = inputText.trim()
@@ -110,11 +118,11 @@ export function FollowUpChatView({
             className="h-8 px-2 -ml-1.5 gap-1 text-xs text-muted-foreground hover:text-foreground shrink-0"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            返回卷轴
+            <span>返回<span className="hidden sm:inline">卷轴</span></span>
           </Button>
           <span className="text-border/80 shrink-0">|</span>
           <span className="font-serif-display text-sm font-semibold text-foreground truncate">
-            {title} · 对话追问
+            {title}<span className="hidden sm:inline"> · 对话追问</span>
           </span>
           {followUpCount > 0 && (
             <span className="hidden sm:inline-flex items-center rounded-full bg-primary/10 text-primary px-2 py-0.5 text-[11px] font-medium shrink-0">
@@ -223,13 +231,13 @@ export function FollowUpChatView({
             )
           }
 
-          // 追问 AI 回复气泡
+          // 追问 AI 回复气泡（移动端隐藏左侧头像列，给正文留出完整阅读宽度）
           return (
             <div key={`assistant-${idx}`} className="flex items-start gap-2.5">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary border border-primary/20 mt-0.5">
+              <div className="hidden sm:flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/12 text-primary border border-primary/20 mt-0.5">
                 <Sparkles className="h-3.5 w-3.5" />
               </div>
-              <div className="min-w-0 max-w-[92%] flex-1 rounded-2xl rounded-tl-sm border border-border/75 bg-card px-4 py-3 lg:px-5 lg:py-3.5">
+              <div className="min-w-0 max-w-full sm:max-w-[92%] flex-1 rounded-2xl sm:rounded-tl-sm border border-border/75 bg-card px-4 py-3 lg:px-5 lg:py-3.5">
                 {turn.content ? (
                   <StreamingMarkdown content={turn.content} streaming={streaming && isLast} />
                 ) : (
@@ -257,18 +265,17 @@ export function FollowUpChatView({
         )}
       </div>
 
-      {/* Chat 模式底部对话输入区 */}
-      <div className="px-3.5 py-2.5 lg:px-5 lg:py-3 border-t border-border/70 bg-card shrink-0">
+      {/* Chat 模式底部对话输入区（移动端字号 ≥16px 防止 iOS Safari 聚焦自动放大，适配底部安全区） */}
+      <div className="px-3.5 pt-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] lg:px-5 lg:py-3 border-t border-border/70 bg-card shrink-0">
         <div className="flex items-end gap-2">
           <Textarea
             rows={1}
-            autoFocus
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder={streaming ? '推演中，稍后可继续提问…' : '输入想追问的问题…'}
             disabled={streaming || loading}
             maxLength={120}
-            className="min-h-[42px] max-h-28 resize-none py-2.5 bg-muted/35 flex-1 min-w-0 rounded-xl text-sm"
+            className="min-h-[42px] max-h-28 resize-none py-2.5 bg-muted/35 flex-1 min-w-0 rounded-xl text-base md:text-sm"
           />
           {streaming ? (
             <Button

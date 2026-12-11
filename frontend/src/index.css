@@ -9,6 +9,7 @@
     color-scheme: light;
 
     /* 朱砂宣纸 — 浅色典籍主题 */
+    --panel: #faf7f2;
     --background: 38 35% 95%;
     --foreground: 26 16% 11%;
 
@@ -52,6 +53,7 @@
     color-scheme: dark;
 
     /* 玄夜星盘 — 深色主题 */
+    --panel: #110f0d;
     --background: 28 11% 6%;
     --foreground: 38 26% 91%;
 
@@ -417,4 +419,35 @@ dialog.divination-dialog::backdrop {
   .astrolabe-spin-fast {
     animation: none;
   }
+}
+
+/* iOS 27 独立 PWA 顶部防模糊色条：不可见但能让 WebKit 采集不透明主题背景色 */
+.ios-pwa-status-strip {
+  display: none;
+}
+
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) and (any-pointer: coarse) {
+    .ios-pwa-status-strip {
+      display: block;
+      position: fixed;
+      inset: 0 0 auto;
+      height: 11px;
+      z-index: 2147483647;
+      pointer-events: none;
+      background-color: var(--panel);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+}
+
+.app-shell {
+  box-sizing: border-box;
+  min-height: var(--app-viewport-height, 100dvh);
+}
+
+.chat-fullscreen-shell {
+  box-sizing: border-box;
+  height: var(--app-viewport-height, 100dvh);
 }
