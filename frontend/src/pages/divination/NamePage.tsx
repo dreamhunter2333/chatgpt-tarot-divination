@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
+import { parseLocalDateTimeParts } from '@/lib/shaozi'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
@@ -16,20 +17,21 @@ export default function NamePage() {
   const [prompt, setPrompt] = useLocalStorage('name_prompt', '')
   const [withBirthday, setWithBirthday] = useState(false)
   const [birthday, setBirthday] = useLocalStorage('birthday', '2000-08-17T00:00')
+  const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('name')
 
   const pillarsText = useMemo(() => {
     if (!withBirthday) return ''
     try {
-      const date = new Date(birthday)
-      if (Number.isNaN(date.getTime())) return ''
+      const parts = parseLocalDateTimeParts(birthday)
+      if (!parts) return ''
       const solar = Solar.fromYmdHms(
-        date.getFullYear(),
-        date.getMonth() + 1,
-        date.getDate(),
-        date.getHours(),
-        date.getMinutes(),
-        date.getSeconds()
+        parts.year,
+        parts.month,
+        parts.day,
+        parts.hour,
+        parts.minute,
+        parts.second
       )
       const ec = solar.getLunar().getEightChar()
       return `${ec.getYear()} ${ec.getMonth()} ${ec.getDay()} ${ec.getTime()}`
@@ -37,6 +39,11 @@ export default function NamePage() {
       return ''
     }
   }, [withBirthday, birthday])
+
+  const liveSummary =
+    withBirthday && pillarsText
+      ? `${prompt.trim()} · 八字 ${pillarsText}`
+      : prompt.trim()
 
   const handleSubmit = () => {
     const trimmed = prompt.trim()
@@ -46,16 +53,17 @@ export default function NamePage() {
     }
 
     if (withBirthday) {
-      const date = new Date(birthday)
-      if (Number.isNaN(date.getTime())) {
+      const parts = parseLocalDateTimeParts(birthday)
+      if (!parts) {
         toast.error('请选择有效的出生日期与时间')
         return
       }
       const pad = (n: number) => String(n).padStart(2, '0')
       const formattedBirthday =
-        `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-        `${pad(date.getHours())}:${pad(date.getMinutes())}:00`
+        `${parts.year}-${pad(parts.month)}-${pad(parts.day)} ` +
+        `${pad(parts.hour)}:${pad(parts.minute)}:${pad(parts.second)}`
 
+      setSubmittedSummary(pillarsText ? `${trimmed} · 八字 ${pillarsText}` : trimmed)
       divination.onSubmit({
         prompt: trimmed,
         birthday: formattedBirthday,
@@ -63,6 +71,7 @@ export default function NamePage() {
       return
     }
 
+    setSubmittedSummary(trimmed)
     divination.onSubmit({
       prompt: trimmed,
     })
@@ -94,11 +103,7 @@ export default function NamePage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel="测算并评分"
-      promptSummary={
-        withBirthday && pillarsText
-          ? `${prompt.trim()} · 八字 ${pillarsText}`
-          : prompt.trim()
-      }
+      promptSummary={submittedSummary || liveSummary}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between">
