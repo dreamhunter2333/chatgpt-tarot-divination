@@ -64,6 +64,7 @@ interface FollowUpChatViewProps {
   streaming: boolean
   loading: boolean
   error: string | null
+  defaultInitialCollapsed?: boolean
   onBack: () => void
   onSend: (question: string) => void
   onStop: () => void
@@ -77,6 +78,7 @@ export function FollowUpChatView({
   streaming,
   loading,
   error,
+  defaultInitialCollapsed = false,
   onBack,
   onSend,
   onStop,
@@ -85,7 +87,7 @@ export function FollowUpChatView({
   const turns = parseResultToChatTurns(result)
   const followUpCount = turns.filter((t) => t.role === 'user').length
   const [inputText, setInputText] = useState('')
-  const [initialCollapsed, setInitialCollapsed] = useState(() => followUpCount > 0)
+  const [initialCollapsed, setInitialCollapsed] = useState(defaultInitialCollapsed)
 
   const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
     useSmartAutoScroll(result, streaming)
