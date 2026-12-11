@@ -14,6 +14,7 @@ export const routeLoaders = {
   '/divination/dream': () => import('@/pages/divination/DreamPage'),
   '/divination/plum_flower': () => import('@/pages/divination/PlumFlowerPage'),
   '/divination/fate': () => import('@/pages/divination/FatePage'),
+  '/divination/shaozi': () => import('@/pages/divination/ShaoziPage'),
 } as const
 
 export type PrefetchableRoute = keyof typeof routeLoaders
@@ -48,4 +49,5 @@ export const LazyPages = {
   DreamPage: lazy(routeLoaders['/divination/dream']),
   PlumFlowerPage: lazy(routeLoaders['/divination/plum_flower']),
   FatePage: lazy(routeLoaders['/divination/fate']),
+  ShaoziPage: lazy(routeLoaders['/divination/shaozi']),
 }

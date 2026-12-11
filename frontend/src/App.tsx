@@ -23,6 +23,7 @@ const {
   PlumFlowerPage,
   FatePage,
   ZiweiPage,
+  ShaoziPage,
 } = LazyPages
 
 function PageFallback() {
@@ -160,6 +161,7 @@ function App() {
             <Route path="/divination/plum_flower" element={<PlumFlowerPage />} />
             <Route path="/divination/fate" element={<FatePage />} />
             <Route path="/divination/ziwei" element={<ZiweiPage />} />
+            <Route path="/divination/shaozi" element={<ShaoziPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/login/:login_type" element={<LoginPage />} />

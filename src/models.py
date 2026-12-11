@@ -51,6 +51,12 @@ class Ziwei(BaseModel):
     chart_summary: Optional[str] = ""
 
 
+class Shaozi(BaseModel):
+    birthday: str
+    sex: str
+    code_summary: Optional[str] = ""
+
+
 class DivinationBody(BaseModel):
     prompt: str
     prompt_type: str
@@ -59,6 +65,7 @@ class DivinationBody(BaseModel):
     plum_flower: Optional[PlumFlower] = None
     fate: Optional[Fate] = None
     ziwei: Optional[Ziwei] = None
+    shaozi: Optional[Shaozi] = None
 
 
 class BirthdayBody(BaseModel):

@@ -7,6 +7,7 @@ import {
   Moon,
   Flower2,
   Orbit,
+  Hash,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -74,6 +75,13 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
     title: '梅花易数',
     description: '古老的占卜术, 预测吉凶祸福',
     icon: Flower2,
+  },
+  {
+    key: 'shaozi',
+    label: '邵子神数',
+    title: '邵子神数',
+    description: '河洛八字起数，推算前后天命卦与条文密码',
+    icon: Hash,
   },
 ] as const
 
