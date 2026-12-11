@@ -210,6 +210,7 @@ export function useDivination(promptType: string) {
           finalizeTurn()
           return
         }
+        finalizeTurn()
         const message = err instanceof Error ? err.message : '占卜失败，请稍后重试'
         setError(message)
         setStreaming(false)

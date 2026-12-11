@@ -1,7 +1,7 @@
 import { KeyboardEvent, ReactNode, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { StreamingMarkdown } from '@/components/StreamingMarkdown'
 import { ResultDrawer } from '@/components/ResultDrawer'
 import { ShareImageDialog } from '@/components/ShareImageDialog'
@@ -101,8 +101,8 @@ export function DivinationWorkspace({
     onFollowUp(q)
   }
 
-  const handleFollowUpKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+  const handleFollowUpKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault()
       handleSendFollowUp()
     }
@@ -490,15 +490,16 @@ export function DivinationWorkspace({
 
           {/* 多轮追问输入框：首轮有解读结果后即可在同一卷轴内继续追问 */}
           {onFollowUp && result && !resultLoading && (
-            <div className="px-3.5 py-2.5 lg:px-6 lg:py-3 border-t border-border/70 bg-muted/25 flex items-center gap-2 shrink-0">
-              <Input
+            <div className="px-3.5 py-2.5 lg:px-6 lg:py-3 border-t border-border/70 bg-muted/25 flex items-end gap-2 shrink-0">
+              <Textarea
+                rows={1}
                 value={followUpText}
                 onChange={(e) => setFollowUpText(e.target.value)}
                 onKeyDown={handleFollowUpKeyDown}
-                placeholder={streaming ? '推演中，稍后可继续追问…' : '针对以上解读继续追问…'}
+                placeholder={streaming ? '推演中，稍后可继续追问…' : '针对以上解读继续追问（Enter 发送，Shift+Enter 换行）…'}
                 disabled={streaming || loading}
                 maxLength={120}
-                className="h-10 bg-card flex-1 min-w-0"
+                className="min-h-[40px] max-h-24 resize-none py-2 bg-card flex-1 min-w-0"
               />
               {streaming ? (
                 <Button
