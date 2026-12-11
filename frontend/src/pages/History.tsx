@@ -216,6 +216,7 @@ export default function HistoryPage() {
             streaming={followUpDivination.streaming}
             loading={followUpDivination.loading}
             error={followUpDivination.error}
+            defaultInitialCollapsed={false}
             onBack={() => setChatMode(false)}
             onSend={followUpDivination.askFollowUp}
             onStop={followUpDivination.stop}

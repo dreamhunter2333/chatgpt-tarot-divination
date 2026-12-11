@@ -242,6 +242,7 @@ export function DivinationWorkspace({
             streaming={streaming}
             loading={loading}
             error={error}
+            defaultInitialCollapsed
             onBack={() => setChatMode(false)}
             onSend={onFollowUp}
             onStop={onStop}
