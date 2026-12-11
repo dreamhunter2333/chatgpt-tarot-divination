@@ -12,12 +12,14 @@ import {
   ArrowLeft,
   ArrowUp,
   Calendar,
+  MessageSquarePlus,
   Search,
   SendHorizontal,
   Share2,
   Sparkles,
   Square,
   Trash2,
+  X,
 } from 'lucide-react'
 import {
   clearHistory,
@@ -44,6 +46,7 @@ export default function HistoryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [followUpOpen, setFollowUpOpen] = useState(false)
   const [followUpText, setFollowUpText] = useState('')
 
   const divinationConfig = activeType !== 'all' ? getDivinationOption(activeType) : null
@@ -94,6 +97,7 @@ export default function HistoryPage() {
     if (loadedRecordId !== nextId) {
       setLoadedRecordId(nextId)
       loadHistoryRecord(selectedItem)
+      setFollowUpOpen(false)
       setFollowUpText('')
     }
   }, [selectedItem, loadedRecordId, loadHistoryRecord])
@@ -117,6 +121,7 @@ export default function HistoryPage() {
     const q = followUpText.trim()
     if (!q || !canFollowUp || followUpDivination.streaming || followUpDivination.loading) return
     setFollowUpText('')
+    setFollowUpOpen(false)
     followUpDivination.askFollowUp(q)
   }
 
@@ -430,16 +435,43 @@ export default function HistoryPage() {
                       顶部
                     </Button>
                   )}
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setShareOpen(true)}
-                    className="h-8 gap-1 text-xs"
-                  >
-                    <Share2 className="h-3.5 w-3.5" />
-                    分享
-                  </Button>
+                  {followUpDivination.streaming ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={followUpDivination.stop}
+                      className="h-8 gap-1.5 text-xs text-destructive hover:text-destructive"
+                    >
+                      <Square className="h-3 w-3 fill-current" />
+                      停止
+                    </Button>
+                  ) : (
+                    <>
+                      {canFollowUp && (
+                        <Button
+                          type="button"
+                          variant={followUpOpen ? 'secondary' : 'ghost'}
+                          size="sm"
+                          onClick={() => setFollowUpOpen((prev) => !prev)}
+                          className="h-8 gap-1 text-xs text-primary hover:text-primary"
+                        >
+                          <MessageSquarePlus className="h-3.5 w-3.5" />
+                          追问
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setShareOpen(true)}
+                        className="h-8 gap-1 text-xs"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        分享
+                      </Button>
+                    </>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
@@ -476,50 +508,40 @@ export default function HistoryPage() {
                 )}
               </div>
 
-              {/* 历史记录内直接继续追问 */}
-              {canFollowUp ? (
+              {/* 按需展开的追问输入条：点击顶栏「追问」后才出现 */}
+              {canFollowUp && followUpOpen && !followUpDivination.streaming && (
                 <div className="px-3.5 py-2.5 lg:px-6 lg:py-3 border-t border-border/70 bg-muted/25 flex items-end gap-2 shrink-0">
                   <Textarea
                     rows={1}
+                    autoFocus
                     value={followUpText}
                     onChange={(e) => setFollowUpText(e.target.value)}
-                    placeholder={
-                      followUpDivination.streaming
-                        ? '推演中，稍后可继续追问…'
-                        : '针对此条典录继续追问…'
-                    }
-                    disabled={followUpDivination.streaming || followUpDivination.loading}
+                    placeholder="输入你想继续追问的内容…"
+                    disabled={followUpDivination.loading}
                     maxLength={120}
                     className="min-h-[40px] max-h-24 resize-none py-2 bg-card flex-1 min-w-0"
                   />
-                  {followUpDivination.streaming ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={followUpDivination.stop}
-                      className="h-10 px-3 gap-1.5 text-xs text-destructive border-destructive/40 shrink-0"
-                    >
-                      <Square className="h-3.5 w-3.5 fill-current" />
-                      停止
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={handleSendFollowUp}
-                      disabled={!followUpText.trim() || followUpDivination.loading}
-                      aria-label="发送追问"
-                      className="h-10 px-3.5 gap-1.5 text-xs shrink-0 rounded-xl"
-                    >
-                      <SendHorizontal className="h-3.5 w-3.5" />
-                      追问
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <div className="px-4 py-2 lg:px-6 border-t border-border/60 bg-muted/20 text-[11px] text-muted-foreground shrink-0">
-                  此为旧版记录，缺少原始起卦参数；新完成的占卜均可在典录内继续追问。
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={handleSendFollowUp}
+                    disabled={!followUpText.trim() || followUpDivination.loading}
+                    aria-label="发送追问"
+                    className="h-10 px-3.5 gap-1.5 text-xs shrink-0 rounded-xl"
+                  >
+                    <SendHorizontal className="h-3.5 w-3.5" />
+                    发送
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setFollowUpOpen(false)}
+                    aria-label="收起追问"
+                    className="h-10 w-10 text-muted-foreground hover:text-foreground shrink-0"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
                 </div>
               )}
             </section>

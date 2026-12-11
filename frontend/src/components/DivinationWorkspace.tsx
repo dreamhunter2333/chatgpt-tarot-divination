@@ -1,4 +1,4 @@
-import { KeyboardEvent, ReactNode, useEffect, useState } from 'react'
+import { ReactNode, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,12 +20,14 @@ import {
   History,
   Loader2,
   Maximize2,
+  MessageSquarePlus,
   RefreshCw,
   SendHorizontal,
   Settings,
   Share2,
   Sparkles,
   Square,
+  X,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -76,6 +78,7 @@ export function DivinationWorkspace({
   const [shareOpen, setShareOpen] = useState(false)
   const [fullscreenOpen, setFullscreenOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<'input' | 'result'>('input')
+  const [followUpOpen, setFollowUpOpen] = useState(false)
   const [followUpText, setFollowUpText] = useState('')
   const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
 
@@ -90,6 +93,7 @@ export function DivinationWorkspace({
   // 发起占卜时，移动端自动平滑切入同页「解卦卷轴」视图（无需弹窗遮挡）
   const handleTriggerSubmit = () => {
     setMobileTab('result')
+    setFollowUpOpen(false)
     setFollowUpText('')
     onSubmit()
   }
@@ -98,14 +102,8 @@ export function DivinationWorkspace({
     const q = followUpText.trim()
     if (!q || !onFollowUp || streaming || loading) return
     setFollowUpText('')
+    setFollowUpOpen(false)
     onFollowUp(q)
-  }
-
-  const handleFollowUpKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-      e.preventDefault()
-      handleSendFollowUp()
-    }
   }
 
   const hasResultState = Boolean(result || resultLoading || error)
@@ -433,6 +431,18 @@ export function DivinationWorkspace({
               )}
               {!streaming && result && (
                 <>
+                  {onFollowUp && (
+                    <Button
+                      type="button"
+                      variant={followUpOpen ? 'secondary' : 'ghost'}
+                      size="sm"
+                      onClick={() => setFollowUpOpen((prev) => !prev)}
+                      className="h-8 gap-1.5 text-xs text-primary hover:text-primary"
+                    >
+                      <MessageSquarePlus className="h-3.5 w-3.5" />
+                      追问
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     variant="ghost"
@@ -488,43 +498,40 @@ export function DivinationWorkspace({
             {renderResultBody(false)}
           </div>
 
-          {/* 多轮追问输入框：首轮有解读结果后即可在同一卷轴内继续追问 */}
-          {onFollowUp && result && !resultLoading && (
+          {/* 按需展开的多轮追问输入条：点击顶栏「追问」按钮后才出现，不占用常规阅读空间 */}
+          {onFollowUp && followUpOpen && !streaming && result && !resultLoading && (
             <div className="px-3.5 py-2.5 lg:px-6 lg:py-3 border-t border-border/70 bg-muted/25 flex items-end gap-2 shrink-0">
               <Textarea
                 rows={1}
+                autoFocus
                 value={followUpText}
                 onChange={(e) => setFollowUpText(e.target.value)}
-                onKeyDown={handleFollowUpKeyDown}
-                placeholder={streaming ? '推演中，稍后可继续追问…' : '针对以上解读继续追问…'}
-                disabled={streaming || loading}
+                placeholder="输入你想继续追问的内容…"
+                disabled={loading}
                 maxLength={120}
                 className="min-h-[40px] max-h-24 resize-none py-2 bg-card flex-1 min-w-0"
               />
-              {streaming ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={onStop}
-                  className="h-10 px-3 gap-1.5 text-xs text-destructive border-destructive/40 shrink-0"
-                >
-                  <Square className="h-3.5 w-3.5 fill-current" />
-                  停止
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={handleSendFollowUp}
-                  disabled={!followUpText.trim() || loading}
-                  aria-label="发送追问"
-                  className="h-10 px-3.5 gap-1.5 text-xs shrink-0 rounded-xl"
-                >
-                  <SendHorizontal className="h-3.5 w-3.5" />
-                  追问
-                </Button>
-              )}
+              <Button
+                type="button"
+                size="sm"
+                onClick={handleSendFollowUp}
+                disabled={!followUpText.trim() || loading}
+                aria-label="发送追问"
+                className="h-10 px-3.5 gap-1.5 text-xs shrink-0 rounded-xl"
+              >
+                <SendHorizontal className="h-3.5 w-3.5" />
+                发送
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setFollowUpOpen(false)}
+                aria-label="收起追问"
+                className="h-10 w-10 text-muted-foreground hover:text-foreground shrink-0"
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
           )}
         </section>
