@@ -41,6 +41,7 @@ export function useDivination(promptType: string) {
   const lastParamsRef = useRef<DivinationParams | null>(null)
   const conversationRef = useRef<ConversationTurn[]>([])
   const historyIdRef = useRef<string | null>(null)
+  const sessionIdRef = useRef(0)
   const startTimeRef = useRef<number>(0)
 
   const flushBuffer = useCallback(() => {
@@ -74,6 +75,7 @@ export function useDivination(promptType: string) {
   }, [flushBuffer])
 
   const reset = useCallback(() => {
+    sessionIdRef.current += 1
     stop()
     bufferRef.current = ''
     conversationRef.current = []
@@ -130,6 +132,7 @@ export function useDivination(promptType: string) {
       prefixMarkdown: string,
       onComplete: (assistantText: string) => void
     ) => {
+      const requestSessionId = sessionIdRef.current
       abortControllerRef.current?.abort()
       const controller = new AbortController()
       abortControllerRef.current = controller
@@ -143,7 +146,13 @@ export function useDivination(promptType: string) {
       let completed = false
 
       const finalizeTurn = () => {
-        if (completed || (!turnBuffer.trim() && !prefixMarkdown)) return
+        if (
+          completed ||
+          sessionIdRef.current !== requestSessionId ||
+          (!turnBuffer.trim() && !prefixMarkdown)
+        ) {
+          return
+        }
         completed = true
         onComplete(turnBuffer)
       }
@@ -242,6 +251,7 @@ export function useDivination(promptType: string) {
 
   const onSubmit = useCallback(
     async (params: DivinationParams) => {
+      sessionIdRef.current += 1
       lastParamsRef.current = params
       conversationRef.current = []
       historyIdRef.current = null
@@ -295,6 +305,7 @@ export function useDivination(promptType: string) {
         { role: 'user', content: cleanQuestion },
       ]
 
+      const targetHistoryId = historyIdRef.current
       const quotedQuestion = cleanQuestion.replace(/\n/g, '\n> ')
       const prefix = `${bufferRef.current.trimEnd()}\n\n---\n\n> **追问：** ${quotedQuestion}\n\n`
       bufferRef.current = prefix
@@ -317,8 +328,8 @@ export function useDivination(promptType: string) {
             ? [...nextHistory, { role: 'assistant', content: assistantText }]
             : nextHistory
           conversationRef.current = updatedTurns
-          if (historyIdRef.current) {
-            updateHistoryResult(historyIdRef.current, promptType, bufferRef.current, updatedTurns)
+          if (targetHistoryId) {
+            updateHistoryResult(targetHistoryId, promptType, `${prefix}${assistantText}`, updatedTurns)
           }
         }
       )
@@ -327,6 +338,7 @@ export function useDivination(promptType: string) {
   )
 
   const loadHistoryRecord = useCallback((item: DivinationHistoryItem | null) => {
+    sessionIdRef.current += 1
     abortControllerRef.current?.abort()
     abortControllerRef.current = null
     if (rafRef.current !== null) {
