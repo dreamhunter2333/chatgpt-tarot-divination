@@ -1,6 +1,7 @@
-import { ReactNode, useEffect, useState } from 'react'
+import { KeyboardEvent, ReactNode, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { StreamingMarkdown } from '@/components/StreamingMarkdown'
 import { ResultDrawer } from '@/components/ResultDrawer'
 import { ShareImageDialog } from '@/components/ShareImageDialog'
@@ -20,6 +21,7 @@ import {
   Loader2,
   Maximize2,
   RefreshCw,
+  SendHorizontal,
   Settings,
   Share2,
   Sparkles,
@@ -41,6 +43,7 @@ interface DivinationWorkspaceProps {
   showDrawer: boolean
   setShowDrawer: (open: boolean) => void
   onSubmit: () => void
+  onFollowUp?: (question: string) => void
   onStop: () => void
   onRetry: () => void
   canRetry: boolean
@@ -61,6 +64,7 @@ export function DivinationWorkspace({
   streaming,
   elapsedMs,
   onSubmit,
+  onFollowUp,
   onStop,
   onRetry,
   canRetry,
@@ -72,6 +76,7 @@ export function DivinationWorkspace({
   const [shareOpen, setShareOpen] = useState(false)
   const [fullscreenOpen, setFullscreenOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<'input' | 'result'>('input')
+  const [followUpText, setFollowUpText] = useState('')
   const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
 
   const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
@@ -85,7 +90,22 @@ export function DivinationWorkspace({
   // 发起占卜时，移动端自动平滑切入同页「解卦卷轴」视图（无需弹窗遮挡）
   const handleTriggerSubmit = () => {
     setMobileTab('result')
+    setFollowUpText('')
     onSubmit()
+  }
+
+  const handleSendFollowUp = () => {
+    const q = followUpText.trim()
+    if (!q || !onFollowUp || streaming || loading) return
+    setFollowUpText('')
+    onFollowUp(q)
+  }
+
+  const handleFollowUpKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+      e.preventDefault()
+      handleSendFollowUp()
+    }
   }
 
   const hasResultState = Boolean(result || resultLoading || error)
@@ -467,6 +487,45 @@ export function DivinationWorkspace({
           >
             {renderResultBody(false)}
           </div>
+
+          {/* 多轮追问输入框：首轮有解读结果后即可在同一卷轴内继续追问 */}
+          {onFollowUp && result && !resultLoading && (
+            <div className="px-3.5 py-2.5 lg:px-6 lg:py-3 border-t border-border/70 bg-muted/25 flex items-center gap-2 shrink-0">
+              <Input
+                value={followUpText}
+                onChange={(e) => setFollowUpText(e.target.value)}
+                onKeyDown={handleFollowUpKeyDown}
+                placeholder={streaming ? '推演中，稍后可继续追问…' : '针对以上解读继续追问…'}
+                disabled={streaming || loading}
+                maxLength={120}
+                className="h-10 bg-card flex-1 min-w-0"
+              />
+              {streaming ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onStop}
+                  className="h-10 px-3 gap-1.5 text-xs text-destructive border-destructive/40 shrink-0"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  停止
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleSendFollowUp}
+                  disabled={!followUpText.trim() || loading}
+                  aria-label="发送追问"
+                  className="h-10 px-3.5 gap-1.5 text-xs shrink-0 rounded-xl"
+                >
+                  <SendHorizontal className="h-3.5 w-3.5" />
+                  追问
+                </Button>
+              )}
+            </div>
+          )}
         </section>
       </div>
 

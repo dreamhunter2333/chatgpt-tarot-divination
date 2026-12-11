@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchEventSource, EventStreamContentType } from '@microsoft/fetch-event-source'
 import { useGlobalState } from '@/store'
-import { saveHistory } from '@/utils/divinationHistory'
+import { saveHistory, updateHistoryResult } from '@/utils/divinationHistory'
 import { getDivinationOption } from '@/config/constants'
 import { API_BASE } from '@/config/api'
 
 const IS_TAURI = import.meta.env.VITE_IS_TAURI || ''
 
 export type DivinationParams = { prompt?: string } & Record<string, unknown>
+
+interface ConversationTurn {
+  role: 'user' | 'assistant'
+  content: string
+}
 
 export function useDivination(promptType: string) {
   const { jwt, customOpenAISettings } = useGlobalState()
@@ -24,6 +29,8 @@ export function useDivination(promptType: string) {
   const bufferRef = useRef('')
   const rafRef = useRef<number | null>(null)
   const lastParamsRef = useRef<DivinationParams | null>(null)
+  const conversationRef = useRef<ConversationTurn[]>([])
+  const historyIdRef = useRef<string | null>(null)
   const startTimeRef = useRef<number>(0)
 
   const flushBuffer = useCallback(() => {
@@ -59,6 +66,8 @@ export function useDivination(promptType: string) {
   const reset = useCallback(() => {
     stop()
     bufferRef.current = ''
+    conversationRef.current = []
+    historyIdRef.current = null
     setResult('')
     setError(null)
     setElapsedMs(null)
@@ -74,76 +83,66 @@ export function useDivination(promptType: string) {
     }
   }, [])
 
-  const onSubmit = useCallback(
-    async (params: DivinationParams) => {
-      // 中止可能仍在进行的旧请求
+  const buildHeaders = useCallback((): Record<string, string> | null => {
+    const headers: Record<string, string> = {
+      Authorization: `Bearer ${jwt || 'xxx'}`,
+      'Content-Type': 'application/json',
+    }
+
+    if (customOpenAISettings.enable) {
+      const apiStyle = customOpenAISettings.apiStyle || 'chat'
+      headers['x-api-key'] = customOpenAISettings.apiKey
+      headers['x-api-url'] = customOpenAISettings.baseUrl
+      headers['x-api-model'] = customOpenAISettings.model
+      headers['x-api-style'] = apiStyle
+      if (apiStyle === 'chat' || apiStyle === 'messages') {
+        headers['x-api-temperature'] = String(customOpenAISettings.temperature ?? 0.9)
+      } else if (customOpenAISettings.reasoningEffort) {
+        headers['x-api-reasoning-effort'] = customOpenAISettings.reasoningEffort
+      }
+      return headers
+    }
+
+    if (IS_TAURI) {
+      setError('请在设置中配置 API 地址与 API 密钥')
+      setResultLoading(false)
+      setLoading(false)
+      return null
+    }
+
+    return headers
+  }, [jwt, customOpenAISettings])
+
+  const streamRequest = useCallback(
+    async (
+      body: Record<string, unknown>,
+      prefixMarkdown: string,
+      onComplete: (assistantText: string) => void
+    ) => {
       abortControllerRef.current?.abort()
       const controller = new AbortController()
       abortControllerRef.current = controller
 
-      lastParamsRef.current = params
-      setCanRetry(true)
-      bufferRef.current = ''
+      const headers = buildHeaders()
+      if (!headers) return
+
       startTimeRef.current = Date.now()
-
-      setLoading(true)
-      setResultLoading(true)
-      setStreaming(false)
-      setError(null)
-      setResult('')
-      setElapsedMs(null)
-      setShowDrawer(true)
-
+      let turnBuffer = ''
       let firstChunk = true
-      let savedHistory = false
+      let completed = false
 
-      const persistIfNeeded = () => {
-        if (savedHistory || !bufferRef.current.trim() || !promptType) return
-        const config = getDivinationOption(promptType)
-        if (config) {
-          savedHistory = true
-          saveHistory({
-            type: promptType,
-            title: config.title,
-            prompt: params.prompt || '',
-            result: bufferRef.current,
-          })
-        }
+      const finalizeTurn = () => {
+        if (completed || !turnBuffer.trim()) return
+        completed = true
+        onComplete(turnBuffer)
       }
 
       try {
-        const headers: Record<string, string> = {
-          Authorization: `Bearer ${jwt || 'xxx'}`,
-          'Content-Type': 'application/json',
-        }
-
-        if (customOpenAISettings.enable) {
-          const apiStyle = customOpenAISettings.apiStyle || 'chat'
-          headers['x-api-key'] = customOpenAISettings.apiKey
-          headers['x-api-url'] = customOpenAISettings.baseUrl
-          headers['x-api-model'] = customOpenAISettings.model
-          headers['x-api-style'] = apiStyle
-          if (apiStyle === 'chat' || apiStyle === 'messages') {
-            headers['x-api-temperature'] = String(customOpenAISettings.temperature ?? 0.9)
-          } else if (customOpenAISettings.reasoningEffort) {
-            headers['x-api-reasoning-effort'] = customOpenAISettings.reasoningEffort
-          }
-        } else if (IS_TAURI) {
-          setError('请在设置中配置 API 地址与 API 密钥')
-          setResultLoading(false)
-          setLoading(false)
-          return
-        }
-
         await fetchEventSource(`${API_BASE}/api/divination`, {
           method: 'POST',
-          body: JSON.stringify({
-            ...params,
-            prompt_type: promptType,
-          }),
+          body: JSON.stringify(body),
           headers,
           signal: controller.signal,
-          // 切后台不重连，避免重复触发占卜
           openWhenHidden: true,
           async onopen(response) {
             const contentType = response.headers.get('content-type') || ''
@@ -176,7 +175,8 @@ export function useDivination(promptType: string) {
             try {
               const newContent = JSON.parse(msg.data)
               if (typeof newContent === 'string') {
-                bufferRef.current += newContent
+                turnBuffer += newContent
+                bufferRef.current = prefixMarkdown + turnBuffer
                 scheduleFlush()
                 if (firstChunk) {
                   firstChunk = false
@@ -192,7 +192,7 @@ export function useDivination(promptType: string) {
             flushBuffer()
             setStreaming(false)
             setElapsedMs(Date.now() - startTimeRef.current)
-            persistIfNeeded()
+            finalizeTurn()
           },
           onerror(err) {
             if (controller.signal.aborted) {
@@ -206,8 +206,7 @@ export function useDivination(promptType: string) {
         })
       } catch (err) {
         if (controller.signal.aborted) {
-          // 用户主动停止时保存已生成的部分结果
-          persistIfNeeded()
+          finalizeTurn()
           return
         }
         const message = err instanceof Error ? err.message : '占卜失败，请稍后重试'
@@ -223,7 +222,88 @@ export function useDivination(promptType: string) {
         }
       }
     },
-    [jwt, customOpenAISettings, promptType, flushBuffer, scheduleFlush]
+    [buildHeaders, flushBuffer, scheduleFlush]
+  )
+
+  const onSubmit = useCallback(
+    async (params: DivinationParams) => {
+      lastParamsRef.current = params
+      conversationRef.current = []
+      historyIdRef.current = null
+      bufferRef.current = ''
+
+      setCanRetry(true)
+      setLoading(true)
+      setResultLoading(true)
+      setStreaming(false)
+      setError(null)
+      setResult('')
+      setElapsedMs(null)
+      setShowDrawer(true)
+
+      await streamRequest(
+        {
+          ...params,
+          prompt_type: promptType,
+        },
+        '',
+        (assistantText) => {
+          conversationRef.current = [{ role: 'assistant', content: assistantText }]
+          const config = getDivinationOption(promptType)
+          if (config) {
+            historyIdRef.current = saveHistory({
+              type: promptType,
+              title: config.title,
+              prompt: params.prompt || '',
+              result: bufferRef.current,
+            })
+          }
+        }
+      )
+    },
+    [promptType, streamRequest]
+  )
+
+  /**
+   * 基于当前占卜结果继续多轮追问
+   */
+  const askFollowUp = useCallback(
+    async (question: string) => {
+      const cleanQuestion = question.trim()
+      if (!cleanQuestion || !lastParamsRef.current || streaming || loading) return
+
+      const nextHistory: ConversationTurn[] = [
+        ...conversationRef.current,
+        { role: 'user', content: cleanQuestion },
+      ]
+
+      const prefix = `${bufferRef.current.trimEnd()}\n\n---\n\n> **追问：** ${cleanQuestion}\n\n`
+      bufferRef.current = prefix
+      setResult(prefix)
+      setError(null)
+      setLoading(true)
+      setResultLoading(false)
+      setStreaming(true)
+
+      await streamRequest(
+        {
+          ...lastParamsRef.current,
+          prompt_type: promptType,
+          history: nextHistory,
+        },
+        prefix,
+        (assistantText) => {
+          conversationRef.current = [
+            ...nextHistory,
+            { role: 'assistant', content: assistantText },
+          ]
+          if (historyIdRef.current) {
+            updateHistoryResult(historyIdRef.current, promptType, bufferRef.current)
+          }
+        }
+      )
+    },
+    [loading, promptType, streaming, streamRequest]
   )
 
   const retry = useCallback(() => {
@@ -242,6 +322,7 @@ export function useDivination(promptType: string) {
     showDrawer,
     setShowDrawer,
     onSubmit,
+    askFollowUp,
     stop,
     retry,
     reset,

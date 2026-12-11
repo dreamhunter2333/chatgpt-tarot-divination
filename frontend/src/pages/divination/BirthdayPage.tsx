@@ -75,6 +75,7 @@ export default function BirthdayPage() {
       showDrawer={divination.showDrawer}
       setShowDrawer={divination.setShowDrawer}
       onSubmit={handleSubmit}
+      onFollowUp={divination.askFollowUp}
       onStop={divination.stop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}

@@ -323,12 +323,18 @@ dialog.divination-dialog::backdrop {
   border: 1px solid hsl(var(--border));
   padding: 0.5rem 0.75rem;
   text-align: left;
-  white-space: nowrap;
+  vertical-align: top;
 }
 
 .divination-prose th {
   background-color: hsl(var(--muted) / 0.65);
   font-weight: 600;
+  white-space: nowrap;
+}
+
+.divination-prose td {
+  white-space: normal;
+  min-width: 5rem;
 }
 
 .divination-prose a {

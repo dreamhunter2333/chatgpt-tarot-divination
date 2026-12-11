@@ -38,7 +38,12 @@ const ALLOWED_ATTRIBUTES = ['href', 'title', 'target', 'rel', 'class']
 export function splitMarkdownBlocks(source: string): string[] {
   if (!source) return []
 
-  const normalized = source.replace(/\r\n?/g, '\n')
+  // 兜底剥离模型误把整篇回答包在 ```markdown ... ``` 代码块里的外层围栏
+  let normalized = source.replace(/\r\n?/g, '\n')
+  if (/^\s*```(?:markdown|md)\s*\n/i.test(normalized)) {
+    normalized = normalized.replace(/^\s*```(?:markdown|md)\s*\n/i, '')
+    normalized = normalized.replace(/\n```\s*$/, '')
+  }
   const lines = normalized.split('\n')
   const blocks: string[] = []
   let current: string[] = []

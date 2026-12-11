@@ -80,6 +80,18 @@ async def divination(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Prompt contains stop words"
         )
+    conversation_history = []
+    if divination_body.history:
+        for msg in divination_body.history[-12:]:
+            if msg.role not in ("user", "assistant") or not msg.content.strip():
+                continue
+            if msg.role == "user" and any(w in msg.content.lower() for w in STOP_WORDS):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Prompt contains stop words"
+                )
+            conversation_history.append({"role": msg.role, "content": msg.content})
+
     divination_obj = DivinationFactory.get(divination_body.prompt_type)
     if not divination_obj:
         raise HTTPException(
@@ -87,6 +99,7 @@ async def divination(
             detail=f"No prompt type {divination_body.prompt_type} not supported"
         )
     prompt, system_prompt = divination_obj.build_prompt(divination_body)
+    conversation_messages = [{"role": "user", "content": prompt}, *conversation_history]
 
     # custom api key, model, base url, api style and temperature support
     custom_base_url = request.headers.get("x-api-url")
@@ -157,7 +170,7 @@ async def divination(
             "system": system_prompt,
             "temperature": messages_temperature,
             "stream": True,
-            "messages": [{"role": "user", "content": prompt}],
+            "messages": conversation_messages,
         }
 
         stream_cm = http_client.stream(
@@ -223,7 +236,7 @@ async def divination(
             responses_params = {
                 "model": api_model,
                 "instructions": system_prompt,
-                "input": prompt,
+                "input": conversation_messages if conversation_history else prompt,
                 "max_output_tokens": settings.api_max_output_tokens,
                 "stream": True,
             }
@@ -242,7 +255,7 @@ async def divination(
                         "role": "system",
                         "content": system_prompt
                     },
-                    {"role": "user", "content": prompt}
+                    *conversation_messages,
                 ]
             )
     except Exception as e:
