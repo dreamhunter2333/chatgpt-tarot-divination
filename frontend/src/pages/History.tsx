@@ -19,7 +19,6 @@ import {
   Sparkles,
   Square,
   Trash2,
-  X,
 } from 'lucide-react'
 import {
   clearHistory,
@@ -493,6 +492,50 @@ export default function HistoryPage() {
                 </div>
               )}
 
+              {/* 点击顶栏「追问」后紧贴顶栏展开的追问卡片，点发送后自动收起 */}
+              {canFollowUp && followUpOpen && !followUpDivination.streaming && (
+                <div className="px-4 py-3 lg:px-6 border-b border-border/70 bg-muted/25 space-y-2.5 shrink-0">
+                  <Textarea
+                    rows={2}
+                    autoFocus
+                    value={followUpText}
+                    onChange={(e) => setFollowUpText(e.target.value)}
+                    placeholder="针对此条典录，写下你想继续追问的问题…"
+                    disabled={followUpDivination.loading}
+                    maxLength={120}
+                    className="min-h-[64px] max-h-28 resize-none bg-card text-sm leading-relaxed"
+                  />
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] text-muted-foreground font-mono-data">
+                      {followUpText.length} / 120
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => setFollowUpOpen(false)}
+                        aria-label="收起追问"
+                        className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground"
+                      >
+                        取消
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handleSendFollowUp}
+                        disabled={!followUpText.trim() || followUpDivination.loading}
+                        aria-label="发送追问"
+                        className="h-8 px-3.5 gap-1.5 text-xs rounded-lg"
+                      >
+                        <SendHorizontal className="h-3.5 w-3.5" />
+                        开始追问
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {/* 内部滚动正文 */}
               <div
                 ref={containerRef}
@@ -507,43 +550,6 @@ export default function HistoryPage() {
                   </div>
                 )}
               </div>
-
-              {/* 按需展开的追问输入条：点击顶栏「追问」后才出现 */}
-              {canFollowUp && followUpOpen && !followUpDivination.streaming && (
-                <div className="px-3.5 py-2.5 lg:px-6 lg:py-3 border-t border-border/70 bg-muted/25 flex items-end gap-2 shrink-0">
-                  <Textarea
-                    rows={1}
-                    autoFocus
-                    value={followUpText}
-                    onChange={(e) => setFollowUpText(e.target.value)}
-                    placeholder="输入你想继续追问的内容…"
-                    disabled={followUpDivination.loading}
-                    maxLength={120}
-                    className="min-h-[40px] max-h-24 resize-none py-2 bg-card flex-1 min-w-0"
-                  />
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handleSendFollowUp}
-                    disabled={!followUpText.trim() || followUpDivination.loading}
-                    aria-label="发送追问"
-                    className="h-10 px-3.5 gap-1.5 text-xs shrink-0 rounded-xl"
-                  >
-                    <SendHorizontal className="h-3.5 w-3.5" />
-                    发送
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => setFollowUpOpen(false)}
-                    aria-label="收起追问"
-                    className="h-10 w-10 text-muted-foreground hover:text-foreground shrink-0"
-                  >
-                    <X className="h-4 w-4" />
-                  </Button>
-                </div>
-              )}
             </section>
           )}
         </div>
