@@ -496,7 +496,7 @@ export function DivinationWorkspace({
                 value={followUpText}
                 onChange={(e) => setFollowUpText(e.target.value)}
                 onKeyDown={handleFollowUpKeyDown}
-                placeholder={streaming ? '推演中，稍后可继续追问…' : '针对以上解读继续追问（Enter 发送，Shift+Enter 换行）…'}
+                placeholder={streaming ? '推演中，稍后可继续追问…' : '针对以上解读继续追问…'}
                 disabled={streaming || loading}
                 maxLength={120}
                 className="min-h-[40px] max-h-24 resize-none py-2 bg-card flex-1 min-w-0"

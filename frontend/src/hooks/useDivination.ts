@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { fetchEventSource, EventStreamContentType } from '@microsoft/fetch-event-source'
 import { useGlobalState } from '@/store'
-import { saveHistory, updateHistoryResult } from '@/utils/divinationHistory'
+import {
+  DivinationHistoryItem,
+  HistoryConversationTurn,
+  saveHistory,
+  updateHistoryResult,
+} from '@/utils/divinationHistory'
 import { getDivinationOption } from '@/config/constants'
 import { API_BASE } from '@/config/api'
 
@@ -9,9 +14,14 @@ const IS_TAURI = import.meta.env.VITE_IS_TAURI || ''
 
 export type DivinationParams = { prompt?: string } & Record<string, unknown>
 
-interface ConversationTurn {
-  role: 'user' | 'assistant'
-  content: string
+type ConversationTurn = HistoryConversationTurn
+
+const TEXT_ONLY_TYPES = new Set(['tarot', 'dream', 'name'])
+
+export function canFollowUpHistoryItem(item: DivinationHistoryItem | null): boolean {
+  if (!item) return false
+  if (item.params && typeof item.params.prompt === 'string') return true
+  return TEXT_ONLY_TYPES.has(item.type) && Boolean(item.prompt)
 }
 
 export function useDivination(promptType: string) {
@@ -133,7 +143,7 @@ export function useDivination(promptType: string) {
       let completed = false
 
       const finalizeTurn = () => {
-        if (completed || !turnBuffer.trim()) return
+        if (completed || (!turnBuffer.trim() && !prefixMarkdown)) return
         completed = true
         onComplete(turnBuffer)
       }
@@ -253,7 +263,8 @@ export function useDivination(promptType: string) {
         },
         '',
         (assistantText) => {
-          conversationRef.current = [{ role: 'assistant', content: assistantText }]
+          const initialTurns: ConversationTurn[] = [{ role: 'assistant', content: assistantText }]
+          conversationRef.current = initialTurns
           const config = getDivinationOption(promptType)
           if (config) {
             historyIdRef.current = saveHistory({
@@ -261,6 +272,8 @@ export function useDivination(promptType: string) {
               title: config.title,
               prompt: params.prompt || '',
               result: bufferRef.current,
+              params,
+              messages: initialTurns,
             })
           }
         }
@@ -299,18 +312,59 @@ export function useDivination(promptType: string) {
         },
         prefix,
         (assistantText) => {
-          conversationRef.current = [
-            ...nextHistory,
-            { role: 'assistant', content: assistantText },
-          ]
+          const trimmedAssistant = assistantText.trim()
+          const updatedTurns: ConversationTurn[] = trimmedAssistant
+            ? [...nextHistory, { role: 'assistant', content: assistantText }]
+            : nextHistory
+          conversationRef.current = updatedTurns
           if (historyIdRef.current) {
-            updateHistoryResult(historyIdRef.current, promptType, bufferRef.current)
+            updateHistoryResult(historyIdRef.current, promptType, bufferRef.current, updatedTurns)
           }
         }
       )
     },
     [loading, promptType, streaming, streamRequest]
   )
+
+  const loadHistoryRecord = useCallback((item: DivinationHistoryItem | null) => {
+    abortControllerRef.current?.abort()
+    abortControllerRef.current = null
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current)
+      rafRef.current = null
+    }
+    setLoading(false)
+    setResultLoading(false)
+    setStreaming(false)
+    setError(null)
+    setElapsedMs(null)
+
+    if (!item) {
+      bufferRef.current = ''
+      lastParamsRef.current = null
+      conversationRef.current = []
+      historyIdRef.current = null
+      setResult('')
+      return
+    }
+
+    bufferRef.current = item.result
+    historyIdRef.current = item.id
+    if (item.params && typeof item.params.prompt === 'string') {
+      lastParamsRef.current = item.params as DivinationParams
+    } else if (TEXT_ONLY_TYPES.has(item.type) && item.prompt) {
+      lastParamsRef.current = { prompt: item.prompt }
+    } else {
+      lastParamsRef.current = null
+    }
+    conversationRef.current =
+      item.messages && item.messages.length > 0
+        ? item.messages
+        : item.result
+          ? [{ role: 'assistant', content: item.result }]
+          : []
+    setResult(item.result)
+  }, [])
 
   const retry = useCallback(() => {
     if (lastParamsRef.current) {
@@ -329,6 +383,7 @@ export function useDivination(promptType: string) {
     setShowDrawer,
     onSubmit,
     askFollowUp,
+    loadHistoryRecord,
     stop,
     retry,
     reset,

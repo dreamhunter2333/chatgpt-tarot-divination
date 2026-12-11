@@ -80,28 +80,47 @@ async def divination(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Prompt contains stop words"
         )
+    MAX_HISTORY_MESSAGES = 12
+    MAX_HISTORY_MSG_CHARS = 4000
+    MAX_HISTORY_TOTAL_CHARS = 16000
+
     conversation_history = []
     if divination_body.history:
         valid_history = []
         for msg in divination_body.history:
-            if msg.role not in ("user", "assistant") or not msg.content.strip():
+            content = msg.content.strip()
+            if msg.role not in ("user", "assistant") or not content:
                 continue
-            if msg.role == "user" and any(w in msg.content.lower() for w in STOP_WORDS):
+            if msg.role == "user" and any(w in content.lower() for w in STOP_WORDS):
                 raise HTTPException(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Prompt contains stop words"
                 )
-            valid_history.append({"role": msg.role, "content": msg.content})
+            valid_history.append({
+                "role": msg.role,
+                "content": content[:MAX_HISTORY_MSG_CHARS],
+            })
 
-        if len(valid_history) > 12:
+        if len(valid_history) > MAX_HISTORY_MESSAGES:
             # 截断过长历史时始终保留首轮占卜结果（如塔罗牌面），再拼接最近轮次并保持 user/assistant 交替
             first = valid_history[0]
-            tail = valid_history[-11:]
+            tail = valid_history[-(MAX_HISTORY_MESSAGES - 1):]
             if first["role"] == "assistant" and tail and tail[0]["role"] == "assistant":
                 tail = tail[1:]
             conversation_history = [first, *tail]
         else:
             conversation_history = valid_history
+
+        # 控制总上下文字符预算：超出时从中间最旧的追问轮次开始裁剪，始终保留首轮结果与最新追问
+        while (
+            len(conversation_history) > 2
+            and sum(len(m["content"]) for m in conversation_history) > MAX_HISTORY_TOTAL_CHARS
+        ):
+            # 删除索引 1（若后续连续同角色则成对删除），保持首轮与最新消息完整且角色交替
+            if len(conversation_history) > 3 and conversation_history[1]["role"] != conversation_history[2]["role"]:
+                del conversation_history[1:3]
+            else:
+                del conversation_history[1]
 
     divination_obj = DivinationFactory.get(divination_body.prompt_type)
     if not divination_obj:

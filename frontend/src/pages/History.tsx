@@ -1,17 +1,22 @@
-import { useState, useEffect, useMemo, useCallback } from 'react'
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
 import { StreamingMarkdown } from '@/components/StreamingMarkdown'
 import { ShareImageDialog } from '@/components/ShareImageDialog'
 import { useSmartAutoScroll } from '@/hooks/useSmartAutoScroll'
+import { canFollowUpHistoryItem, useDivination } from '@/hooks/useDivination'
 import {
+  AlertCircle,
   ArrowLeft,
   ArrowUp,
   Calendar,
   Search,
+  SendHorizontal,
   Share2,
   Sparkles,
+  Square,
   Trash2,
 } from 'lucide-react'
 import {
@@ -39,6 +44,7 @@ export default function HistoryPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
+  const [followUpText, setFollowUpText] = useState('')
 
   const divinationConfig = activeType !== 'all' ? getDivinationOption(activeType) : null
 
@@ -77,8 +83,45 @@ export default function HistoryPage() {
     return filteredHistory.find((item) => item.id === selectedId) ?? filteredHistory[0]
   }, [filteredHistory, selectedId])
 
+  const followUpDivination = useDivination(selectedItem?.type || 'tarot')
+  const { loadHistoryRecord } = followUpDivination
+  const [loadedRecordId, setLoadedRecordId] = useState<string | null>(null)
+  const wasStreamingRef = useRef(false)
+
+  // 切换选中的历史记录时，将其同步进多轮追问上下文
+  useEffect(() => {
+    const nextId = selectedItem?.id ?? null
+    if (loadedRecordId !== nextId) {
+      setLoadedRecordId(nextId)
+      loadHistoryRecord(selectedItem)
+      setFollowUpText('')
+    }
+  }, [selectedItem, loadedRecordId, loadHistoryRecord])
+
+  // 追问流式结束后刷新列表，确保摘要与分享内容同步
+  useEffect(() => {
+    if (wasStreamingRef.current && !followUpDivination.streaming) {
+      loadHistory(activeType)
+    }
+    wasStreamingRef.current = followUpDivination.streaming
+  }, [followUpDivination.streaming, activeType, loadHistory])
+
+  const activeResult =
+    loadedRecordId === selectedItem?.id && followUpDivination.result
+      ? followUpDivination.result
+      : selectedItem?.result || ''
+
+  const canFollowUp = canFollowUpHistoryItem(selectedItem)
+
+  const handleSendFollowUp = () => {
+    const q = followUpText.trim()
+    if (!q || !canFollowUp || followUpDivination.streaming || followUpDivination.loading) return
+    setFollowUpText('')
+    followUpDivination.askFollowUp(q)
+  }
+
   const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
-    useSmartAutoScroll(selectedItem?.result || '', false)
+    useSmartAutoScroll(activeResult, followUpDivination.streaming)
 
   // 切换选中的记录时，把阅读卷轴滚回顶部
   useEffect(() => {
@@ -424,8 +467,61 @@ export default function HistoryPage() {
                 onScroll={handleScroll}
                 className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar px-4 py-4 sm:px-5 lg:px-8 lg:py-6"
               >
-                <StreamingMarkdown content={selectedItem.result} />
+                <StreamingMarkdown content={activeResult} streaming={followUpDivination.streaming} />
+                {followUpDivination.error && (
+                  <div className="mt-4 flex items-center gap-2 rounded-xl border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-xs text-destructive">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span className="truncate">追问中断：{followUpDivination.error}</span>
+                  </div>
+                )}
               </div>
+
+              {/* 历史记录内直接继续追问 */}
+              {canFollowUp ? (
+                <div className="px-3.5 py-2.5 lg:px-6 lg:py-3 border-t border-border/70 bg-muted/25 flex items-end gap-2 shrink-0">
+                  <Textarea
+                    rows={1}
+                    value={followUpText}
+                    onChange={(e) => setFollowUpText(e.target.value)}
+                    placeholder={
+                      followUpDivination.streaming
+                        ? '推演中，稍后可继续追问…'
+                        : '针对此条典录继续追问…'
+                    }
+                    disabled={followUpDivination.streaming || followUpDivination.loading}
+                    maxLength={120}
+                    className="min-h-[40px] max-h-24 resize-none py-2 bg-card flex-1 min-w-0"
+                  />
+                  {followUpDivination.streaming ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={followUpDivination.stop}
+                      className="h-10 px-3 gap-1.5 text-xs text-destructive border-destructive/40 shrink-0"
+                    >
+                      <Square className="h-3.5 w-3.5 fill-current" />
+                      停止
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleSendFollowUp}
+                      disabled={!followUpText.trim() || followUpDivination.loading}
+                      aria-label="发送追问"
+                      className="h-10 px-3.5 gap-1.5 text-xs shrink-0 rounded-xl"
+                    >
+                      <SendHorizontal className="h-3.5 w-3.5" />
+                      追问
+                    </Button>
+                  )}
+                </div>
+              ) : (
+                <div className="px-4 py-2 lg:px-6 border-t border-border/60 bg-muted/20 text-[11px] text-muted-foreground shrink-0">
+                  此为旧版记录，缺少原始起卦参数；新完成的占卜均可在典录内继续追问。
+                </div>
+              )}
             </section>
           )}
         </div>
@@ -437,7 +533,7 @@ export default function HistoryPage() {
           onClose={() => setShareOpen(false)}
           title={selectedItem.title}
           subtitle={selectedItem.prompt}
-          markdown={selectedItem.result}
+          markdown={activeResult}
           dateText={new Date(selectedItem.timestamp).toLocaleDateString('zh-CN', {
             year: 'numeric',
             month: '2-digit',
