@@ -1,36 +1,58 @@
-# 灵枢占卜 - AI Divination (ChatGPT Tarot Divination)
+<div align="center">
 
-基于大语言模型的 AI 占卜与命理排盘应用，支持八种中西占卜术，提供块级增量 Markdown 流式解读、交互式紫微斗数十二宫星盘、签文长图分享与历史典录管理。
+# 灵枢占卜 · AI Divination
 
-![Desktop Demo](assets/demo.png)
+**融合东方易理与西方塔罗的 AI 占卜与命理排盘平台**
 
-<details>
-<summary>📱 查看移动端界面预览</summary>
+[![License](https://img.shields.io/github/license/dreamhunter2333/chatgpt-tarot-divination)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/dreamhunter2333/chatgpt-tarot-divination)](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest)
+[![Stars](https://img.shields.io/github/stars/dreamhunter2333/chatgpt-tarot-divination)](https://github.com/dreamhunter2333/chatgpt-tarot-divination/stargazers)
+
+[在线体验](https://divination.app.awsl.uk/) · [桌面客户端下载](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest) · [一键部署到 Vercel](#方式一vercel-一键部署推荐)
+
+</div>
+
+---
+
+## 界面预览
+
+![紫微斗数十二宫星盘与实时流式解盘](assets/demo-desktop-ziwei.png)
+
+| 观象台首页（朱砂宣纸 · 浅色） | 生辰八字排盘（玄夜星盘 · 深色） |
+| :---: | :---: |
+| ![桌面端观象台首页](assets/demo-desktop-home.png) | ![桌面端深色生辰八字](assets/demo-desktop-dark.png) |
 
 <p align="center">
-  <img src="assets/demo-mobile.png" alt="Mobile Demo" width="320" />
+  <img src="assets/demo-mobile.png" alt="移动端观象台与原生底部导航" width="320" />
 </p>
 
-</details>
+---
 
-## 功能列表
+## 八门占卜术
 
-- [x] **塔罗牌占卜** - 通过塔罗牌探索内心，洞察未来可能性（支持灵感提问快捷填入）
-- [x] **紫微斗数** - 接入 `iztro` 实时排布传统 4×4 十二宫星盘（主辅星、庙旺平陷、禄权科忌四化与三方四正高亮），并基于精准命盘流式解盘
-- [x] **生辰八字** - 实时排布四柱八字（年/月/日/时柱）与农历生肖，解读命运轨迹
-- [x] **姓名五格** - 通过姓名五格与五行音义分析性格和运势
-- [x] **周公解梦** - 解析梦境意象，探索潜意识线索
-- [x] **起名取名** - 结合五行八字与附加偏好推荐吉祥名字
-- [x] **梅花易数** - 支持随机起数与上卦/下卦/动爻实时预览
-- [x] **姻缘占卜** - 分析双方缘分与相处启示 [@alongLFB](https://github.com/alongLFB)
+| 占卜术 | 特色与能力 |
+| :--- | :--- |
+| **塔罗牌占卜** | 灵感提问快捷填入、`⌘/Ctrl + Enter` 快速起牌、AI 抽牌与深度解读 |
+| **紫微斗数** | 基于 `iztro` 实时排布传统 4×4 十二宫星盘（主辅星、庙旺平陷、禄权科忌四化），点击宫位高亮三方四正，并将精准命盘交由 AI 流式解盘 |
+| **生辰八字** | 实时排布四柱（年/月/日/时柱）、农历与生肖，支持一键填入此刻 |
+| **起名取名** | 结合生辰八字、姓氏、性别与附加偏好推荐吉祥名字 |
+| **姓名五格** | 从天格、人格、地格、外格、总格与五行音义综合测算 |
+| **周公解梦** | 常见梦境灵感快捷选择，解析潜意识意象与启示 |
+| **梅花易数** | 支持「随机起数」与上卦、下卦、动爻实时预览 |
+| **姻缘占卜** | 双方姓名契合度分析与互换测试（致谢 [@alongLFB](https://github.com/alongLFB)） |
 
-**特色功能**：
-- 🌊 **块级增量 Markdown 流式渲染** - 已完成段落 DOM 锁定不闪烁（支持流式过程中顺畅划词）、未闭合语法自动补全、随时停止/重测与智能内部自动滚动
-- 🎴 **高清签文长图分享** - 纯前端 Canvas 自适应绘制完整签文长图（无字数截断），右上角自动嵌入当前站点二维码，全设备长按保存或转发
-- 🔌 **多协议 API 接口风格** - 同时支持 OpenAI `chat`（`/v1/chat/completions`）、推理模型 `responses`（`/v1/responses`）与 Anthropic/Claude `messages`（`/v1/messages`）
-- 📚 **无弹窗历史典录** - 桌面端左列表右详情分栏、移动端同页二级阅读，支持按分类筛选与关键词搜索
-- 📱 **双端独立适配** - 桌面端常驻侧栏 + 4:8 宽幅工作台；移动端原生感底部 Tab Bar + 顶栏切换胶囊 + 主题感知日期时间选择器
-- 🌙 **朱砂宣纸 × 玄夜星盘双主题** - 亮暗主题自动同步浏览器原生控件与分享长图配色
+---
+
+## 核心特性
+
+- **块级增量 Markdown 流式渲染**：已完成的语义块由 `React.memo` 锁定不闪烁（流式生成时可随时划词），仅活跃尾块增量解析，自动补全未闭合语法并修复中文标点紧贴 `**` 的加粗问题；支持 `AbortController` 随时停止、一键重测与非劫持式内部自动滚动。
+- **全设备签文长图分享**：纯前端 Canvas 2D 按当前主题绘制高清完整签文长图（自适应 DPR，超长解读不截断），右上角自动嵌入当前站点二维码，微信 / iOS / Android / 桌面均可长按保存或转发。
+- **多协议上游 API 支持**：原生兼容三种接口风格，支持服务端 `.env` 默认配置与前端「API 设置」自定义覆盖：
+  - `chat`：OpenAI `/v1/chat/completions`
+  - `responses`：OpenAI 推理模型 `/v1/responses`（支持 `reasoning_effort`）
+  - `messages`：Anthropic / Claude 兼容 `/v1/messages`
+- **双端独立精雕交互**：桌面端常驻侧栏 + 4:8 宽幅工作台；移动端原生感底部 Tab Bar + 顶栏「切换」底部选择器 + 主题感知日期时间选择器 + 同页无弹窗内联阅读与历史典录。
+- **极致首屏性能**：全路由 `React.lazy` 懒加载 + 悬停/按下预加载、`iztro` / `lunar-javascript` / `markdown-it` / `qrcode` 按需独立分包，入口主包压缩后约 `22 kB`（gzip）。
 
 ---
 
@@ -45,17 +67,21 @@
    [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdreamhunter2333%2Fchatgpt-tarot-divination&env=api_key,api_base&project-name=ai-divination&repository-name=ai-divination&demo-title=AI%20Divination&demo-description=AI%20Divination&demo-url=https%3A%2F%2Fdivination.app.awsl.uk)
 
 2. 在部署时配置环境变量：
-   - `api_key`：必填，你的 API Key
+   - `api_key`：必填，你的 OpenAI API Key
    - `api_base`：可选，API 地址（默认为 OpenAI 官方地址）
-   - 其他可选参数：`model`、`api_style`、`api_max_output_tokens`、`github_client_id`、`github_client_secret` 等
+   - 其他可选参数：`model`、`github_client_id`、`github_client_secret` 等
 
-3. 部署完成后，Vercel 会自动分配一个访问域名，也可以绑定自己的域名。
+3. 部署完成后，Vercel 会自动分配一个访问域名
+
+4. 也可以绑定自己的域名
 
 ### 方式二：下载桌面客户端（macOS / Windows / Linux）
 
 1. [点击下载安装包](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest)
 2. 安装并运行程序
-3. 在「API 设置」中配置接口风格、API 地址、API 密钥与模型
+3. 在设置中配置：
+   - API BASE URL（OpenAI API 地址）
+   - API KEY（你的 API 密钥）
 4. 返回主页即可开始使用
 
 ### 方式三：Docker 部署
@@ -71,11 +97,9 @@ services:
     ports:
       - 8000:8000
     environment:
-      - api_key=sk-xxx                    # 必填：API Key
+      - api_key=sk-xxx                    # 必填：OpenAI API Key
       # - api_base=https://api.openai.com/v1  # 可选：API 地址
       # - model=gpt-3.5-turbo              # 可选：模型名称
-      # - api_style=chat                   # 可选：chat | responses | messages
-      # - api_max_output_tokens=16384      # 可选：输出 token 上限
       # - rate_limit=[60,3600]             # 可选：速率限制，[次数,秒]
       # - user_rate_limit=[600,3600]       # 可选：登录用户速率限制，[次数,秒]
       - github_client_id=xxx               # 可选：GitHub OAuth
@@ -105,47 +129,44 @@ docker-compose up -d
 1. **创建配置文件** - 在项目根目录创建 `.env` 文件：
 
 ```bash
-api_key=sk-xxxx                         # 必填：API Key
+api_key=sk-xxxx                         # 必填：OpenAI API Key
 api_base=https://api.openai.com/v1      # 可选：API 地址
-model=gpt-3.5-turbo                     # 可选：模型名称
-api_style=chat                          # 可选：chat | responses | messages（Claude/Anthropic 兼容接口选 messages）
-api_temperature=0.9                     # 可选：chat 与 messages 接口生效（messages 自动约束在 0~1）
-api_reasoning_effort=                   # 可选：仅 responses 接口生效，留空用模型默认
-api_max_output_tokens=16384             # 可选：输出 token 上限（responses 接口含推理 token）
-github_client_id=xxx                    # 可选：GitHub OAuth
-github_client_secret=xxx                # 可选：GitHub OAuth
-ad_client=ca-pub-xxx                    # 可选：广告客户端
-ad_slot=123                             # 可选：广告位
+model=gpt-3.5-turbo                     # 可选：模型
+api_style=chat                          # 可选：chat | responses | messages（推理模型需 responses，Claude/Anthropic 兼容需 messages）
+api_temperature=0.9                     # 可选：chat 与 messages 接口生效
+api_reasoning_effort=                   # 可选：仅 responses 接口生效，留空用模型默认（none 并非所有模型都支持）
+api_max_output_tokens=16384             # 可选：输出 token 上限，responses 接口含推理 token
+github_client_id=xxx                     # 可选：GitHub OAuth
+github_client_secret=xxx                 # 可选：GitHub OAuth
+ad_client=ca-pub-xxx                     # 可选：广告客户端
+ad_slot=123                              # 可选：广告位
 ```
 
-2. **开发模式运行（前后端分离热更新）**：
-
-```bash
-# 终端 1：启动后端（默认监听 8000）
-python3 -m venv ./venv
-./venv/bin/python3 -m pip install -r requirements.txt
-./venv/bin/python3 main.py
-
-# 终端 2：启动前端（内置 /api 代理至 127.0.0.1:8000）
-cd frontend
-pnpm install
-VITE_API_BASE="" pnpm dev
-```
-
-打开 `http://localhost:5173` 即可开发调试。
-
-3. **生产构建并由后端托管静态文件**：
+2. **构建前端**：
 
 ```bash
 cd frontend
 pnpm install
 pnpm build --emptyOutDir
 cd ..
-rm -rf dist && cp -r frontend/dist dist
+```
+
+3. **部署前端文件**：
+
+```bash
+rm -r dist
+cp -r frontend/dist/ dist
+```
+
+4. **安装并运行后端**：
+
+```bash
+python3 -m venv ./venv
+./venv/bin/python3 -m pip install -r requirements.txt
 ./venv/bin/python3 main.py
 ```
 
-打开浏览器访问 `http://localhost:8000`。
+5. **访问应用** - 打开浏览器访问 `http://localhost:8000`
 
 ---
 
