@@ -137,9 +137,21 @@ export function repairIncompleteMarkdown(block: string): string {
   return fixed
 }
 
+/**
+ * 修复 CommonMark 中「**中文内容。**后续汉字」因标点紧邻闭合星号导致无法加粗的问题。
+ */
+function normalizeCjkBold(text: string): string {
+  // 跳过围栏代码块，避免误改代码内容
+  if (/^\s*(`{3,}|~{3,})/.test(text)) return text
+  return text.replace(
+    /\*\*([^*\n]+?[。，、；：！？）》】”’.,;:!?)])\*\*(?=[^\s.,;:!?。，、；：！？）」』】》)\]])/g,
+    '**$1** '
+  )
+}
+
 export function renderMarkdownBlock(block: string, isStreamingTail = false): string {
-  const text = isStreamingTail ? repairIncompleteMarkdown(block) : block
-  return md.render(text)
+  const repaired = isStreamingTail ? repairIncompleteMarkdown(block) : block
+  return md.render(normalizeCjkBold(repaired))
 }
 
 /**

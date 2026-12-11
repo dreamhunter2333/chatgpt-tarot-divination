@@ -3,6 +3,7 @@ import { Solar } from 'lunar-javascript'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
@@ -111,13 +112,12 @@ export default function NewNamePage() {
       </div>
 
       <div className="space-y-1.5">
-        <Label htmlFor="newname-birthday">出生日期与时间</Label>
-        <Input
-          id="newname-birthday"
-          type="datetime-local"
+        <Label htmlFor="newname-year">出生日期与时间</Label>
+        <DateTimeFields
+          mode="datetime"
           value={birthday}
-          onChange={(e) => setBirthday(e.target.value)}
-          className="h-11 font-mono-data"
+          onChange={setBirthday}
+          idPrefix="newname"
         />
         <p className="text-xs text-muted-foreground leading-relaxed">
           农历：{lunarSummary}

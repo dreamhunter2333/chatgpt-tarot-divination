@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { astro } from 'iztro'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { ZiweiChart } from '@/components/ZiweiChart'
 import { formatAstrolabeSummary } from '@/lib/ziwei'
@@ -94,16 +94,34 @@ export default function ZiweiPage() {
           : `${birthDate} · ${sex}`
       }
     >
+      <div className="space-y-1.5">
+        <Label htmlFor="ziwei-year" className="text-sm">公历出生日期</Label>
+        <DateTimeFields
+          mode="date"
+          value={birthDate}
+          onChange={setBirthDate}
+          idPrefix="ziwei"
+        />
+      </div>
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="space-y-1.5">
-          <Label htmlFor="ziwei-date" className="text-sm">公历出生日期</Label>
-          <Input
-            id="ziwei-date"
-            type="date"
-            value={birthDate}
-            onChange={(e) => setBirthDate(e.target.value)}
-            className="h-11 font-mono-data"
-          />
+          <Label htmlFor="ziwei-time" className="text-sm">出生时辰</Label>
+          <Select
+            value={String(timeIndex)}
+            onValueChange={(v) => setTimeIndex(Number(v))}
+          >
+            <SelectTrigger id="ziwei-time" className="h-11">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TIME_SLOTS.map((slot) => (
+                <SelectItem key={slot.index} value={String(slot.index)}>
+                  {slot.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="space-y-1.5">
@@ -118,25 +136,6 @@ export default function ZiweiPage() {
             </SelectContent>
           </Select>
         </div>
-      </div>
-
-      <div className="space-y-1.5">
-        <Label htmlFor="ziwei-time" className="text-sm">出生时辰</Label>
-        <Select
-          value={String(timeIndex)}
-          onValueChange={(v) => setTimeIndex(Number(v))}
-        >
-          <SelectTrigger id="ziwei-time" className="h-11">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TIME_SLOTS.map((slot) => (
-              <SelectItem key={slot.index} value={String(slot.index)}>
-                {slot.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
       </div>
 
       <div className="space-y-2">

@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { Solar } from 'lunar-javascript'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
@@ -83,7 +83,7 @@ export default function BirthdayPage() {
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <Label htmlFor="birthday-input" className="text-sm font-medium">
+          <Label htmlFor="birthday-year" className="text-sm font-medium">
             公历出生日期与时间
           </Label>
           <Button
@@ -97,12 +97,11 @@ export default function BirthdayPage() {
             此刻
           </Button>
         </div>
-        <Input
-          id="birthday-input"
-          type="datetime-local"
+        <DateTimeFields
+          mode="datetime"
           value={birthday}
-          onChange={(e) => setBirthday(e.target.value)}
-          className="h-11 font-mono-data"
+          onChange={setBirthday}
+          idPrefix="birthday"
         />
       </div>
 
