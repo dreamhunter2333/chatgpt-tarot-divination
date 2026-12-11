@@ -1,0 +1,51 @@
+import { lazy } from 'react'
+
+export const routeLoaders = {
+  '/': () => import('@/pages/Market'),
+  '/about': () => import('@/pages/About'),
+  '/settings': () => import('@/pages/Settings'),
+  '/login': () => import('@/pages/Login'),
+  '/history': () => import('@/pages/History'),
+  '/divination/tarot': () => import('@/pages/divination/TarotPage'),
+  '/divination/ziwei': () => import('@/pages/divination/ZiweiPage'),
+  '/divination/birthday': () => import('@/pages/divination/BirthdayPage'),
+  '/divination/new_name': () => import('@/pages/divination/NewNamePage'),
+  '/divination/name': () => import('@/pages/divination/NamePage'),
+  '/divination/dream': () => import('@/pages/divination/DreamPage'),
+  '/divination/plum_flower': () => import('@/pages/divination/PlumFlowerPage'),
+  '/divination/fate': () => import('@/pages/divination/FatePage'),
+} as const
+
+export type PrefetchableRoute = keyof typeof routeLoaders
+
+const prefetched = new Set<string>()
+
+/**
+ * 预加载目标路由 chunk（悬停 / 按下 / 打开选择器时触发），减少切换等待感。
+ */
+export function prefetchRoute(path: string): void {
+  const normalized = path.startsWith('/history/') ? '/history' : path
+  if (prefetched.has(normalized)) return
+  const loader = routeLoaders[normalized as PrefetchableRoute]
+  if (!loader) return
+  prefetched.add(normalized)
+  loader().catch(() => {
+    prefetched.delete(normalized)
+  })
+}
+
+export const LazyPages = {
+  MarketPage: lazy(routeLoaders['/']),
+  AboutPage: lazy(routeLoaders['/about']),
+  SettingsPage: lazy(routeLoaders['/settings']),
+  LoginPage: lazy(routeLoaders['/login']),
+  HistoryPage: lazy(routeLoaders['/history']),
+  TarotPage: lazy(routeLoaders['/divination/tarot']),
+  ZiweiPage: lazy(routeLoaders['/divination/ziwei']),
+  BirthdayPage: lazy(routeLoaders['/divination/birthday']),
+  NewNamePage: lazy(routeLoaders['/divination/new_name']),
+  NamePage: lazy(routeLoaders['/divination/name']),
+  DreamPage: lazy(routeLoaders['/divination/dream']),
+  PlumFlowerPage: lazy(routeLoaders['/divination/plum_flower']),
+  FatePage: lazy(routeLoaders['/divination/fate']),
+}

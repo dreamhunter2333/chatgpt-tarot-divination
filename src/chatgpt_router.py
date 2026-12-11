@@ -260,7 +260,15 @@ async def divination(
                 elif event.type == "error":
                     raise RuntimeError(event.message or "upstream error")
                 elif event.type in ("response.failed", "response.incomplete"):
-                    raise RuntimeError(f"upstream response {event.type.split('.')[-1]}")
+                    reason = ""
+                    resp_obj = getattr(event, "response", None)
+                    incomplete_details = getattr(resp_obj, "incomplete_details", None)
+                    if incomplete_details:
+                        reason = getattr(incomplete_details, "reason", "") or ""
+                    if reason == "max_output_tokens":
+                        raise RuntimeError("模型输出达到最大 token 限制，内容已截断")
+                    suffix = f" ({reason})" if reason else ""
+                    raise RuntimeError(f"upstream response {event.type.split('.')[-1]}{suffix}")
                 continue
             if event.choices and event.choices[0].delta and event.choices[0].delta.content:
                 yield event.choices[0].delta.content

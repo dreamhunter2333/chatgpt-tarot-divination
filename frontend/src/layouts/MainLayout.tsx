@@ -28,6 +28,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { DIVINATION_OPTIONS, getDivinationOption } from '@/config/constants'
 import { formatRateLimit } from '@/utils/rateLimit'
+import { prefetchRoute } from '@/lib/routePrefetch'
 import { useGlobalState } from '@/store'
 import { useIsMobile } from '@/hooks'
 
@@ -229,11 +230,15 @@ export default function MainLayout({ children }: MainLayoutProps) {
               占卜术
             </div>
             {DIVINATION_OPTIONS.map(({ key, label, icon: Icon }) => {
-              const active = pathname === `/divination/${key}`
+              const path = `/divination/${key}`
+              const active = pathname === path
               return (
                 <Link
                   key={key}
-                  to={`/divination/${key}`}
+                  to={path}
+                  onMouseEnter={() => prefetchRoute(path)}
+                  onFocus={() => prefetchRoute(path)}
+                  onPointerDown={() => prefetchRoute(path)}
                   className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                     active
                       ? 'bg-primary/10 text-primary font-medium'
@@ -538,14 +543,17 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
           <div className="max-h-[68dvh] overflow-y-auto divide-y divide-border/60">
             {DIVINATION_OPTIONS.map(({ key, title, description, icon: Icon }) => {
-              const active = pathname === `/divination/${key}`
+              const path = `/divination/${key}`
+              const active = pathname === path
               return (
                 <button
                   key={key}
                   type="button"
+                  onPointerDown={() => prefetchRoute(path)}
                   onClick={() => {
+                    prefetchRoute(path)
                     setSwitcherOpen(false)
-                    navigate(`/divination/${key}`)
+                    navigate(path)
                   }}
                   className={`w-full text-left px-5 py-3.5 flex items-center gap-3.5 transition-colors active:bg-muted/70 ${
                     active ? 'bg-primary/8' : ''
