@@ -47,6 +47,10 @@ export default function NamePage() {
 
     if (withBirthday) {
       const date = new Date(birthday)
+      if (Number.isNaN(date.getTime())) {
+        toast.error('请选择有效的出生日期与时间')
+        return
+      }
       const pad = (n: number) => String(n).padStart(2, '0')
       const formattedBirthday =
         `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
@@ -115,7 +119,7 @@ export default function NamePage() {
           className="h-11"
         />
         <p className="text-xs text-muted-foreground leading-relaxed">
-          将从三才五格、五行契合、音律节奏与字形寓意四个维度给出 0–100 综合评分。
+          将从五格数理、三才配置、字义音律、字形结构与八字契合五个维度给出 0–100 综合评分。
         </p>
       </div>
 
