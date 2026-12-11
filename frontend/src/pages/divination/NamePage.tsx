@@ -1,6 +1,9 @@
-import { KeyboardEvent } from 'react'
+import { KeyboardEvent, useMemo, useState } from 'react'
+import { Solar } from 'lunar-javascript'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
+import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
@@ -11,14 +14,51 @@ const CONFIG = getDivinationOption('name')!
 
 export default function NamePage() {
   const [prompt, setPrompt] = useLocalStorage('name_prompt', '')
+  const [withBirthday, setWithBirthday] = useState(false)
+  const [birthday, setBirthday] = useLocalStorage('birthday', '2000-08-17T00:00')
   const divination = useDivination('name')
+
+  const pillarsText = useMemo(() => {
+    if (!withBirthday) return ''
+    try {
+      const date = new Date(birthday)
+      if (Number.isNaN(date.getTime())) return ''
+      const solar = Solar.fromYmdHms(
+        date.getFullYear(),
+        date.getMonth() + 1,
+        date.getDate(),
+        date.getHours(),
+        date.getMinutes(),
+        date.getSeconds()
+      )
+      const ec = solar.getLunar().getEightChar()
+      return `${ec.getYear()} ${ec.getMonth()} ${ec.getDay()} ${ec.getTime()}`
+    } catch {
+      return ''
+    }
+  }, [withBirthday, birthday])
 
   const handleSubmit = () => {
     const trimmed = prompt.trim()
     if (!trimmed) {
-      toast.error('请输入要测算的完整姓名')
+      toast.error('请输入要测算评分的完整姓名')
       return
     }
+
+    if (withBirthday) {
+      const date = new Date(birthday)
+      const pad = (n: number) => String(n).padStart(2, '0')
+      const formattedBirthday =
+        `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+        `${pad(date.getHours())}:${pad(date.getMinutes())}:00`
+
+      divination.onSubmit({
+        prompt: trimmed,
+        birthday: formattedBirthday,
+      })
+      return
+    }
+
     divination.onSubmit({
       prompt: trimmed,
     })
@@ -49,8 +89,12 @@ export default function NamePage() {
       onStop={divination.stop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}
-      submitLabel="测算姓名"
-      promptSummary={prompt.trim()}
+      submitLabel="测算并评分"
+      promptSummary={
+        withBirthday && pillarsText
+          ? `${prompt.trim()} · 八字 ${pillarsText}`
+          : prompt.trim()
+      }
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -71,8 +115,43 @@ export default function NamePage() {
           className="h-11"
         />
         <p className="text-xs text-muted-foreground leading-relaxed">
-          将从天格、人格、地格、外格、总格与五行音义综合解读，按 Enter 快捷提交。
+          将从三才五格、五行契合、音律节奏与字形寓意四个维度给出 0–100 综合评分。
         </p>
+      </div>
+
+      {/* 可选：结合生辰八字进行五行契合度评分 */}
+      <div className="rounded-xl border border-border/75 bg-muted/30 p-3.5 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-0.5">
+            <Label htmlFor="name-with-birthday" className="text-sm font-medium cursor-pointer">
+              结合生辰八字评分
+            </Label>
+            <p className="text-xs text-muted-foreground">
+              开启后将按四柱五行喜忌评判姓名契合度
+            </p>
+          </div>
+          <Switch
+            id="name-with-birthday"
+            checked={withBirthday}
+            onCheckedChange={setWithBirthday}
+          />
+        </div>
+
+        {withBirthday && (
+          <div className="space-y-2 pt-2 border-t border-border/50">
+            <DateTimeFields
+              mode="datetime"
+              value={birthday}
+              onChange={setBirthday}
+              idPrefix="name-bazi"
+            />
+            {pillarsText && (
+              <p className="text-xs text-muted-foreground font-mono-data">
+                四柱：{pillarsText}
+              </p>
+            )}
+          </div>
+        )}
       </div>
     </DivinationWorkspace>
   )

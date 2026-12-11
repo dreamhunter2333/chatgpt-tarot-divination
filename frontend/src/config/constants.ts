@@ -57,9 +57,9 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
   },
   {
     key: 'name',
-    label: '姓名五格',
-    title: '姓名五格',
-    description: '分析姓名五格, 了解姓名对运势的影响',
+    label: '姓名评分',
+    title: '姓名五格与评分',
+    description: '结合三才五格与生辰八字，给出姓名综合评分与解析',
     icon: User,
   },
   {
