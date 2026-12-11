@@ -1,10 +1,10 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
-import { calculateShaozi, formatShaoziSummary } from '@/lib/shaozi'
+import { calculateShaozi, formatShaoziSummary, parseLocalDateTimeParts } from '@/lib/shaozi'
 import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
@@ -20,20 +20,25 @@ function formatLocalDateTimeInput(date: Date): string {
 export default function ShaoziPage() {
   const [birthday, setBirthday] = useLocalStorage('shaozi_birthday', '2000-08-17T00:00')
   const [sex, setSex] = useLocalStorage<'男' | '女'>('shaozi_sex', '男')
+  const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('shaozi')
 
   const calc = useMemo(() => calculateShaozi(birthday, sex), [birthday, sex])
+  const liveSummary = calc
+    ? `本命码 ${calc.primaryCode} · ${calc.preHeaven.name} → ${calc.postHeaven.name}`
+    : birthday
 
   const handleSubmit = () => {
     if (!calc) return
-    const date = new Date(birthday)
-    if (Number.isNaN(date.getTime())) return
+    const parts = parseLocalDateTimeParts(birthday)
+    if (!parts) return
     const pad = (n: number) => String(n).padStart(2, '0')
     const formattedBirthday =
-      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-      `${pad(date.getHours())}:${pad(date.getMinutes())}:00`
+      `${parts.year}-${pad(parts.month)}-${pad(parts.day)} ` +
+      `${pad(parts.hour)}:${pad(parts.minute)}:${pad(parts.second)}`
 
     const codeSummary = formatShaoziSummary(calc, formattedBirthday)
+    setSubmittedSummary(liveSummary)
 
     divination.onSubmit({
       prompt: `${calc.pillars.join(' ')} · 本命码 ${calc.primaryCode} · ${calc.preHeaven.name}`,
@@ -64,11 +69,7 @@ export default function ShaoziPage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel="解读神数密码"
-      promptSummary={
-        calc
-          ? `本命码 ${calc.primaryCode} · ${calc.preHeaven.name} → ${calc.postHeaven.name}`
-          : birthday
-      }
+      promptSummary={submittedSummary || liveSummary}
     >
       <div className="space-y-2">
         <div className="flex items-center justify-between">
@@ -113,13 +114,13 @@ export default function ShaoziPage() {
           {/* 核心四位八进制密码 */}
           <div className="grid grid-cols-2 gap-2.5 text-center">
             <div className="rounded-xl bg-card border border-primary/30 py-2.5 px-2">
-              <div className="text-[11px] text-muted-foreground">本命条文密码（八进制）</div>
+              <div className="text-[11px] text-muted-foreground">本命卦数密码（八进制）</div>
               <div className="text-xl font-mono-data font-semibold text-primary tracking-[0.2em] mt-1">
                 {calc.primaryCode}
               </div>
             </div>
             <div className="rounded-xl bg-card border border-border/70 py-2.5 px-2">
-              <div className="text-[11px] text-muted-foreground">运限条文密码（八进制）</div>
+              <div className="text-[11px] text-muted-foreground">运限卦数密码（八进制）</div>
               <div className="text-xl font-mono-data font-semibold text-foreground tracking-[0.2em] mt-1">
                 {calc.fortuneCode}
               </div>

@@ -138,22 +138,52 @@ export interface ShaoziCalculation {
   }>
 }
 
+export interface LocalDateTimeParts {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+  second: number
+}
+
+/**
+ * 直接解析本地日期时间字符串（YYYY-MM-DD[T ]HH:mm(:ss)?），
+ * 避免 `new Date()` 在夏令时（DST）切换日被浏览器时区静默改写小时。
+ */
+export function parseLocalDateTimeParts(value: string): LocalDateTimeParts | null {
+  const match = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value.trim())
+  if (!match) return null
+  const year = Number(match[1])
+  const month = Number(match[2])
+  const day = Number(match[3])
+  const hour = Number(match[4])
+  const minute = Number(match[5])
+  const second = match[6] ? Number(match[6]) : 0
+
+  if (month < 1 || month > 12 || hour > 23 || minute > 59 || second > 59) return null
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  if (day < 1 || day > daysInMonth) return null
+
+  return { year, month, day, hour, minute, second }
+}
+
 /**
  * 基于《河洛理数》干支配数、天地数、前后天命卦与元堂动爻规则，
- * 推演确定性的四位八进制数理密码（每位 1..8，不含 0 与 9），供 AI 结合传统易理进行解盘。
+ * 推演确定性的四位八进制卦数密码（每位 1..8，不含 0 与 9），供 AI 结合传统易理进行解盘。
  * 注：本算法不内置版权原书条文库，密码为河洛卦数推演标识。
  */
 export function calculateShaozi(birthdayStr: string, sex: '男' | '女'): ShaoziCalculation | null {
-  const date = new Date(birthdayStr)
-  if (Number.isNaN(date.getTime())) return null
+  const parts = parseLocalDateTimeParts(birthdayStr)
+  if (!parts) return null
 
   const solar = Solar.fromYmdHms(
-    date.getFullYear(),
-    date.getMonth() + 1,
-    date.getDate(),
-    date.getHours(),
-    date.getMinutes(),
-    date.getSeconds()
+    parts.year,
+    parts.month,
+    parts.day,
+    parts.hour,
+    parts.minute,
+    parts.second
   )
   const lunar = solar.getLunar()
   const eightChar = lunar.getEightChar()
@@ -213,7 +243,7 @@ export function calculateShaozi(birthdayStr: string, sex: '男' | '女'): Shaozi
   const preName = HEXAGRAM_NAMES[`${preUpper.num}${preLower.num}`] ?? `${preUpper.name}${preLower.name}`
 
   // 元堂动爻（1..6）
-  const yuanTangYao = ((heavenSum + earthSum + date.getHours()) % 6) + 1
+  const yuanTangYao = ((heavenSum + earthSum + parts.hour) % 6) + 1
 
   // 后天命卦：元堂动爻阴阳互变 + 上下卦互易
   const allBits: number[] = [...preLower.bits, ...preUpper.bits]
