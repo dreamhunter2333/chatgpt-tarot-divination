@@ -442,12 +442,14 @@ dialog.divination-dialog::backdrop {
   }
 }
 
-.app-shell {
-  box-sizing: border-box;
-  min-height: var(--app-viewport-height, 100dvh);
-}
+@layer components {
+  .app-shell {
+    box-sizing: border-box;
+    min-height: var(--app-viewport-height, 100dvh);
+  }
 
-.chat-fullscreen-shell {
-  box-sizing: border-box;
-  height: var(--app-viewport-height, 100dvh);
+  .chat-fullscreen-shell {
+    box-sizing: border-box;
+    height: var(--app-viewport-height, 100dvh);
+  }
 }

@@ -38,10 +38,11 @@ export function initIosViewportSync(): void {
 
   const syncViewportHeight = () => {
     const scale = viewport.scale > 0 ? viewport.scale : 1
+    const isPinchZoomed = Math.abs(scale - 1) > 0.05
     const layoutHeight = Math.min(window.innerHeight, Math.round(viewport.height * scale))
     const focusedInput = isTextInputElement(document.activeElement)
     const keyboardLikelyOpen =
-      focusedInput && baselineHeight - viewport.height > 120
+      !isPinchZoomed && focusedInput && baselineHeight - viewport.height > 120
 
     if (keyboardLikelyOpen) {
       root.dataset.keyboardOpen = 'true'
