@@ -46,6 +46,10 @@ export default function MainLayout({ children }: MainLayoutProps) {
     const root = document.documentElement
     root.classList.toggle('dark', isDark)
     root.style.colorScheme = isDark ? 'dark' : 'light'
+    const themeColor = isDark ? '#110f0d' : '#faf7f2'
+    document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+      meta.setAttribute('content', themeColor)
+    })
   }, [isDark])
 
   const [switcherOpen, setSwitcherOpen] = useState(false)
@@ -173,7 +177,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const isDivinationRoute = pathname.startsWith('/divination')
 
   return (
-    <div className="min-h-[100dvh] bg-background text-foreground flex flex-col lg:flex-row">
+    <div className="app-shell bg-background text-foreground flex flex-col lg:flex-row">
       {/* ================= 桌面端左侧常驻典籍侧栏 (≥ 1024px) ================= */}
       <aside
         aria-label="主导航侧栏"
@@ -377,7 +381,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       </aside>
 
       {/* ================= 移动端顶部精炼栏 (< 1024px) ================= */}
-      <header className="lg:hidden sticky top-0 z-40 border-b border-border/70 bg-background/92 backdrop-blur-md">
+      <header className="lg:hidden sticky top-0 z-40 border-b border-border/70 bg-background/92 backdrop-blur-md pt-[env(safe-area-inset-top)]">
         <div className="h-13 px-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             {isHome ? (

@@ -190,6 +190,55 @@ export default function HistoryPage() {
     })
   }
 
+  const isDedicatedChat = Boolean(chatMode && canFollowUp && selectedItem)
+
+  // 进入专注 Chat 模式时锁定底层页面滚动，避免移动端双层滚动穿透
+  useEffect(() => {
+    if (!isDedicatedChat) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prevOverflow
+    }
+  }, [isDedicatedChat])
+
+  if (isDedicatedChat && selectedItem) {
+    return (
+      <>
+        <section
+          aria-label="历史解读对话追问"
+          className="fixed inset-0 z-50 bg-background flex flex-col chat-fullscreen-shell pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:static lg:inset-auto lg:z-auto lg:p-0 lg:h-[calc(100vh-3.5rem)] lg:max-w-4xl lg:mx-auto lg:w-full lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card overflow-hidden"
+        >
+          <FollowUpChatView
+            title={selectedItem.title}
+            promptSummary={selectedItem.prompt}
+            result={activeResult}
+            streaming={followUpDivination.streaming}
+            loading={followUpDivination.loading}
+            error={followUpDivination.error}
+            onBack={() => setChatMode(false)}
+            onSend={followUpDivination.askFollowUp}
+            onStop={followUpDivination.stop}
+            onShare={() => setShareOpen(true)}
+          />
+        </section>
+
+        <ShareImageDialog
+          open={shareOpen}
+          onClose={() => setShareOpen(false)}
+          title={selectedItem.title}
+          subtitle={selectedItem.prompt}
+          markdown={activeResult}
+          dateText={new Date(selectedItem.timestamp).toLocaleDateString('zh-CN', {
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+          })}
+        />
+      </>
+    )
+  }
+
   return (
     <div className="space-y-5">
       {/* 抬头（移动端进入详情时隐藏，给正文留出完整阅读空间） */}
@@ -380,7 +429,7 @@ export default function HistoryPage() {
             })}
           </section>
 
-          {/* 同页详情阅读卷轴 ↔ 对话追问 Chat 模式 */}
+          {/* 同页详情阅读卷轴 */}
           {selectedItem && (
             <section
               aria-label="历史解读详情"
@@ -388,22 +437,7 @@ export default function HistoryPage() {
                 mobileDetailOpen ? 'flex' : 'hidden lg:flex'
               } lg:col-span-8 flex-col rounded-2xl border border-border/80 bg-card h-[calc(100dvh-8.2rem)] min-h-[460px] lg:h-[calc(100vh-12rem)] overflow-hidden`}
             >
-              {chatMode && canFollowUp ? (
-                <FollowUpChatView
-                  title={selectedItem.title}
-                  promptSummary={selectedItem.prompt}
-                  result={activeResult}
-                  streaming={followUpDivination.streaming}
-                  loading={followUpDivination.loading}
-                  error={followUpDivination.error}
-                  onBack={() => setChatMode(false)}
-                  onSend={followUpDivination.askFollowUp}
-                  onStop={followUpDivination.stop}
-                  onShare={() => setShareOpen(true)}
-                />
-              ) : (
-                <>
-                  {/* 详情顶栏 */}
+              {/* 详情顶栏 */}
                   <div className="flex items-center justify-between gap-2 px-4 py-3 lg:px-6 lg:py-3.5 border-b border-border/70 shrink-0">
                     <div className="flex items-center gap-2 min-w-0">
                       <Button
@@ -510,8 +544,6 @@ export default function HistoryPage() {
                       </div>
                     )}
                   </div>
-                </>
-              )}
             </section>
           )}
         </div>
