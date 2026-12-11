@@ -106,30 +106,80 @@ export default function MainLayout({ children }: MainLayoutProps) {
     }
   }, [])
 
+  const [isXlDesktop, setIsXlDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1280px)').matches : false
+  )
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1280px)')
+    const onChange = () => setIsXlDesktop(mq.matches)
+    onChange()
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
   const showAd =
     !isMobile &&
+    isXlDesktop &&
     Boolean(settings.ad_client?.startsWith('ca-pub-')) &&
     Boolean(settings.ad_slot)
+  const [adCollapsed, setAdCollapsed] = useState(false)
+  const adInsRef = useRef<HTMLModElement | null>(null)
 
   useEffect(() => {
     if (!showAd || !settings.fetched || !settings.ad_client) return
+    const unit = adInsRef.current
+    if (!unit) return
+
+    const syncAdVisibility = () => {
+      const adStatus = unit.getAttribute('data-ad-status')
+      if (adStatus === 'unfilled') {
+        setAdCollapsed(true)
+      } else if (adStatus === 'filled') {
+        setAdCollapsed(false)
+      }
+    }
+
+    const observer = new MutationObserver(syncAdVisibility)
+    observer.observe(unit, { attributes: true, attributeFilter: ['data-ad-status'] })
+
     // 仅在配置了合法 AdSense ID 时按需动态注入脚本，避免无广告场景额外外链请求
     const scriptId = 'adsense-sdk-script'
-    if (!document.getElementById(scriptId)) {
-      const script = document.createElement('script')
+    let script = document.getElementById(scriptId) as HTMLScriptElement | null
+    const onScriptError = () => setAdCollapsed(true)
+    if (!script) {
+      script = document.createElement('script')
       script.id = scriptId
       script.async = true
       script.crossOrigin = 'anonymous'
       script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(settings.ad_client)}`
+      script.addEventListener('error', onScriptError, { once: true })
       document.head.appendChild(script)
     }
+
     try {
-      document.querySelectorAll('ins.adsbygoogle:not([data-ad-pushed])').forEach((unit) => {
+      if (!unit.hasAttribute('data-ad-pushed')) {
         unit.setAttribute('data-ad-pushed', '')
         ;(window.adsbygoogle = window.adsbygoogle || []).push({})
-      })
+      }
     } catch (e) {
       console.error('AdSense error:', e)
+      setAdCollapsed(true)
+    }
+
+    // 若浏览器插件静默拦截广告脚本（既不触发 error 也不填充高度），超时后自动收起右侧广告位，避免留白
+    const fallbackTimer = window.setTimeout(() => {
+      if (unit.getClientRects().length === 0) return
+      const adStatus = unit.getAttribute('data-ad-status')
+      if (adStatus !== 'filled' && unit.offsetHeight < 20) {
+        setAdCollapsed(true)
+      }
+    }, 2500)
+
+    return () => {
+      observer.disconnect()
+      window.clearTimeout(fallbackTimer)
+      script?.removeEventListener('error', onScriptError)
     }
   }, [showAd, settings.fetched, settings.ad_client])
 
@@ -607,17 +657,18 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
       {/* ================= 主内容区 ================= */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex-1 w-full px-3 pt-3.5 pb-20 lg:px-6 lg:py-6">
-          <div className={showAd ? 'grid grid-cols-1 xl:grid-cols-12 gap-6 max-w-[90rem] mx-auto' : 'max-w-7xl mx-auto'}>
-            <main className={showAd ? 'xl:col-span-10 min-w-0' : 'w-full min-w-0'}>
+        <div className="flex-1 w-full px-3 pt-3.5 pb-20 lg:px-8 lg:py-6 xl:px-10">
+          <div className="w-full max-w-[1800px] mx-auto flex items-start gap-6">
+            <main className="flex-1 min-w-0">
               {children}
             </main>
 
-            {showAd && (
-              <div className="hidden xl:block xl:col-span-2">
+            {showAd && !adCollapsed && (
+              <div className="hidden xl:block w-[220px] shrink-0">
                 <ins
+                  ref={adInsRef}
                   className="adsbygoogle sticky top-8"
-                  style={{ display: 'block', minHeight: '600px' }}
+                  style={{ display: 'block' }}
                   data-ad-client={settings.ad_client}
                   data-ad-slot={settings.ad_slot}
                   data-ad-format="auto"
@@ -629,8 +680,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </div>
 
         {/* 桌面端极简页脚 */}
-        <footer className="hidden lg:block border-t border-border/60 py-3.5 px-6 text-xs text-muted-foreground">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <footer className="hidden lg:block border-t border-border/60 py-3.5 px-6 lg:px-8 xl:px-10 text-xs text-muted-foreground">
+          <div className="w-full max-w-[1800px] mx-auto flex items-center justify-between">
             <span>© {new Date().getFullYear()} 灵枢占卜 · 内容由 AI 生成，仅供娱乐与启发思考</span>
             <Link to="/about" className="hover:text-foreground transition-colors">
               占卜典籍说明
