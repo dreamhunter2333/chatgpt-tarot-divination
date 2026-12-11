@@ -1,5 +1,5 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import { Toaster } from '@/components/ui/sonner'
 import { useGlobalState } from '@/store'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -7,25 +7,35 @@ import { Button } from '@/components/ui/button'
 import { Loader2, RefreshCw } from 'lucide-react'
 import MainLayout from '@/layouts/MainLayout'
 import { API_BASE } from '@/config/api'
+import { LazyPages } from '@/lib/routePrefetch'
 
-const MarketPage = lazy(() => import('@/pages/Market'))
-const AboutPage = lazy(() => import('@/pages/About'))
-const SettingsPage = lazy(() => import('@/pages/Settings'))
-const LoginPage = lazy(() => import('@/pages/Login'))
-const HistoryPage = lazy(() => import('@/pages/History'))
-const TarotPage = lazy(() => import('@/pages/divination/TarotPage'))
-const BirthdayPage = lazy(() => import('@/pages/divination/BirthdayPage'))
-const NewNamePage = lazy(() => import('@/pages/divination/NewNamePage'))
-const NamePage = lazy(() => import('@/pages/divination/NamePage'))
-const DreamPage = lazy(() => import('@/pages/divination/DreamPage'))
-const PlumFlowerPage = lazy(() => import('@/pages/divination/PlumFlowerPage'))
-const FatePage = lazy(() => import('@/pages/divination/FatePage'))
-const ZiweiPage = lazy(() => import('@/pages/divination/ZiweiPage'))
+const {
+  MarketPage,
+  AboutPage,
+  SettingsPage,
+  LoginPage,
+  HistoryPage,
+  TarotPage,
+  BirthdayPage,
+  NewNamePage,
+  NamePage,
+  DreamPage,
+  PlumFlowerPage,
+  FatePage,
+  ZiweiPage,
+} = LazyPages
 
 function PageFallback() {
   return (
-    <div className="flex items-center justify-center py-24 text-muted-foreground">
-      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col items-center justify-center py-28 gap-3 text-muted-foreground"
+    >
+      <div className="flex h-11 w-11 items-center justify-center rounded-full border border-primary/25 bg-primary/5">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+      </div>
+      <span className="text-xs tracking-wide">正在载入页面…</span>
     </div>
   )
 }
@@ -38,6 +48,7 @@ const INITIAL_RETRY_DELAYS_MS = [
 
 
 function App() {
+  const { pathname } = useLocation()
   const {
     jwt,
     setSettings,
@@ -136,7 +147,8 @@ function App() {
             </Button>
           </Alert>
         )}
-        <Suspense fallback={<PageFallback />}>
+        {/* 使用 pathname 作为 Suspense key，确保切换至未下载完的懒加载路由时立即展示加载态而不是停留在旧页面 */}
+        <Suspense key={pathname} fallback={<PageFallback />}>
           <Routes>
             <Route path="/" element={<MarketPage />} />
             <Route path="/about" element={<AboutPage />} />
