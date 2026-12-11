@@ -466,6 +466,23 @@ export default function MainLayout({ children }: MainLayoutProps) {
               {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
             </Button>
 
+            <Button
+              variant="ghost"
+              size="icon"
+              asChild
+              className="h-10 w-10 text-muted-foreground"
+            >
+              <a
+                href="https://github.com/dreamhunter2333/chatgpt-tarot-divination"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="GitHub 仓库"
+                title="GitHub"
+              >
+                <GithubIcon className="h-[18px] w-[18px]" />
+              </a>
+            </Button>
+
             {settings.enable_login &&
               (settings.user_name ? (
                 <DropdownMenu>

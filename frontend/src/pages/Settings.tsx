@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert'
 import { DivinationCardHeader } from '@/components/DivinationCardHeader'
 import { useGlobalState, type ApiStyle } from '@/store'
 import { Save, Settings as SettingsIcon, ExternalLink, CheckCircle2, BookOpen, ArrowRight } from 'lucide-react'
+import { GithubIcon } from '@/components/GithubIcon'
 
 export default function SettingsPage() {
   const { customOpenAISettings, setCustomOpenAISettings, settings } = useGlobalState()
@@ -237,18 +238,35 @@ export default function SettingsPage() {
           </Alert>
         )}
 
-        <div className="mt-8 pt-6 border-t border-border/60 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
-            <BookOpen className="h-4 w-4 shrink-0" />
-            <span>想了解七门占卜术的起源与含义？</span>
+        <div className="mt-8 pt-6 border-t border-border/60 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+              <BookOpen className="h-4 w-4 shrink-0" />
+              <span>想了解各门占卜术的起源与含义？</span>
+            </div>
+            <Link
+              to="/about"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4 shrink-0"
+            >
+              查看典籍
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <Link
-            to="/about"
-            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4 shrink-0"
-          >
-            查看典籍
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-sm text-muted-foreground">
+              <GithubIcon className="h-4 w-4 shrink-0" />
+              <span>本项目已在 GitHub 开源</span>
+            </div>
+            <a
+              href="https://github.com/dreamhunter2333/chatgpt-tarot-divination"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline underline-offset-4 shrink-0"
+            >
+              GitHub 仓库
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
         </div>
       </div>
     </DivinationCardHeader>
