@@ -71,7 +71,7 @@ class DivinationBody(BaseModel):
     fate: Optional[Fate] = None
     ziwei: Optional[Ziwei] = None
     shaozi: Optional[Shaozi] = None
-    history: Optional[list[ChatMessage]] = None
+    history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 
 class BirthdayBody(BaseModel):
