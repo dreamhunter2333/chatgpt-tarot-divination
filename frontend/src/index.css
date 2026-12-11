@@ -453,3 +453,7 @@ dialog.divination-dialog::backdrop {
     height: var(--app-viewport-height, 100dvh);
   }
 }
+
+ins.adsbygoogle[data-ad-status="unfilled"] {
+  display: none !important;
+}

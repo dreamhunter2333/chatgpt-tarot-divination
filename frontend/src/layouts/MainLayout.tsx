@@ -608,16 +608,16 @@ export default function MainLayout({ children }: MainLayoutProps) {
       {/* ================= 主内容区 ================= */}
       <div className="flex-1 min-w-0 flex flex-col">
         <div className="flex-1 w-full px-3 pt-3.5 pb-20 lg:px-6 lg:py-6">
-          <div className={showAd ? 'grid grid-cols-1 xl:grid-cols-12 gap-6 max-w-[90rem] mx-auto' : 'max-w-7xl mx-auto'}>
-            <main className={showAd ? 'xl:col-span-10 min-w-0' : 'w-full min-w-0'}>
+          <div className="max-w-7xl mx-auto">
+            <main className="w-full min-w-0">
               {children}
             </main>
 
             {showAd && (
-              <div className="hidden xl:block xl:col-span-2">
+              <div className="hidden lg:block mt-6">
                 <ins
-                  className="adsbygoogle sticky top-8"
-                  style={{ display: 'block', minHeight: '600px' }}
+                  className="adsbygoogle"
+                  style={{ display: 'block' }}
                   data-ad-client={settings.ad_client}
                   data-ad-slot={settings.ad_slot}
                   data-ad-format="auto"
