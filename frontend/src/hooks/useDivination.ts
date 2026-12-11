@@ -205,6 +205,9 @@ export function useDivination(promptType: string) {
             throw err
           },
         })
+        // @microsoft/fetch-event-source 在外部 abort 时会正常 resolve 且不触发 onclose，
+        // 在此处兜底 finalizeTurn() 确保主动停止时也会提交当前已生成的内容。
+        finalizeTurn()
       } catch (err) {
         if (controller.signal.aborted) {
           finalizeTurn()
@@ -279,7 +282,8 @@ export function useDivination(promptType: string) {
         { role: 'user', content: cleanQuestion },
       ]
 
-      const prefix = `${bufferRef.current.trimEnd()}\n\n---\n\n> **追问：** ${cleanQuestion}\n\n`
+      const quotedQuestion = cleanQuestion.replace(/\n/g, '\n> ')
+      const prefix = `${bufferRef.current.trimEnd()}\n\n---\n\n> **追问：** ${quotedQuestion}\n\n`
       bufferRef.current = prefix
       setResult(prefix)
       setError(null)

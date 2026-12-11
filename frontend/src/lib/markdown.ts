@@ -31,6 +31,15 @@ const ALLOWED_ELEMENTS = [
 
 const ALLOWED_ATTRIBUTES = ['href', 'title', 'target', 'rel', 'class']
 
+function stripTurnOuterMarkdownFence(segment: string): string {
+  if (/^\s*```(?:markdown|md)\s*\n/i.test(segment)) {
+    return segment
+      .replace(/^\s*```(?:markdown|md)\s*\n/i, '')
+      .replace(/\n```\s*$/, '')
+  }
+  return segment
+}
+
 /**
  * 将 Markdown 文本切分为语义块，以便流式渲染时只重绘最后一个活跃块，
  * 保持已完成的块 DOM 稳定（不闪烁、不打断用户划词选中）。
@@ -38,12 +47,13 @@ const ALLOWED_ATTRIBUTES = ['href', 'title', 'target', 'rel', 'class']
 export function splitMarkdownBlocks(source: string): string[] {
   if (!source) return []
 
-  // 兜底剥离模型误把整篇回答包在 ```markdown ... ``` 代码块里的外层围栏
-  let normalized = source.replace(/\r\n?/g, '\n')
-  if (/^\s*```(?:markdown|md)\s*\n/i.test(normalized)) {
-    normalized = normalized.replace(/^\s*```(?:markdown|md)\s*\n/i, '')
-    normalized = normalized.replace(/\n```\s*$/, '')
-  }
+  // 按回答轮次剥离模型误把整轮回答包在 ```markdown ... ``` 代码块里的外层围栏，
+  // 避免多轮追问拼接后原结束围栏滞留在中间导致后续内容被误解析为代码块。
+  const normalized = source
+    .replace(/\r\n?/g, '\n')
+    .split(/(\n\n---\n\n> \*\*追问：\*\*[\s\S]*?\n\n)/)
+    .map((part, idx) => (idx % 2 === 0 ? stripTurnOuterMarkdownFence(part) : part))
+    .join('')
   const lines = normalized.split('\n')
   const blocks: string[] = []
   let current: string[] = []

@@ -82,7 +82,8 @@ async def divination(
         )
     conversation_history = []
     if divination_body.history:
-        for msg in divination_body.history[-12:]:
+        valid_history = []
+        for msg in divination_body.history:
             if msg.role not in ("user", "assistant") or not msg.content.strip():
                 continue
             if msg.role == "user" and any(w in msg.content.lower() for w in STOP_WORDS):
@@ -90,7 +91,17 @@ async def divination(
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Prompt contains stop words"
                 )
-            conversation_history.append({"role": msg.role, "content": msg.content})
+            valid_history.append({"role": msg.role, "content": msg.content})
+
+        if len(valid_history) > 12:
+            # 截断过长历史时始终保留首轮占卜结果（如塔罗牌面），再拼接最近轮次并保持 user/assistant 交替
+            first = valid_history[0]
+            tail = valid_history[-11:]
+            if first["role"] == "assistant" and tail and tail[0]["role"] == "assistant":
+                tail = tail[1:]
+            conversation_history = [first, *tail]
+        else:
+            conversation_history = valid_history
 
     divination_obj = DivinationFactory.get(divination_body.prompt_type)
     if not divination_obj:
