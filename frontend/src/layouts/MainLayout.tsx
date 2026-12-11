@@ -607,8 +607,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
       {/* ================= 主内容区 ================= */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <div className="flex-1 w-full px-3 pt-3.5 pb-20 lg:px-6 lg:py-6">
-          <div className="max-w-7xl mx-auto">
+        <div className="flex-1 w-full px-3 pt-3.5 pb-20 lg:px-8 lg:py-6 xl:px-10">
+          <div className="w-full max-w-[1800px] mx-auto">
             <main className="w-full min-w-0">
               {children}
             </main>
@@ -629,8 +629,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </div>
 
         {/* 桌面端极简页脚 */}
-        <footer className="hidden lg:block border-t border-border/60 py-3.5 px-6 text-xs text-muted-foreground">
-          <div className="max-w-7xl mx-auto flex items-center justify-between">
+        <footer className="hidden lg:block border-t border-border/60 py-3.5 px-6 lg:px-8 xl:px-10 text-xs text-muted-foreground">
+          <div className="w-full max-w-[1800px] mx-auto flex items-center justify-between">
             <span>© {new Date().getFullYear()} 灵枢占卜 · 内容由 AI 生成，仅供娱乐与启发思考</span>
             <Link to="/about" className="hover:text-foreground transition-colors">
               占卜典籍说明

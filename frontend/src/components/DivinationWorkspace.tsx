@@ -233,7 +233,7 @@ export function DivinationWorkspace({
       <>
         <section
           aria-label="占卜对话追问"
-          className="fixed inset-0 z-50 bg-background flex flex-col chat-fullscreen-shell pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:static lg:inset-auto lg:z-auto lg:p-0 lg:h-[calc(100vh-3.5rem)] lg:max-w-4xl lg:mx-auto lg:w-full lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card overflow-hidden"
+          className="fixed inset-0 z-50 bg-background flex flex-col chat-fullscreen-shell pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:static lg:inset-auto lg:z-auto lg:p-0 lg:h-[calc(100vh-3.5rem)] lg:max-w-5xl lg:mx-auto lg:w-full lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card overflow-hidden"
         >
           <FollowUpChatView
             title={title}
