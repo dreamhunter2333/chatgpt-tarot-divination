@@ -14,6 +14,30 @@
 
 ---
 
+## 赞助商 · Sponsor
+
+<table>
+  <tr>
+    <td align="center" width="380">
+      <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">
+        <img src="assets/sponsor-infistar.jpg" alt="灵枢占卜 × Infistar 无限星河AI" width="360" />
+      </a>
+    </td>
+    <td>
+      <strong>灵枢占卜 × <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">Infistar 无限星河AI</a></strong><br/>
+      Claude、GPT、Gemini、Grok、DeepSeek 等全家桶，一个 Key，官方价的零头
+      <ul>
+        <li>💥 <strong>低至官方 0.1 折，省 99%</strong>：100% 官方纯血模型，不降智、不掺水，每个模型都能验真</li>
+        <li>⚡ <strong>上千线路安全冗余自动切换</strong>：200+ 个模型、16 个品牌，文本 / 图片 / 视频一个 Key 全搞定</li>
+        <li>🏆 <strong>100+ 顶级开源项目推荐</strong>：自建占卜部署、多轮解牌和签文生成，一个 Key 直接调用各家模型</li>
+        <li>🎁 <strong>灵枢占卜用户专属</strong>：通过 <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank"><strong>专属链接</strong></a> 注册直接送 ¥5</li>
+      </ul>
+    </td>
+  </tr>
+</table>
+
+---
+
 ## 界面预览
 
 ![紫微斗数十二宫星盘与实时流式解盘](assets/demo-desktop-ziwei.png)
