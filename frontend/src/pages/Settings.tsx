@@ -11,6 +11,9 @@ import { useGlobalState, type ApiStyle } from '@/store'
 import { Save, Settings as SettingsIcon, ExternalLink, CheckCircle2, BookOpen, ArrowRight } from 'lucide-react'
 import { GithubIcon } from '@/components/GithubIcon'
 
+const DEFAULT_PURCHASE_URL =
+  'https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link'
+
 export default function SettingsPage() {
   const { customOpenAISettings, setCustomOpenAISettings, settings } = useGlobalState()
 
@@ -39,9 +42,11 @@ export default function SettingsPage() {
     })
   }, [customOpenAISettings, settings])
 
+  const purchaseUrl = settings.purchase_url || DEFAULT_PURCHASE_URL
+
   const goToPurchase = () => {
-    if (settings.purchase_url) {
-      window.open(settings.purchase_url, '_blank')
+    if (purchaseUrl) {
+      window.open(purchaseUrl, '_blank', 'noopener,noreferrer')
     }
   }
 
@@ -57,7 +62,7 @@ export default function SettingsPage() {
     }
   }
 
-  const hasPurchaseUrl = settings.purchase_url && settings.purchase_url !== ''
+  const hasPurchaseUrl = Boolean(purchaseUrl)
 
   return (
     <DivinationCardHeader
