@@ -18,14 +18,15 @@
 
 <table>
   <tr>
-    <td align="center" width="380">
+    <td align="center">
       <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">
-        <img src="assets/sponsor-infistar.jpg" alt="灵枢占卜 × Infistar 无限星河AI" width="360" />
+        <img src="assets/sponsor-infistar.jpg" alt="灵枢占卜 × Infistar 无限星河AI" width="640" />
       </a>
     </td>
+  </tr>
+  <tr>
     <td>
-      <strong>灵枢占卜 × <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">Infistar 无限星河AI</a></strong><br/>
-      Claude、GPT、Gemini、Grok、DeepSeek 等全家桶，一个 Key，官方价的零头
+      <p><strong>灵枢占卜 × <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">Infistar 无限星河AI</a></strong>｜Claude、GPT、Gemini、Grok、DeepSeek 等全家桶，一个 Key，官方价的零头</p>
       <ul>
         <li>💥 <strong>低至官方 0.1 折，省 99%</strong>：100% 官方纯血模型，不降智、不掺水，每个模型都能验真</li>
         <li>⚡ <strong>上千线路安全冗余自动切换</strong>：200+ 个模型、16 个品牌，文本 / 图片 / 视频一个 Key 全搞定</li>
