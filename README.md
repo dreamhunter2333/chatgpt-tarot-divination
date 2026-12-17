@@ -14,24 +14,39 @@
 
 ---
 
-## 赞助商 · Sponsor
+## 赞助商与合作推荐 · Sponsors
 
 <table>
   <tr>
-    <td align="center">
+    <td align="center" width="40%">
       <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">
         <img src="assets/sponsor-infistar.jpg" alt="灵枢占卜 × Infistar 无限星河AI" width="100%" />
       </a>
     </td>
-  </tr>
-  <tr>
-    <td>
+    <td valign="top" width="60%">
       <p><strong>灵枢占卜 × <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">Infistar 无限星河AI</a></strong>｜Claude、GPT、Gemini、Grok、DeepSeek 等全家桶，一个 Key，官方价的零头</p>
       <ul>
         <li>💥 <strong>低至官方 0.1 折，省 99%</strong>：100% 官方纯血模型，不降智、不掺水，每个模型都能验真</li>
         <li>⚡ <strong>上千线路安全冗余自动切换</strong>：200+ 个模型、16 个品牌，文本 / 图片 / 视频一个 Key 全搞定</li>
         <li>🏆 <strong>100+ 顶级开源项目推荐</strong>：自建占卜部署、多轮解牌和签文生成，一个 Key 直接调用各家模型</li>
         <li>🎁 <strong>灵枢占卜用户专属</strong>：通过 <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank"><strong>专属链接</strong></a> 注册直接送 ¥5</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="40%">
+      <a href="https://mozhenzhen.com/go/chatgpt-tarot-divination" target="_blank">
+        <img src="assets/sponsor-mozhenzhen.jpg" alt="chatgpt-tarot-divination × 模真真 mozhenzhen.com" width="100%" />
+      </a>
+    </td>
+    <td valign="top" width="60%">
+      <p>🐼 <strong>合作推荐：买 AI 别花冤枉钱！怕买贵？怕假模型？怕买错套餐或被坑？花钱前先查【模真真】</strong></p>
+      <ul>
+        <li>🏷️ <strong>怕买贵或选错套餐？【比价 · 套餐】</strong> 1,970+ 模型 · 49 万+ 报价，API 中转、包月 Coding 套餐按用量划算度与 163 地区官方订阅/礼品卡同台算清。</li>
+        <li>🛡️ <strong>怕买到掺假、降智模型？【验真 · 口碑】</strong> 10,900+ 中转站 · 16.7 万+ 公开验真报告 + 画鹈鹕模型实测对比，看真实口碑、查套壳降智。</li>
+        <li>🧭 <strong>怕买号踩坑或不知道怎么开？【买号 · 指南】</strong> 2,500+ 号商 · 4.9 万+ 商品（成品号/代充/席位），看清价格质保，另附主流 AI 开通与使用指南。</li>
+        <li>🎁 <strong>想找免费额度或让 AI 助手直接查？【羊毛 · MCP】</strong> 每日更新官方免费额度与公益站合集，收录 6,700+ AI 软件（含 5,400+ 开源），开放免密钥 MCP &amp; Skill 一键接入。</li>
+        <li>⭐ <strong>对用户全部免费 · 自己不卖任何 AI 服务，排名与验真只看数据</strong> 👉 去查一查：<a href="https://mozhenzhen.com/go/chatgpt-tarot-divination" target="_blank"><strong>mozhenzhen.com</strong></a></li>
       </ul>
     </td>
   </tr>
