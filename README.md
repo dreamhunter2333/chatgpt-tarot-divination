@@ -18,19 +18,12 @@
 
 <table>
   <tr>
-    <td align="center" width="50%">
+    <td align="center" width="40%">
       <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">
         <img src="assets/sponsor-infistar.jpg" alt="灵枢占卜 × Infistar 无限星河AI" width="100%" />
       </a>
     </td>
-    <td align="center" width="50%">
-      <a href="https://mozhenzhen.com/go/chatgpt-tarot-divination" target="_blank">
-        <img src="assets/sponsor-mozhenzhen.jpg" alt="chatgpt-tarot-divination × 模真真 mozhenzhen.com" width="100%" />
-      </a>
-    </td>
-  </tr>
-  <tr>
-    <td valign="top" width="50%">
+    <td valign="top" width="60%">
       <p><strong>灵枢占卜 × <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank">Infistar 无限星河AI</a></strong>｜Claude、GPT、Gemini、Grok、DeepSeek 等全家桶，一个 Key，官方价的零头</p>
       <ul>
         <li>💥 <strong>低至官方 0.1 折，省 99%</strong>：100% 官方纯血模型，不降智、不掺水，每个模型都能验真</li>
@@ -39,7 +32,14 @@
         <li>🎁 <strong>灵枢占卜用户专属</strong>：通过 <a href="https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link" target="_blank"><strong>专属链接</strong></a> 注册直接送 ¥5</li>
       </ul>
     </td>
-    <td valign="top" width="50%">
+  </tr>
+  <tr>
+    <td align="center" width="40%">
+      <a href="https://mozhenzhen.com/go/chatgpt-tarot-divination" target="_blank">
+        <img src="assets/sponsor-mozhenzhen.jpg" alt="chatgpt-tarot-divination × 模真真 mozhenzhen.com" width="100%" />
+      </a>
+    </td>
+    <td valign="top" width="60%">
       <p>🐼 <strong>合作推荐：买 AI 别花冤枉钱！怕买贵？怕假模型？怕买错套餐或被坑？花钱前先查【模真真】</strong></p>
       <ul>
         <li>🏷️ <strong>怕买贵或选错套餐？【比价 · 套餐】</strong> 1,970+ 模型 · 49 万+ 报价，API 中转、包月 Coding 套餐按用量划算度与 163 地区官方订阅/礼品卡同台算清。</li>
