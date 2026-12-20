@@ -57,6 +57,44 @@ class Shaozi(BaseModel):
     code_summary: Optional[str] = ""
 
 
+class TarotCard(BaseModel):
+    position: str
+    name: str
+    english_name: Optional[str] = ""
+    orientation: str
+    keywords: Optional[str] = ""
+
+
+class Tarot(BaseModel):
+    spread_name: str
+    cards: list[TarotCard]
+
+
+class Liuyao(BaseModel):
+    question: Optional[str] = ""
+    hexagram_summary: str
+
+
+class RuneDraw(BaseModel):
+    position: str
+    symbol: str
+    name: str
+    chinese_name: str
+    orientation: str
+    meaning: Optional[str] = ""
+
+
+class Runes(BaseModel):
+    spread_name: str
+    stones: list[RuneDraw]
+
+
+class XiaoLiuRen(BaseModel):
+    question: Optional[str] = ""
+    method: str
+    summary: str
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -71,6 +109,10 @@ class DivinationBody(BaseModel):
     fate: Optional[Fate] = None
     ziwei: Optional[Ziwei] = None
     shaozi: Optional[Shaozi] = None
+    tarot: Optional[Tarot] = None
+    liuyao: Optional[Liuyao] = None
+    runes: Optional[Runes] = None
+    xiaoliuren: Optional[XiaoLiuRen] = None
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 

@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { DIVINATION_OPTIONS } from '@/config/constants'
+import {
+  DIVINATION_CATEGORIES,
+  DIVINATION_OPTIONS,
+  type DivinationCategory,
+} from '@/config/constants'
 import { DivinationHistoryItem, getHistory } from '@/utils/divinationHistory'
 import { extractMarkdownSummary } from '@/lib/textSummary'
 import { useTodayAlmanac } from '@/hooks/useTodayAlmanac'
@@ -13,6 +17,7 @@ const FEATURED_KEYS = new Set(['tarot', 'ziwei', 'birthday'])
 export default function MarketPage() {
   const navigate = useNavigate()
   const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
+  const [activeCategory, setActiveCategory] = useState<'all' | DivinationCategory>('all')
   const almanac = useTodayAlmanac()
 
   useEffect(() => {
@@ -20,7 +25,10 @@ export default function MarketPage() {
   }, [])
 
   const featuredOptions = DIVINATION_OPTIONS.filter((opt) => FEATURED_KEYS.has(opt.key))
-  const catalogOptions = DIVINATION_OPTIONS.filter((opt) => !FEATURED_KEYS.has(opt.key))
+  const catalogOptions =
+    activeCategory === 'all'
+      ? DIVINATION_OPTIONS.filter((opt) => !FEATURED_KEYS.has(opt.key))
+      : DIVINATION_OPTIONS.filter((opt) => opt.category === activeCategory)
 
   return (
     <div className="space-y-8 md:space-y-10">
@@ -107,10 +115,12 @@ export default function MarketPage() {
         })}
       </section>
 
-      {/* 其余五门占卜术：典籍目录 */}
+      {/* 全部占卜术：典籍目录与分类筛选 */}
       <section aria-label="全部占卜术" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold text-foreground">更多占卜术</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-semibold text-foreground">
+            {activeCategory === 'all' ? '更多占卜术' : DIVINATION_CATEGORIES.find((c) => c.key === activeCategory)?.label}
+          </h2>
           <Link
             to="/about"
             className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
@@ -118,6 +128,43 @@ export default function MarketPage() {
             <BookOpen className="h-3.5 w-3.5" />
             典籍释义
           </Link>
+        </div>
+
+        <div
+          role="tablist"
+          aria-label="占卜术分类"
+          className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
+        >
+          {DIVINATION_CATEGORIES.map((cat) => {
+            const active = activeCategory === cat.key
+            const count =
+              cat.key === 'all'
+                ? DIVINATION_OPTIONS.length - FEATURED_KEYS.size
+                : DIVINATION_OPTIONS.filter((o) => o.category === cat.key).length
+            return (
+              <button
+                key={cat.key}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveCategory(cat.key)}
+                className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-primary bg-primary text-primary-foreground'
+                    : 'border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                }`}
+              >
+                <span>{cat.label}</span>
+                <span
+                  className={`text-[10px] font-mono-data ${
+                    active ? 'text-primary-foreground/80' : 'text-muted-foreground/75'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            )
+          })}
         </div>
 
         <div className="rounded-2xl border border-border/80 bg-card divide-y divide-border/70 overflow-hidden">

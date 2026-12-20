@@ -50,5 +50,10 @@ declare module 'lunar-javascript' {
     toFullString(): string
     getEightChar(): EightChar
     getYearShengXiao(): string
+    getYearInGanZhi(): string
+    getMonth(): number
+    getDay(): number
+    getMonthInChinese(): string
+    getDayInChinese(): string
   }
 }

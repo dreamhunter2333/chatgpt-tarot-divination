@@ -8,6 +8,9 @@ from . import plum_flower
 from . import fate
 from . import ziwei
 from . import shaozi
+from . import liuyao
+from . import runes
+from . import xiaoliuren
 from .base import DivinationFactory
 
 import logging
