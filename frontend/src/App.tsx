@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Loader2, RefreshCw } from 'lucide-react'
 import MainLayout from '@/layouts/MainLayout'
 import { API_BASE } from '@/config/api'
+import { getDivinationOption } from '@/config/constants'
 import { LazyPages } from '@/lib/routePrefetch'
 
 const {
@@ -139,6 +140,47 @@ function App() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // 动态同步路由级 SEO 标题、描述与 canonical 链接
+  useEffect(() => {
+    const baseTitle = '灵枢占卜 · AI 占卜'
+    const defaultTitle =
+      '灵枢占卜 · AI 占卜 - 塔罗牌、紫微斗数、本命星盘、六爻、八字、观音灵签、生命灵数等 19 门智能占卜'
+    const defaultDesc =
+      '融合东方易理与西方神秘学的 AI 智能占卜与排盘平台，提供塔罗牌真抽牌、紫微斗数十二宫、西方本命星盘、双人星座合盘、生辰八字、六爻金钱卦、小六壬、观音灵签、北欧卢恩符文、雷诺曼卡、生命灵数、每日黄历择吉、传统测字等 19 门占卜服务。'
+
+    let title = defaultTitle
+    let desc = defaultDesc
+
+    if (pathname.startsWith('/divination/')) {
+      const key = pathname.split('/')[2]
+      const opt = key ? getDivinationOption(key) : undefined
+      if (opt) {
+        title = `${opt.title} - ${baseTitle}`
+        desc = `${opt.title}：${opt.description}。`
+      }
+    } else if (pathname === '/about') {
+      title = `占卜典籍与释义 - ${baseTitle}`
+      desc = '深入了解 19 门东西方传统与现代占卜术的起源、排盘原理与文化释义。'
+    } else if (pathname.startsWith('/history')) {
+      title = `占卜典录 - ${baseTitle}`
+      desc = '回顾历史占卜记录、签文长图分享与多轮追问对话。'
+    } else if (pathname === '/settings') {
+      title = `API 设置 - ${baseTitle}`
+    }
+
+    document.title = title
+    const metaDesc = document.querySelector('meta[name="description"]')
+    if (metaDesc) metaDesc.setAttribute('content', desc)
+    const ogTitle = document.querySelector('meta[property="og:title"]')
+    if (ogTitle) ogTitle.setAttribute('content', title)
+    const ogDesc = document.querySelector('meta[property="og:description"]')
+    if (ogDesc) ogDesc.setAttribute('content', desc)
+    const canonical = document.querySelector('link[rel="canonical"]')
+    if (canonical) {
+      canonical.setAttribute('href', `https://divination.app.awsl.uk${pathname === '/' ? '/' : pathname}`)
+    }
+  }, [pathname])
 
   return (
     <>

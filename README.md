@@ -2,7 +2,7 @@
 
 # 灵枢占卜 · AI Divination
 
-**融合东方易理与西方塔罗的 AI 占卜与命理排盘平台**
+**融汇东西方 19 门传统与现代占卜术的 AI 占卜与精准排盘平台**
 
 [![License](https://img.shields.io/github/license/dreamhunter2333/chatgpt-tarot-divination)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/dreamhunter2333/chatgpt-tarot-divination)](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest)
