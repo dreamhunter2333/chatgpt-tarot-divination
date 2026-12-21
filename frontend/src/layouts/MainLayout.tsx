@@ -5,12 +5,14 @@ import {
   ArrowLeft,
   BookOpen,
   Check,
+  ChevronDown,
   ChevronsUpDown,
   Compass,
   History,
   LogIn,
   LogOut,
   Moon,
+  Search,
   Settings,
   Sparkles,
   Sun,
@@ -26,7 +28,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { DIVINATION_OPTIONS, getDivinationOption } from '@/config/constants'
+import {
+  DIVINATION_CATEGORIES,
+  DIVINATION_OPTIONS,
+  type DivinationCategory,
+  getDivinationOption,
+} from '@/config/constants'
 import { formatRateLimit } from '@/utils/rateLimit'
 import { prefetchRoute } from '@/lib/routePrefetch'
 import { useGlobalState } from '@/store'
@@ -227,6 +234,45 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const isHome = pathname === '/'
   const isDivinationRoute = pathname.startsWith('/divination')
 
+  const [sidebarQuery, setSidebarQuery] = useState('')
+  const [openGroups, setOpenGroups] = useState<Record<DivinationCategory, boolean>>(() => {
+    const activeCat = currentDivination?.category
+    return {
+      eastern_destiny: activeCat ? activeCat === 'eastern_destiny' : true,
+      eastern_oracle: activeCat === 'eastern_oracle',
+      western: activeCat ? activeCat === 'western' : true,
+      daily: activeCat === 'daily',
+    }
+  })
+
+  useEffect(() => {
+    if (currentDivination?.category) {
+      setOpenGroups((prev) =>
+        prev[currentDivination.category]
+          ? prev
+          : { ...prev, [currentDivination.category]: true }
+      )
+    }
+  }, [currentDivination?.category])
+
+  const toggleGroup = (cat: DivinationCategory) => {
+    setOpenGroups((prev) => ({ ...prev, [cat]: !prev[cat] }))
+  }
+
+  const normalizedQuery = sidebarQuery.trim().toLowerCase()
+  const filteredSidebarOptions = normalizedQuery
+    ? DIVINATION_OPTIONS.filter(
+        (opt) =>
+          opt.label.toLowerCase().includes(normalizedQuery) ||
+          opt.title.toLowerCase().includes(normalizedQuery) ||
+          opt.badge.toLowerCase().includes(normalizedQuery)
+      )
+    : []
+
+  const sidebarCategories = DIVINATION_CATEGORIES.filter(
+    (c): c is { key: DivinationCategory; label: string } => c.key !== 'all'
+  )
+
   return (
     <div className="app-shell bg-background text-foreground flex flex-col lg:flex-row">
       {/* ================= 桌面端左侧常驻典籍侧栏 (≥ 1024px) ================= */}
@@ -280,32 +326,122 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </Link>
           </div>
 
-          <div className="space-y-1">
-            <div className="px-3 pb-1 text-[11px] font-medium text-muted-foreground/80">
-              占卜术
-            </div>
-            {DIVINATION_OPTIONS.map(({ key, label, icon: Icon }) => {
-              const path = `/divination/${key}`
-              const active = pathname === path
-              return (
-                <Link
-                  key={key}
-                  to={path}
-                  onMouseEnter={() => prefetchRoute(path)}
-                  onFocus={() => prefetchRoute(path)}
-                  onPointerDown={() => prefetchRoute(path)}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
-                    active
-                      ? 'bg-primary/10 text-primary font-medium'
-                      : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground'
-                  }`}
-                >
-                  <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                  <span className="truncate">{label}</span>
-                </Link>
-              )
-            })}
+          {/* 侧栏快捷搜索 */}
+          <div className="relative px-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+            <input
+              type="text"
+              value={sidebarQuery}
+              onChange={(e) => setSidebarQuery(e.target.value)}
+              placeholder="快速查找术数…"
+              aria-label="快速查找术数"
+              className="w-full h-8 rounded-lg border border-border/75 bg-background/70 pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary/60 transition-colors"
+            />
+            {sidebarQuery && (
+              <button
+                type="button"
+                onClick={() => setSidebarQuery('')}
+                aria-label="清空搜索"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
+
+          {normalizedQuery ? (
+            <div className="space-y-1">
+              <div className="px-3 pb-1 text-[11px] font-medium text-muted-foreground/80">
+                搜索结果（{filteredSidebarOptions.length}）
+              </div>
+              {filteredSidebarOptions.length > 0 ? (
+                filteredSidebarOptions.map(({ key, label, icon: Icon }) => {
+                  const path = `/divination/${key}`
+                  const active = pathname === path
+                  return (
+                    <Link
+                      key={key}
+                      to={path}
+                      onMouseEnter={() => prefetchRoute(path)}
+                      onFocus={() => prefetchRoute(path)}
+                      onPointerDown={() => prefetchRoute(path)}
+                      className={`flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm transition-colors ${
+                        active
+                          ? 'bg-primary/10 text-primary font-medium'
+                          : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground'
+                      }`}
+                    >
+                      <Icon className={`h-4 w-4 shrink-0 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+                      <span className="truncate">{label}</span>
+                    </Link>
+                  )
+                })
+              ) : (
+                <div className="px-3 py-2 text-xs text-muted-foreground">未找到匹配的占卜术</div>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {sidebarCategories.map((cat) => {
+                const items = DIVINATION_OPTIONS.filter((o) => o.category === cat.key)
+                const isOpen = openGroups[cat.key]
+                const hasActive = items.some((o) => pathname === `/divination/${o.key}`)
+                return (
+                  <div key={cat.key} className="space-y-0.5">
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(cat.key)}
+                      aria-expanded={isOpen}
+                      className={`w-full flex items-center justify-between px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors ${
+                        hasActive
+                          ? 'text-primary'
+                          : 'text-muted-foreground/85 hover:text-foreground hover:bg-muted/50'
+                      }`}
+                    >
+                      <span className="flex items-center gap-1.5">
+                        <span>{cat.label}</span>
+                        <span className="font-mono-data text-[10px] opacity-70">{items.length}</span>
+                      </span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                          isOpen ? 'rotate-0' : '-rotate-90'
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="space-y-0.5 pl-1">
+                        {items.map(({ key, label, icon: Icon }) => {
+                          const path = `/divination/${key}`
+                          const active = pathname === path
+                          return (
+                            <Link
+                              key={key}
+                              to={path}
+                              onMouseEnter={() => prefetchRoute(path)}
+                              onFocus={() => prefetchRoute(path)}
+                              onPointerDown={() => prefetchRoute(path)}
+                              className={`flex items-center gap-2.5 px-2.5 py-2 rounded-xl text-[13px] transition-colors ${
+                                active
+                                  ? 'bg-primary/10 text-primary font-medium'
+                                  : 'text-foreground/80 hover:bg-muted/70 hover:text-foreground'
+                              }`}
+                            >
+                              <Icon
+                                className={`h-3.5 w-3.5 shrink-0 ${
+                                  active ? 'text-primary' : 'text-muted-foreground'
+                                }`}
+                              />
+                              <span className="truncate">{label}</span>
+                            </Link>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          )}
 
           <div className="space-y-1 pt-2 border-t border-border/60">
             <Link

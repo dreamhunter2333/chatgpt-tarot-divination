@@ -131,6 +131,24 @@ class Astrology(BaseModel):
     chart_summary: str
 
 
+class Almanac(BaseModel):
+    date: str
+    scene: Optional[str] = ""
+    summary: str
+
+
+class Synastry(BaseModel):
+    person1_birthday: str
+    person2_birthday: str
+    relation: Optional[str] = ""
+    summary: str
+
+
+class Cezi(BaseModel):
+    character: str
+    question: Optional[str] = ""
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -153,6 +171,9 @@ class DivinationBody(BaseModel):
     numerology: Optional[Numerology] = None
     lenormand: Optional[Lenormand] = None
     astrology: Optional[Astrology] = None
+    almanac: Optional[Almanac] = None
+    synastry: Optional[Synastry] = None
+    cezi: Optional[Cezi] = None
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 

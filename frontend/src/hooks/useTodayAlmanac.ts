@@ -5,6 +5,8 @@ export interface TodayAlmanac {
   shortPillars: string
   pillars: string
   zodiac: string
+  yi: string[]
+  ji: string[]
 }
 
 let cachedAlmanac: TodayAlmanac | null = null
@@ -44,6 +46,8 @@ async function computeTodayAlmanac(): Promise<TodayAlmanac | null> {
         shortPillars: `${eightChar.getYear()}年 · ${eightChar.getDay()}日`,
         pillars: `${eightChar.getYear()}年 · ${eightChar.getMonth()}月 · ${eightChar.getDay()}日`,
         zodiac: lunar.getYearShengXiao(),
+        yi: lunar.getDayYi().slice(0, 4),
+        ji: lunar.getDayJi().slice(0, 3),
       }
       cachedAlmanac = result
       return result

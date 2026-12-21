@@ -55,5 +55,11 @@ declare module 'lunar-javascript' {
     getDay(): number
     getMonthInChinese(): string
     getDayInChinese(): string
+    getDayYi(): string[]
+    getDayJi(): string[]
+    getDayChongDesc(): string
+    getDaySha(): string
+    getPengZuGan(): string
+    getPengZuZhi(): string
   }
 }
