@@ -454,6 +454,19 @@ dialog.divination-dialog::backdrop {
   }
 }
 
-ins.adsbygoogle[data-ad-status="unfilled"] {
+ins.adsbygoogle[data-ad-status="unfilled"],
+.google-auto-placed,
+ins.adsbygoogle[data-anchor-status],
+ins.adsbygoogle:not([data-manual-ad="true"]) {
   display: none !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+}
+
+/* 防止 AdSense 锚定广告强行向 body 注入 padding-bottom 撑出多余外层滚动 */
+body {
+  padding-bottom: 0 !important;
 }

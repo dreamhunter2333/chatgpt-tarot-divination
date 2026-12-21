@@ -143,7 +143,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
     const observer = new MutationObserver(syncAdVisibility)
     observer.observe(unit, { attributes: true, attributeFilter: ['data-ad-status'] })
 
-    // 仅在配置了合法 AdSense ID 时按需动态注入脚本，避免无广告场景额外外链请求
+    // 仅加载基础 adsbygoogle.js（不带 ?client=...），只渲染右侧手动 <ins> 广告位，
+    // 避免触发 Google Auto Ads 在页脚下方自动插入横幅和底部锚定条破坏页面滚动
     const scriptId = 'adsense-sdk-script'
     let script = document.getElementById(scriptId) as HTMLScriptElement | null
     const onScriptError = () => setAdCollapsed(true)
@@ -152,7 +153,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       script.id = scriptId
       script.async = true
       script.crossOrigin = 'anonymous'
-      script.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(settings.ad_client)}`
+      script.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'
       script.addEventListener('error', onScriptError, { once: true })
       document.head.appendChild(script)
     }
@@ -669,6 +670,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                   ref={adInsRef}
                   className="adsbygoogle sticky top-8"
                   style={{ display: 'block' }}
+                  data-manual-ad="true"
                   data-ad-client={settings.ad_client}
                   data-ad-slot={settings.ad_slot}
                   data-ad-format="auto"
