@@ -224,14 +224,14 @@ export default function MarketPage() {
                   onKeyDown={(e) => handleCategoryKeyDown(e, idx)}
                   className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                     active
-                      ? 'border-primary bg-primary text-primary-foreground'
-                      : 'border-border/80 bg-card text-muted-foreground hover:border-primary/40 hover:text-foreground'
+                      ? 'border-primary/65 bg-primary/15 text-primary'
+                      : 'border-border/80 bg-card text-foreground/75 hover:border-primary/45 hover:text-foreground'
                   }`}
                 >
                   <span>{cat.label}</span>
                   <span
                     className={`text-[10px] font-mono-data ${
-                      active ? 'text-primary-foreground/80' : 'text-muted-foreground/75'
+                      active ? 'text-primary/85' : 'text-muted-foreground'
                     }`}
                   >
                     {count}
@@ -292,7 +292,7 @@ export default function MarketPage() {
                       <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/15 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
                         <Icon className="h-4 w-4" />
                       </span>
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-border/75 bg-muted/45 text-muted-foreground">
+                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-primary/20 bg-primary/8 text-foreground/80">
                         {option.badge}
                       </span>
                     </div>
@@ -301,7 +301,7 @@ export default function MarketPage() {
                       <h2 className="font-serif-display text-base font-semibold text-foreground group-hover:text-primary transition-colors">
                         {option.title}
                       </h2>
-                      <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                      <p className="text-xs text-foreground/70 line-clamp-2 leading-relaxed">
                         {option.description}
                       </p>
                     </div>

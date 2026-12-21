@@ -108,8 +108,8 @@ export default function AlmanacPage() {
                 onClick={() => setSceneId(scene.id)}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border/80 bg-muted/35 text-muted-foreground hover:text-foreground hover:border-primary/40'
+                    ? 'border-primary/65 bg-primary/15 text-primary'
+                    : 'border-border/80 bg-muted/35 text-foreground/75 hover:text-foreground hover:border-primary/40'
                 }`}
               >
                 {scene.label}
@@ -136,7 +136,7 @@ export default function AlmanacPage() {
                   onClick={() => setDateStr(c.dateStr)}
                   className={`rounded-lg border px-2.5 py-1 text-[11px] font-mono-data transition-colors ${
                     selected
-                      ? 'border-primary bg-primary text-primary-foreground'
+                      ? 'border-primary/65 bg-primary/15 text-primary font-semibold'
                       : 'border-border/80 bg-card text-foreground hover:border-primary/45'
                   }`}
                 >

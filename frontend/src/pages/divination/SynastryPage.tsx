@@ -155,8 +155,8 @@ export default function SynastryPage() {
               onClick={() => setRelation(item)}
               className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                 relation === item
-                  ? 'border-primary bg-primary text-primary-foreground'
-                  : 'border-border/80 bg-muted/35 text-muted-foreground hover:text-foreground'
+                  ? 'border-primary/65 bg-primary/15 text-primary'
+                  : 'border-border/80 bg-muted/35 text-foreground/75 hover:text-foreground'
               }`}
             >
               {item}

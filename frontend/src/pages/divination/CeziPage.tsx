@@ -122,7 +122,7 @@ export default function CeziPage() {
               onClick={() => setCharInput(ch)}
               className={`h-8 w-8 rounded-lg border font-serif-display text-sm transition-colors ${
                 singleChar === ch
-                  ? 'border-primary bg-primary text-primary-foreground'
+                  ? 'border-primary/65 bg-primary/15 text-primary font-semibold'
                   : 'border-border/80 bg-card text-foreground hover:border-primary/45'
               }`}
             >
