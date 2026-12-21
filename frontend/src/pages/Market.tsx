@@ -203,6 +203,7 @@ export default function MarketPage() {
           >
             {DIVINATION_CATEGORIES.map((cat, idx) => {
               const active = activeCategory === cat.key && !activeScene
+              const isTabStop = activeCategory === cat.key
               const count =
                 cat.key === 'all'
                   ? DIVINATION_OPTIONS.length
@@ -216,7 +217,7 @@ export default function MarketPage() {
                   type="button"
                   role="tab"
                   aria-selected={active}
-                  tabIndex={active ? 0 : -1}
+                  tabIndex={isTabStop ? 0 : -1}
                   onClick={() => {
                     setActiveCategory(cat.key)
                     setActiveScene(null)
