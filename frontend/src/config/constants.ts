@@ -8,14 +8,37 @@ import {
   Flower2,
   Orbit,
   Hash,
+  Coins,
+  Gem,
+  Compass,
   type LucideIcon,
 } from 'lucide-react'
+
+export type DivinationCategory =
+  | 'eastern_destiny'
+  | 'eastern_oracle'
+  | 'western'
+  | 'daily'
+
+export interface DivinationCategoryMeta {
+  key: 'all' | DivinationCategory
+  label: string
+}
+
+export const DIVINATION_CATEGORIES: DivinationCategoryMeta[] = [
+  { key: 'all', label: '全部' },
+  { key: 'eastern_destiny', label: '东方命理' },
+  { key: 'eastern_oracle', label: '东方占卦' },
+  { key: 'western', label: '西方神秘学' },
+  { key: 'daily', label: '生活工具' },
+]
 
 export interface DivinationOption {
   key: string
   label: string
   title: string
   description: string
+  category: DivinationCategory
   icon: LucideIcon
 }
 
@@ -24,7 +47,8 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
     key: 'tarot',
     label: '塔罗牌',
     title: '塔罗牌占卜',
-    description: '通过塔罗牌探索内心, 洞察未来可能性',
+    description: '78 张伟特塔罗真随机洗牌抽牌，支持多牌阵与正逆位深度解读',
+    category: 'western',
     icon: Sparkles,
   },
   {
@@ -32,48 +56,47 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
     label: '紫微斗数',
     title: '紫微斗数',
     description: '排布十二宫星盘，观星曜四化与命局大限',
+    category: 'eastern_destiny',
     icon: Orbit,
-  },
-  {
-    key: 'fate',
-    label: '姻缘',
-    title: '姻缘占卜',
-    description: '测试你与TA的缘分指数, 探寻命中注定',
-    icon: Heart,
   },
   {
     key: 'birthday',
     label: '生辰八字',
     title: '生辰八字',
-    description: '根据生辰八字, 解读命运轨迹',
+    description: '根据生辰八字，解读命运轨迹',
+    category: 'eastern_destiny',
     icon: Calendar,
   },
   {
-    key: 'new_name',
-    label: '起名',
-    title: '起名',
-    description: '结合五行八字, 起个好名字',
-    icon: Baby,
+    key: 'liuyao',
+    label: '六爻金钱卦',
+    title: '六爻金钱卦',
+    description: '模拟三枚铜钱六次摇卦，自动装纳甲、世应、六亲与六神断吉凶',
+    category: 'eastern_oracle',
+    icon: Coins,
   },
   {
-    key: 'name',
-    label: '姓名评分',
-    title: '姓名五格与评分',
-    description: '结合三才五格与生辰八字，给出姓名综合评分与解析',
-    icon: User,
+    key: 'runes',
+    label: '卢恩符文',
+    title: '北欧卢恩符文',
+    description: '抽取 24 枚古弗萨克符文石，聆听北欧神话神谕与当下指引',
+    category: 'western',
+    icon: Gem,
   },
   {
-    key: 'dream',
-    label: '周公解梦',
-    title: '周公解梦',
-    description: '解读梦境含义, 探索潜意识的秘密',
-    icon: Moon,
+    key: 'xiaoliuren',
+    label: '小六壬',
+    title: '小六壬速断',
+    description: '掌上六宫掐指一算，支持时辰或报数起课，直白快断日常吉凶',
+    category: 'eastern_oracle',
+    icon: Compass,
   },
   {
     key: 'plum_flower',
     label: '梅花易数',
     title: '梅花易数',
-    description: '古老的占卜术, 预测吉凶祸福',
+    description: '古老的象数占卜术，以数起卦预测吉凶祸福',
+    category: 'eastern_oracle',
     icon: Flower2,
   },
   {
@@ -81,7 +104,40 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
     label: '邵子神数',
     title: '邵子神数',
     description: '河洛八字起数，推算前后天命卦与条文密码',
+    category: 'eastern_destiny',
     icon: Hash,
+  },
+  {
+    key: 'fate',
+    label: '姻缘',
+    title: '姻缘占卜',
+    description: '测试你与 TA 的缘分指数，探寻命中注定',
+    category: 'daily',
+    icon: Heart,
+  },
+  {
+    key: 'dream',
+    label: '周公解梦',
+    title: '周公解梦',
+    description: '解读梦境含义，探索潜意识的秘密',
+    category: 'daily',
+    icon: Moon,
+  },
+  {
+    key: 'new_name',
+    label: '起名',
+    title: '起名',
+    description: '结合五行八字，起个好名字',
+    category: 'daily',
+    icon: Baby,
+  },
+  {
+    key: 'name',
+    label: '姓名评分',
+    title: '姓名五格与评分',
+    description: '结合三才五格与生辰八字，给出姓名综合评分与解析',
+    category: 'daily',
+    icon: User,
   },
 ] as const
 
