@@ -95,6 +95,35 @@ class XiaoLiuRen(BaseModel):
     summary: str
 
 
+class Guanyin(BaseModel):
+    question: Optional[str] = ""
+    lot_number: int
+    lot_level: str
+    lot_title: str
+    poem: str
+    jiaobei_status: Optional[str] = ""
+
+
+class Numerology(BaseModel):
+    birthday: str
+    focus: Optional[str] = ""
+    chart_summary: str
+
+
+class LenormandCard(BaseModel):
+    position: str
+    number: int
+    name: str
+    english_name: Optional[str] = ""
+    polarity: Optional[str] = ""
+    keywords: Optional[str] = ""
+
+
+class Lenormand(BaseModel):
+    spread_name: str
+    cards: list[LenormandCard]
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -113,6 +142,9 @@ class DivinationBody(BaseModel):
     liuyao: Optional[Liuyao] = None
     runes: Optional[Runes] = None
     xiaoliuren: Optional[XiaoLiuRen] = None
+    guanyin: Optional[Guanyin] = None
+    numerology: Optional[Numerology] = None
+    lenormand: Optional[Lenormand] = None
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 

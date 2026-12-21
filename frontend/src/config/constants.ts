@@ -11,6 +11,9 @@ import {
   Coins,
   Gem,
   Compass,
+  ScrollText,
+  Grid3x3,
+  LayoutGrid,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -90,6 +93,30 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
     description: '掌上六宫掐指一算，支持时辰或报数起课，直白快断日常吉凶',
     category: 'eastern_oracle',
     icon: Compass,
+  },
+  {
+    key: 'guanyin',
+    label: '观音灵签',
+    title: '观音灵签求签',
+    description: '诚心摇取传统一百支观音灵签，支持掷筊确认与典故详批解签',
+    category: 'eastern_oracle',
+    icon: ScrollText,
+  },
+  {
+    key: 'numerology',
+    label: '生命灵数',
+    title: '毕达哥拉斯生命灵数',
+    description: '推算主命数、大师数与流年数，绘制 SVG 九宫连线图洞察天赋课题',
+    category: 'western',
+    icon: Grid3x3,
+  },
+  {
+    key: 'lenormand',
+    label: '雷诺曼卡',
+    title: '雷诺曼卡占卜',
+    description: '36 张经典符号牌真随机洗牌连读，支持三张直断、五张十字与九宫格全景',
+    category: 'western',
+    icon: LayoutGrid,
   },
   {
     key: 'plum_flower',
