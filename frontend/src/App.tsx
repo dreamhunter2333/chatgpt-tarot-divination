@@ -27,6 +27,9 @@ const {
   LiuyaoPage,
   RunesPage,
   XiaoLiuRenPage,
+  GuanyinPage,
+  NumerologyPage,
+  LenormandPage,
 } = LazyPages
 
 function PageFallback() {
@@ -168,6 +171,9 @@ function App() {
             <Route path="/divination/liuyao" element={<LiuyaoPage />} />
             <Route path="/divination/runes" element={<RunesPage />} />
             <Route path="/divination/xiaoliuren" element={<XiaoLiuRenPage />} />
+            <Route path="/divination/guanyin" element={<GuanyinPage />} />
+            <Route path="/divination/numerology" element={<NumerologyPage />} />
+            <Route path="/divination/lenormand" element={<LenormandPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/login/:login_type" element={<LoginPage />} />

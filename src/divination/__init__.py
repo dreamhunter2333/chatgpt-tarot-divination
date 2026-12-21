@@ -11,6 +11,9 @@ from . import shaozi
 from . import liuyao
 from . import runes
 from . import xiaoliuren
+from . import guanyin
+from . import numerology
+from . import lenormand
 from .base import DivinationFactory
 
 import logging
