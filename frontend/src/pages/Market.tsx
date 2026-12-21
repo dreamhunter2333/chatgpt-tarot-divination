@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   DIVINATION_CATEGORIES,
@@ -18,7 +18,21 @@ export default function MarketPage() {
   const navigate = useNavigate()
   const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
   const [activeCategory, setActiveCategory] = useState<'all' | DivinationCategory>('all')
+  const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const almanac = useTodayAlmanac()
+
+  const handleCategoryKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const total = DIVINATION_CATEGORIES.length
+    let nextIndex: number | null = null
+    if (e.key === 'ArrowRight') nextIndex = (index + 1) % total
+    else if (e.key === 'ArrowLeft') nextIndex = (index - 1 + total) % total
+    else if (e.key === 'Home') nextIndex = 0
+    else if (e.key === 'End') nextIndex = total - 1
+    if (nextIndex === null) return
+    e.preventDefault()
+    setActiveCategory(DIVINATION_CATEGORIES[nextIndex].key)
+    tabRefs.current[nextIndex]?.focus()
+  }
 
   useEffect(() => {
     setRecentHistory(getHistory().slice(0, 3))
@@ -135,7 +149,7 @@ export default function MarketPage() {
           aria-label="占卜术分类"
           className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1"
         >
-          {DIVINATION_CATEGORIES.map((cat) => {
+          {DIVINATION_CATEGORIES.map((cat, idx) => {
             const active = activeCategory === cat.key
             const count =
               cat.key === 'all'
@@ -144,10 +158,15 @@ export default function MarketPage() {
             return (
               <button
                 key={cat.key}
+                ref={(el) => {
+                  tabRefs.current[idx] = el
+                }}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                tabIndex={active ? 0 : -1}
                 onClick={() => setActiveCategory(cat.key)}
+                onKeyDown={(e) => handleCategoryKeyDown(e, idx)}
                 className={`shrink-0 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? 'border-primary bg-primary text-primary-foreground'

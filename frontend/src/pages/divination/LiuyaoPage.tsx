@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -32,13 +32,27 @@ export default function LiuyaoPage() {
   const [question, setQuestion] = useLocalStorage('liuyao_question', '')
   const [tosses, setTosses] = useState<YaoToss[]>([])
   const [chart, setChart] = useState<LiuyaoChart | null>(null)
+  const [submittedSummary, setSubmittedSummary] = useState('')
+  const castVersionRef = useRef(0)
+  const mountedRef = useRef(true)
   const divination = useDivination('liuyao')
 
   useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+      castVersionRef.current += 1
+    }
+  }, [])
+
+  useEffect(() => {
     let active = true
+    const version = castVersionRef.current
     if (tosses.length === 6) {
       buildLiuyaoChart(tosses).then((res) => {
-        if (active) setChart(res)
+        if (active && mountedRef.current && castVersionRef.current === version) {
+          setChart(res)
+        }
       })
     } else {
       setChart(null)
@@ -50,15 +64,18 @@ export default function LiuyaoPage() {
 
   const handleTossOne = () => {
     if (tosses.length >= 6) return
+    castVersionRef.current += 1
     const next = tossThreeCoins(tosses.length)
     setTosses((prev) => [...prev, next])
   }
 
   const handleTossAll = () => {
+    castVersionRef.current += 1
     setTosses(tossFullHexagram())
   }
 
   const handleReset = () => {
+    castVersionRef.current += 1
     setTosses([])
     setChart(null)
   }
@@ -66,16 +83,26 @@ export default function LiuyaoPage() {
   const handleSubmit = async () => {
     const cleanQuestion = question.trim() || '近期综合运势与所问之事'
     let activeChart = chart
+    let expectedVersion = castVersionRef.current
     if (!activeChart) {
       const full = tosses.length === 6 ? tosses : tossFullHexagram()
       if (tosses.length !== 6) {
+        castVersionRef.current += 1
+        expectedVersion = castVersionRef.current
         setTosses(full)
       }
-      activeChart = await buildLiuyaoChart(full)
-      setChart(activeChart)
+      const built = await buildLiuyaoChart(full)
+      if (!mountedRef.current || castVersionRef.current !== expectedVersion) {
+        return
+      }
+      activeChart = built
+      setChart(built)
     }
 
     const summary = formatLiuyaoSummary(activeChart)
+    const snapshot = `${activeChart.baseHexagram.name}${activeChart.changedHexagram ? ` → ${activeChart.changedHexagram.name}` : '（静卦）'} · ${cleanQuestion}`
+    setSubmittedSummary(snapshot)
+
     divination.onSubmit({
       prompt: `${cleanQuestion} · ${activeChart.baseHexagram.name}${activeChart.changedHexagram ? ` 之 ${activeChart.changedHexagram.name}` : ''}`,
       liuyao: {
@@ -109,7 +136,7 @@ export default function LiuyaoPage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel={chart ? '开始纳甲断卦' : '一键摇卦并断卦'}
-      promptSummary={promptSummary}
+      promptSummary={submittedSummary || promptSummary}
     >
       {/* 占问事项 */}
       <div className="space-y-2">

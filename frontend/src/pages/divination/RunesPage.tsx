@@ -25,6 +25,7 @@ export default function RunesPage() {
   const [allowReversed, setAllowReversed] = useLocalStorage('runes_allow_reversed', true)
   const [stones, setStones] = useState<DrawnRune[]>([])
   const [drawnSpreadName, setDrawnSpreadName] = useState('')
+  const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('runes')
 
   const currentSpread = RUNE_SPREADS.find((s) => s.id === spreadId) ?? RUNE_SPREADS[0]
@@ -52,6 +53,9 @@ export default function RunesPage() {
       activeStones = drawn.stones
       activeSpreadName = drawn.spread.name
     }
+
+    const summarySnapshot = `${activeSpreadName} · ${activeStones.map((s) => `${s.rune.symbol}${s.rune.name}${s.reversed ? '(逆)' : ''}`).join(' ')}`
+    setSubmittedSummary(summarySnapshot)
 
     divination.onSubmit({
       prompt: question,
@@ -100,7 +104,7 @@ export default function RunesPage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel={stones.length > 0 ? '解读卢恩神谕' : '抽取符文石并解读'}
-      promptSummary={promptSummary}
+      promptSummary={submittedSummary || promptSummary}
     >
       {/* 阵型选择 */}
       <div className="space-y-2">

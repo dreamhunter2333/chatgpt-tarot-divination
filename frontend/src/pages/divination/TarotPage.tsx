@@ -31,6 +31,7 @@ export default function TarotPage() {
   const [majorOnly, setMajorOnly] = useLocalStorage('tarot_major_only', false)
   const [drawnCards, setDrawnCards] = useState<DrawnTarotCard[]>([])
   const [drawnSpreadName, setDrawnSpreadName] = useState('')
+  const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('tarot')
 
   const currentSpread = TAROT_SPREADS.find((s) => s.id === spreadId) ?? TAROT_SPREADS[0]
@@ -58,6 +59,9 @@ export default function TarotPage() {
       activeCards = drawn.cards
       activeSpreadName = drawn.spread.name
     }
+
+    const summarySnapshot = `${activeSpreadName} · ${activeCards.map((c) => `${c.card.name}(${c.reversed ? '逆' : '正'})`).join(' / ')}`
+    setSubmittedSummary(summarySnapshot)
 
     divination.onSubmit({
       prompt: question,
@@ -105,7 +109,7 @@ export default function TarotPage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel={drawnCards.length > 0 ? '解读已抽牌阵' : '洗牌抽牌并解读'}
-      promptSummary={cardsSummary}
+      promptSummary={submittedSummary || cardsSummary}
     >
       {/* 牌阵选择 */}
       <div className="space-y-2">

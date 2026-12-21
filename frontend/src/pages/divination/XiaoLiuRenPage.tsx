@@ -35,6 +35,7 @@ export default function XiaoLiuRenPage() {
   const [num2, setNum2] = useState(7)
   const [num3, setNum3] = useState(9)
   const [timeResult, setTimeResult] = useState<XiaoLiuRenResult | null>(null)
+  const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('xiaoliuren')
 
   const refreshTimeResult = () => {
@@ -64,6 +65,7 @@ export default function XiaoLiuRenPage() {
     const current = activeResult ?? (await calculateXiaoLiuRenByDate(new Date()))
     const summary = formatXiaoLiuRenSummary(current)
     const flow = current.palaces.map((p) => p.name).join(' → ')
+    setSubmittedSummary(`${flow} · ${cleanQuestion}`)
 
     divination.onSubmit({
       prompt: `${cleanQuestion} · ${flow}`,
@@ -99,7 +101,7 @@ export default function XiaoLiuRenPage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel="掐指速断吉凶"
-      promptSummary={promptSummary}
+      promptSummary={submittedSummary || promptSummary}
     >
       {/* 起课方式切换 */}
       <div className="space-y-2">
