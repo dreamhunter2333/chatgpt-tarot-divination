@@ -36,6 +36,7 @@ export default function AlmanacPage() {
 
   useEffect(() => {
     let active = true
+    setInfo(null)
     getAlmanacDay(dateStr).then((res) => {
       if (active) setInfo(res)
     })
