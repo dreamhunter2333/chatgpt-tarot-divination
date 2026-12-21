@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react'
 import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
@@ -30,16 +37,25 @@ const CROSS_ASPECTS = [
 
 export default function SynastryPage() {
   const [birthday1, setBirthday1] = useLocalStorage('synastry_b1', '1996-08-17T14:30')
+  const [cityId1, setCityId1] = useLocalStorage('synastry_c1', 'beijing')
   const [birthday2, setBirthday2] = useLocalStorage('synastry_b2', '1997-04-22T10:00')
+  const [cityId2, setCityId2] = useLocalStorage('synastry_c2', 'shanghai')
   const [relation, setRelation] = useLocalStorage('synastry_relation', '恋人 / 伴侣关系')
   const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('synastry')
 
-  const defaultCity = PRESET_CITIES[0]
+  const city1 = useMemo(
+    () => PRESET_CITIES.find((c) => c.id === cityId1) ?? PRESET_CITIES[0],
+    [cityId1]
+  )
+  const city2 = useMemo(
+    () => PRESET_CITIES.find((c) => c.id === cityId2) ?? PRESET_CITIES[0],
+    [cityId2]
+  )
 
   const comparison = useMemo(() => {
-    const c1 = calculateNatalChart(birthday1, defaultCity)
-    const c2 = calculateNatalChart(birthday2, defaultCity)
+    const c1 = calculateNatalChart(birthday1, city1)
+    const c2 = calculateNatalChart(birthday2, city2)
     if (!c1 || !c2) return null
 
     // 取核心 5 颗个人行星：太阳(0)、月亮(1)、水星(2)、金星(3)、火星(4)
@@ -69,7 +85,7 @@ export default function SynastryPage() {
     }
     crossAspects.sort((x, y) => x.orb - y.orb)
     return { c1, c2, core1, core2, crossAspects }
-  }, [birthday1, birthday2, defaultCity])
+  }, [birthday1, birthday2, city1, city2])
 
   const liveSummary = comparison
     ? `${comparison.core1[0].sign.name} × ${comparison.core2[0].sign.name} · ${relation}`
@@ -149,14 +165,38 @@ export default function SynastryPage() {
         </div>
       </div>
 
-      {/* 双方出生时间 */}
+      {/* 双方出生时间与城市 */}
       <div className="space-y-2">
-        <Label htmlFor="syn1-year" className="text-sm font-medium">甲方公历出生时间</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="syn1-year" className="text-sm font-medium">甲方公历出生时间</Label>
+          <Select value={cityId1} onValueChange={setCityId1}>
+            <SelectTrigger aria-label="甲方出生城市" className="h-7 w-28 text-xs rounded-lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PRESET_CITIES.map((c) => (
+                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <DateTimeFields mode="datetime" value={birthday1} onChange={setBirthday1} idPrefix="syn1" />
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="syn2-year" className="text-sm font-medium">乙方公历出生时间</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor="syn2-year" className="text-sm font-medium">乙方公历出生时间</Label>
+          <Select value={cityId2} onValueChange={setCityId2}>
+            <SelectTrigger aria-label="乙方出生城市" className="h-7 w-28 text-xs rounded-lg">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {PRESET_CITIES.map((c) => (
+                <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <DateTimeFields mode="datetime" value={birthday2} onChange={setBirthday2} idPrefix="syn2" />
       </div>
 

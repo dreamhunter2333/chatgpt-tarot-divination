@@ -1,4 +1,4 @@
-import { KeyboardEvent, useState } from 'react'
+import { KeyboardEvent, useRef, useState } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -21,9 +21,25 @@ export default function CeziPage() {
   const [charInput, setCharInput] = useLocalStorage('cezi_char', '明')
   const [question, setQuestion] = useLocalStorage('cezi_question', '')
   const [submittedSummary, setSubmittedSummary] = useState('')
+  const isComposingRef = useRef(false)
   const divination = useDivination('cezi')
 
-  const singleChar = charInput.trim().slice(0, 1)
+  const singleChar = Array.from(charInput.trim()).slice(-1)[0] || ''
+
+  const handleCharChange = (val: string) => {
+    if (isComposingRef.current) {
+      setCharInput(val)
+      return
+    }
+    const chars = Array.from(val.trim())
+    setCharInput(chars.length > 0 ? chars[chars.length - 1] : '')
+  }
+
+  const handleCompositionEnd = (val: string) => {
+    isComposingRef.current = false
+    const chars = Array.from(val.trim())
+    setCharInput(chars.length > 0 ? chars[chars.length - 1] : '')
+  }
 
   const handleSubmit = () => {
     const ch = singleChar || '安'
@@ -88,9 +104,12 @@ export default function CeziPage() {
           <Input
             id="cezi-char"
             value={charInput}
-            onChange={(e) => setCharInput(e.target.value.slice(-1))}
+            onChange={(e) => handleCharChange(e.target.value)}
+            onCompositionStart={() => {
+              isComposingRef.current = true
+            }}
+            onCompositionEnd={(e) => handleCompositionEnd(e.currentTarget.value)}
             placeholder="输入单字"
-            maxLength={2}
             className="h-10 text-center font-serif-display text-lg rounded-xl"
           />
         </div>
