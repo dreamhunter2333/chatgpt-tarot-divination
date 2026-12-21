@@ -14,6 +14,7 @@ import {
   ScrollText,
   Grid3x3,
   LayoutGrid,
+  Sun,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -61,6 +62,14 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
     description: '排布十二宫星盘，观星曜四化与命局大限',
     category: 'eastern_destiny',
     icon: Orbit,
+  },
+  {
+    key: 'astrology',
+    label: '本命星盘',
+    title: '西方本命星盘',
+    description: '实时计算太阳、月亮、上升与十大行星宫位相位，绘制交互式 SVG 圆形星盘',
+    category: 'western',
+    icon: Sun,
   },
   {
     key: 'birthday',

@@ -124,6 +124,13 @@ class Lenormand(BaseModel):
     cards: list[LenormandCard]
 
 
+class Astrology(BaseModel):
+    birthday: str
+    location: Optional[str] = ""
+    focus: Optional[str] = ""
+    chart_summary: str
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -145,6 +152,7 @@ class DivinationBody(BaseModel):
     guanyin: Optional[Guanyin] = None
     numerology: Optional[Numerology] = None
     lenormand: Optional[Lenormand] = None
+    astrology: Optional[Astrology] = None
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 

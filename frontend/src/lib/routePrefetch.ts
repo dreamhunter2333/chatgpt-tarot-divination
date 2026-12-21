@@ -21,6 +21,7 @@ export const routeLoaders = {
   '/divination/guanyin': () => import('@/pages/divination/GuanyinPage'),
   '/divination/numerology': () => import('@/pages/divination/NumerologyPage'),
   '/divination/lenormand': () => import('@/pages/divination/LenormandPage'),
+  '/divination/astrology': () => import('@/pages/divination/AstrologyPage'),
 } as const
 
 export type PrefetchableRoute = keyof typeof routeLoaders
@@ -62,4 +63,5 @@ export const LazyPages = {
   GuanyinPage: lazy(routeLoaders['/divination/guanyin']),
   NumerologyPage: lazy(routeLoaders['/divination/numerology']),
   LenormandPage: lazy(routeLoaders['/divination/lenormand']),
+  AstrologyPage: lazy(routeLoaders['/divination/astrology']),
 }
