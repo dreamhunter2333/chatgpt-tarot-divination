@@ -131,6 +131,24 @@ class Astrology(BaseModel):
     chart_summary: str
 
 
+class Almanac(BaseModel):
+    date: str = Field(max_length=32)
+    scene: Optional[str] = Field(default="", max_length=60)
+    summary: str = Field(max_length=2000)
+
+
+class Synastry(BaseModel):
+    person1_birthday: str = Field(max_length=32)
+    person2_birthday: str = Field(max_length=32)
+    relation: Optional[str] = Field(default="", max_length=60)
+    summary: str = Field(max_length=2500)
+
+
+class Cezi(BaseModel):
+    character: str = Field(max_length=8)
+    question: Optional[str] = Field(default="", max_length=200)
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -153,6 +171,9 @@ class DivinationBody(BaseModel):
     numerology: Optional[Numerology] = None
     lenormand: Optional[Lenormand] = None
     astrology: Optional[Astrology] = None
+    almanac: Optional[Almanac] = None
+    synastry: Optional[Synastry] = None
+    cezi: Optional[Cezi] = None
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 

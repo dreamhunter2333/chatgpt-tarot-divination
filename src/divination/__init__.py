@@ -15,6 +15,9 @@ from . import guanyin
 from . import numerology
 from . import lenormand
 from . import astrology
+from . import almanac
+from . import synastry
+from . import cezi
 from .base import DivinationFactory
 
 import logging
