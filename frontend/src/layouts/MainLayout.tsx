@@ -253,7 +253,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
           : { ...prev, [currentDivination.category]: true }
       )
     }
-  }, [currentDivination?.category])
+  }, [pathname, currentDivination?.category])
 
   const toggleGroup = (cat: DivinationCategory) => {
     setOpenGroups((prev) => ({ ...prev, [cat]: !prev[cat] }))

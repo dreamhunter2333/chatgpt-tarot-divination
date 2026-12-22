@@ -132,21 +132,21 @@ class Astrology(BaseModel):
 
 
 class Almanac(BaseModel):
-    date: str
-    scene: Optional[str] = ""
-    summary: str
+    date: str = Field(max_length=32)
+    scene: Optional[str] = Field(default="", max_length=60)
+    summary: str = Field(max_length=2000)
 
 
 class Synastry(BaseModel):
-    person1_birthday: str
-    person2_birthday: str
-    relation: Optional[str] = ""
-    summary: str
+    person1_birthday: str = Field(max_length=32)
+    person2_birthday: str = Field(max_length=32)
+    relation: Optional[str] = Field(default="", max_length=60)
+    summary: str = Field(max_length=2500)
 
 
 class Cezi(BaseModel):
-    character: str
-    question: Optional[str] = ""
+    character: str = Field(max_length=8)
+    question: Optional[str] = Field(default="", max_length=200)
 
 
 class ChatMessage(BaseModel):

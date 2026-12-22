@@ -15,7 +15,8 @@ export interface CityLocation {
   name: string
   lat: number // 北纬正、南纬负
   lon: number // 东经正、西经负
-  tzOffset: number // 相对 UTC 小时数，如北京 +8
+  tzOffset: number // 标准时区偏移（兜底），如北京 +8
+  timeZone: string // IANA 时区，用于按出生日期精确解析夏令时
 }
 
 export interface PlanetPosition {
@@ -83,37 +84,76 @@ export const ZODIAC_SIGNS: ZodiacSign[] = [
 ]
 
 export const PRESET_CITIES: CityLocation[] = [
-  { id: 'beijing', name: '北京', lat: 39.9042, lon: 116.4074, tzOffset: 8 },
-  { id: 'shanghai', name: '上海', lat: 31.2304, lon: 121.4737, tzOffset: 8 },
-  { id: 'guangzhou', name: '广州', lat: 23.1291, lon: 113.2644, tzOffset: 8 },
-  { id: 'shenzhen', name: '深圳', lat: 22.5431, lon: 114.0579, tzOffset: 8 },
-  { id: 'chengdu', name: '成都', lat: 30.5728, lon: 104.0668, tzOffset: 8 },
-  { id: 'hangzhou', name: '杭州', lat: 30.2741, lon: 120.1551, tzOffset: 8 },
-  { id: 'wuhan', name: '武汉', lat: 30.5928, lon: 114.3055, tzOffset: 8 },
-  { id: 'nanjing', name: '南京', lat: 32.0603, lon: 118.7969, tzOffset: 8 },
-  { id: 'xian', name: '西安', lat: 34.3416, lon: 108.9398, tzOffset: 8 },
-  { id: 'chongqing', name: '重庆', lat: 29.563, lon: 106.5516, tzOffset: 8 },
-  { id: 'tianjin', name: '天津', lat: 39.0842, lon: 117.2009, tzOffset: 8 },
-  { id: 'suzhou', name: '苏州', lat: 31.2989, lon: 120.5853, tzOffset: 8 },
-  { id: 'changsha', name: '长沙', lat: 28.2282, lon: 112.9388, tzOffset: 8 },
-  { id: 'zhengzhou', name: '郑州', lat: 34.7466, lon: 113.6254, tzOffset: 8 },
-  { id: 'shenyang', name: '沈阳', lat: 41.8057, lon: 123.4315, tzOffset: 8 },
-  { id: 'harbin', name: '哈尔滨', lat: 45.8038, lon: 126.535, tzOffset: 8 },
-  { id: 'kunming', name: '昆明', lat: 24.8801, lon: 102.8329, tzOffset: 8 },
-  { id: 'fuzhou', name: '福州', lat: 26.0745, lon: 119.2965, tzOffset: 8 },
-  { id: 'xiamen', name: '厦门', lat: 24.4798, lon: 118.0894, tzOffset: 8 },
-  { id: 'urumqi', name: '乌鲁木齐', lat: 43.8256, lon: 87.6168, tzOffset: 8 },
-  { id: 'hongkong', name: '香港', lat: 22.3193, lon: 114.1694, tzOffset: 8 },
-  { id: 'taipei', name: '台北', lat: 25.033, lon: 121.5654, tzOffset: 8 },
-  { id: 'singapore', name: '新加坡', lat: 1.3521, lon: 103.8198, tzOffset: 8 },
-  { id: 'tokyo', name: '东京', lat: 35.6762, lon: 139.6503, tzOffset: 9 },
-  { id: 'seoul', name: '首尔', lat: 37.5665, lon: 126.978, tzOffset: 9 },
-  { id: 'london', name: '伦敦', lat: 51.5072, lon: -0.1276, tzOffset: 0 },
-  { id: 'paris', name: '巴黎', lat: 48.8566, lon: 2.3522, tzOffset: 1 },
-  { id: 'newyork', name: '纽约', lat: 40.7128, lon: -74.006, tzOffset: -5 },
-  { id: 'losangeles', name: '洛杉矶', lat: 34.0522, lon: -118.2437, tzOffset: -8 },
-  { id: 'sydney', name: '悉尼', lat: -33.8688, lon: 151.2093, tzOffset: 10 },
+  { id: 'beijing', name: '北京', lat: 39.9042, lon: 116.4074, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'shanghai', name: '上海', lat: 31.2304, lon: 121.4737, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'guangzhou', name: '广州', lat: 23.1291, lon: 113.2644, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'shenzhen', name: '深圳', lat: 22.5431, lon: 114.0579, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'chengdu', name: '成都', lat: 30.5728, lon: 104.0668, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'hangzhou', name: '杭州', lat: 30.2741, lon: 120.1551, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'wuhan', name: '武汉', lat: 30.5928, lon: 114.3055, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'nanjing', name: '南京', lat: 32.0603, lon: 118.7969, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'xian', name: '西安', lat: 34.3416, lon: 108.9398, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'chongqing', name: '重庆', lat: 29.563, lon: 106.5516, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'tianjin', name: '天津', lat: 39.0842, lon: 117.2009, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'suzhou', name: '苏州', lat: 31.2989, lon: 120.5853, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'changsha', name: '长沙', lat: 28.2282, lon: 112.9388, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'zhengzhou', name: '郑州', lat: 34.7466, lon: 113.6254, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'shenyang', name: '沈阳', lat: 41.8057, lon: 123.4315, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'harbin', name: '哈尔滨', lat: 45.8038, lon: 126.535, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'kunming', name: '昆明', lat: 24.8801, lon: 102.8329, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'fuzhou', name: '福州', lat: 26.0745, lon: 119.2965, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'xiamen', name: '厦门', lat: 24.4798, lon: 118.0894, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'urumqi', name: '乌鲁木齐', lat: 43.8256, lon: 87.6168, tzOffset: 8, timeZone: 'Asia/Shanghai' },
+  { id: 'hongkong', name: '香港', lat: 22.3193, lon: 114.1694, tzOffset: 8, timeZone: 'Asia/Hong_Kong' },
+  { id: 'taipei', name: '台北', lat: 25.033, lon: 121.5654, tzOffset: 8, timeZone: 'Asia/Taipei' },
+  { id: 'singapore', name: '新加坡', lat: 1.3521, lon: 103.8198, tzOffset: 8, timeZone: 'Asia/Singapore' },
+  { id: 'tokyo', name: '东京', lat: 35.6762, lon: 139.6503, tzOffset: 9, timeZone: 'Asia/Tokyo' },
+  { id: 'seoul', name: '首尔', lat: 37.5665, lon: 126.978, tzOffset: 9, timeZone: 'Asia/Seoul' },
+  { id: 'london', name: '伦敦', lat: 51.5072, lon: -0.1276, tzOffset: 0, timeZone: 'Europe/London' },
+  { id: 'paris', name: '巴黎', lat: 48.8566, lon: 2.3522, tzOffset: 1, timeZone: 'Europe/Paris' },
+  { id: 'newyork', name: '纽约', lat: 40.7128, lon: -74.006, tzOffset: -5, timeZone: 'America/New_York' },
+  { id: 'losangeles', name: '洛杉矶', lat: 34.0522, lon: -118.2437, tzOffset: -8, timeZone: 'America/Los_Angeles' },
+  { id: 'sydney', name: '悉尼', lat: -33.8688, lon: 151.2093, tzOffset: 10, timeZone: 'Australia/Sydney' },
 ]
+
+/**
+ * 按出生日期与 IANA 时区精确解析当日 UTC 偏移（小时），自动兼容历史夏令时。
+ */
+export function resolveCityTzOffset(
+  city: CityLocation,
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number
+): number {
+  try {
+    const approxUtcMs = Date.UTC(year, month - 1, day, hour - city.tzOffset, minute)
+    const fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: city.timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    })
+    const getOffsetAt = (utcMs: number) => {
+      const parts = fmt.formatToParts(new Date(utcMs))
+      const map: Record<string, number> = {}
+      for (const p of parts) {
+        if (p.type !== 'literal') map[p.type] = Number(p.value)
+      }
+      const zonedAsUtc = Date.UTC(map.year, map.month - 1, map.day, map.hour, map.minute)
+      return (zonedAsUtc - utcMs) / 3600000
+    }
+    const firstOffset = getOffsetAt(approxUtcMs)
+    const refinedUtcMs = Date.UTC(year, month - 1, day, hour, minute) - firstOffset * 3600000
+    return getOffsetAt(refinedUtcMs)
+  } catch {
+    return city.tzOffset
+  }
+}
 
 const DEG2RAD = Math.PI / 180
 const RAD2DEG = 180 / Math.PI
@@ -319,8 +359,9 @@ export function calculateNatalChart(
     return null
   }
 
+  const effectiveTzOffset = resolveCityTzOffset(city, year, month, day, hour, minute)
   const localHour = hour + minute / 60
-  const utcHour = localHour - city.tzOffset
+  const utcHour = localHour - effectiveTzOffset
   const jd = toJulianDay(year, month, day, utcHour)
   const T = (jd - 2451545.0) / 36525.0
   const TNext = (jd + 1 - 2451545.0) / 36525.0
@@ -410,7 +451,7 @@ export function calculateNatalChart(
     locationName: city.name,
     lat: city.lat,
     lon: city.lon,
-    tzOffset: city.tzOffset,
+    tzOffset: effectiveTzOffset,
     ascendant: { longitude: asc, sign: ascMeta.sign, degreeText: ascMeta.degreeText },
     midheaven: { longitude: mc, sign: mcMeta.sign, degreeText: mcMeta.degreeText },
     houseCusps,

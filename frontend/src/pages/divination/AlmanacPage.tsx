@@ -47,7 +47,7 @@ export default function AlmanacPage() {
 
   useEffect(() => {
     let active = true
-    scanAuspiciousDays(currentScene.keywords, 30).then((res) => {
+    scanAuspiciousDays(currentScene.keywords, currentScene.coreKeywords, 30).then((res) => {
       if (active) setCandidates(res)
     })
     return () => {
@@ -166,7 +166,13 @@ export default function AlmanacPage() {
             回到今日
           </Button>
         </div>
-        <DateTimeFields mode="date" value={dateStr} onChange={setDateStr} idPrefix="almanac" />
+        <DateTimeFields
+          mode="date"
+          value={dateStr}
+          onChange={setDateStr}
+          idPrefix="almanac"
+          maxYear={new Date().getFullYear() + 1}
+        />
       </div>
 
       {/* 当日老黄历实时卡片 */}

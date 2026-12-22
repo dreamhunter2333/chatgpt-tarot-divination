@@ -15,6 +15,16 @@ CEZI_SYSTEM_PROMPT = (
 )
 
 
+def _is_han_character(ch: str) -> bool:
+    cp = ord(ch)
+    return (
+        0x3400 <= cp <= 0x4DBF
+        or 0x4E00 <= cp <= 0x9FFF
+        or 0xF900 <= cp <= 0xFAFF
+        or 0x20000 <= cp <= 0x323AF
+    )
+
+
 class CeziFactory(DivinationFactory):
 
     divination_type = "cezi"
@@ -27,6 +37,8 @@ class CeziFactory(DivinationFactory):
             raise HTTPException(status_code=400, detail="请输入一个要测算的汉字")
 
         char = cz.character.strip()[0]
+        if not _is_han_character(char):
+            raise HTTPException(status_code=400, detail="请输入一个有效的汉字")
         question = (cz.question or divination_body.prompt or "近期综合运势").strip()
         prompt = f"所测之字：「{char}」\n所问之事：{question}\n\n请依传统测字之法为我拆字解象。"
         return prompt, CEZI_SYSTEM_PROMPT

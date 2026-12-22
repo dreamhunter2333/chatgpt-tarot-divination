@@ -18,12 +18,12 @@ export interface AuspiciousCandidate {
 }
 
 export const ALMANAC_SCENES = [
-  { id: 'all', label: '综合日常', keywords: [] as string[] },
-  { id: 'marry', label: '嫁娶领证', keywords: ['嫁娶', '订盟', '纳采'] },
-  { id: 'move', label: '搬家入宅', keywords: ['移徙', '入宅', '安床'] },
-  { id: 'business', label: '开业签约', keywords: ['开市', '交易', '立券', '签约'] },
-  { id: 'travel', label: '出行远行', keywords: ['出行', '赴任'] },
-  { id: 'renovate', label: '动土装修', keywords: ['动土', '修造', '安门'] },
+  { id: 'all', label: '综合日常', keywords: [] as string[], coreKeywords: [] as string[] },
+  { id: 'marry', label: '嫁娶领证', keywords: ['嫁娶', '订盟', '纳采'], coreKeywords: ['嫁娶'] },
+  { id: 'move', label: '搬家入宅', keywords: ['移徙', '入宅', '安床'], coreKeywords: ['移徙', '入宅'] },
+  { id: 'business', label: '开业签约', keywords: ['开市', '交易', '立券', '签约'], coreKeywords: ['开市', '交易', '立券'] },
+  { id: 'travel', label: '出行远行', keywords: ['出行', '赴任'], coreKeywords: ['出行'] },
+  { id: 'renovate', label: '动土装修', keywords: ['动土', '修造', '安门'], coreKeywords: ['动土', '修造'] },
 ] as const
 
 export async function getAlmanacDay(dateStr: string): Promise<AlmanacDayInfo | null> {
@@ -54,6 +54,7 @@ export async function getAlmanacDay(dateStr: string): Promise<AlmanacDayInfo | n
 
 export async function scanAuspiciousDays(
   sceneKeywords: readonly string[],
+  coreKeywords: readonly string[] = [],
   daysAhead = 30
 ): Promise<AuspiciousCandidate[]> {
   if (sceneKeywords.length === 0) return []
@@ -67,6 +68,11 @@ export async function scanAuspiciousDays(
     const solar = Solar.fromYmdHms(d.getFullYear(), d.getMonth() + 1, d.getDate(), 12, 0, 0)
     const lunar = solar.getLunar()
     const yi = lunar.getDayYi()
+    const ji = lunar.getDayJi()
+    // 若场景核心事项明确出现在当日忌项中，则不作为推荐吉日
+    if (coreKeywords.some((kw) => ji.includes(kw))) {
+      continue
+    }
     const matched = sceneKeywords.filter((kw) => yi.includes(kw))
     if (matched.length > 0) {
       results.push({

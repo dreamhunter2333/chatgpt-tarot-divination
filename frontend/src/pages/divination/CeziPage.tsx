@@ -17,14 +17,18 @@ const QUICK_QUESTIONS = [
   '未来一个月的整体运势提醒',
 ]
 
+const HAN_CHAR_RE = /^\p{Script=Han}$/u
+
 export default function CeziPage() {
   const [charInput, setCharInput] = useLocalStorage('cezi_char', '明')
   const [question, setQuestion] = useLocalStorage('cezi_question', '')
   const [submittedSummary, setSubmittedSummary] = useState('')
+  const [charError, setCharError] = useState('')
   const isComposingRef = useRef(false)
   const divination = useDivination('cezi')
 
   const singleChar = Array.from(charInput.trim()).slice(-1)[0] || ''
+  const isValidHan = Boolean(singleChar && HAN_CHAR_RE.test(singleChar))
 
   const handleCharChange = (val: string) => {
     if (isComposingRef.current) {
@@ -32,17 +36,26 @@ export default function CeziPage() {
       return
     }
     const chars = Array.from(val.trim())
-    setCharInput(chars.length > 0 ? chars[chars.length - 1] : '')
+    const next = chars.length > 0 ? chars[chars.length - 1] : ''
+    setCharInput(next)
+    setCharError(next && !HAN_CHAR_RE.test(next) ? '请输入 1 个汉字（暂不支持英文字母或表情符号）' : '')
   }
 
   const handleCompositionEnd = (val: string) => {
     isComposingRef.current = false
     const chars = Array.from(val.trim())
-    setCharInput(chars.length > 0 ? chars[chars.length - 1] : '')
+    const next = chars.length > 0 ? chars[chars.length - 1] : ''
+    setCharInput(next)
+    setCharError(next && !HAN_CHAR_RE.test(next) ? '请输入 1 个汉字（暂不支持英文字母或表情符号）' : '')
   }
 
   const handleSubmit = () => {
-    const ch = singleChar || '安'
+    if (!isValidHan) {
+      setCharError('请先输入 1 个有效的汉字再开始测算')
+      return
+    }
+    setCharError('')
+    const ch = singleChar
     const cleanQ = question.trim() || '近期综合运势与所问之事'
     const summary = `测「${ch}」字 · ${cleanQ}`
     setSubmittedSummary(summary)
@@ -112,6 +125,7 @@ export default function CeziPage() {
             placeholder="输入单字"
             className="h-10 text-center font-serif-display text-lg rounded-xl"
           />
+          {charError && <p className="text-[11px] text-destructive">{charError}</p>}
         </div>
 
         <div className="flex flex-wrap justify-center gap-1.5">
@@ -119,7 +133,10 @@ export default function CeziPage() {
             <button
               key={ch}
               type="button"
-              onClick={() => setCharInput(ch)}
+              onClick={() => {
+                setCharInput(ch)
+                setCharError('')
+              }}
               className={`h-8 w-8 rounded-lg border font-serif-display text-sm transition-colors ${
                 singleChar === ch
                   ? 'border-primary/65 bg-primary/15 text-primary font-semibold'

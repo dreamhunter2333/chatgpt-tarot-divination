@@ -13,10 +13,10 @@ interface DateTimeFieldsProps {
   value: string
   onChange: (nextValue: string) => void
   idPrefix?: string
+  maxYear?: number
 }
 
 const CURRENT_YEAR = new Date().getFullYear()
-const YEARS = Array.from({ length: CURRENT_YEAR - 1920 + 1 }, (_, i) => CURRENT_YEAR - i)
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 const HOURS = Array.from({ length: 24 }, (_, i) => i)
 const MINUTES = Array.from({ length: 60 }, (_, i) => i)
@@ -29,12 +29,12 @@ function getDaysInMonth(year: number, month: number): number {
   return new Date(year, month, 0).getDate()
 }
 
-function parseValue(value: string) {
+function parseValue(value: string, maxYear: number) {
   const match = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[T\s](\d{1,2}):(\d{1,2}))?/)
   if (!match) {
     return { year: 2000, month: 8, day: 17, hour: 0, minute: 0 }
   }
-  const year = Math.min(CURRENT_YEAR, Math.max(1920, Number(match[1]) || 2000))
+  const year = Math.min(maxYear, Math.max(1920, Number(match[1]) || 2000))
   const month = Math.min(12, Math.max(1, Number(match[2]) || 1))
   const maxDay = getDaysInMonth(year, month)
   const day = Math.min(maxDay, Math.max(1, Number(match[3]) || 1))
@@ -54,8 +54,13 @@ export function DateTimeFields({
   value,
   onChange,
   idPrefix = 'dt',
+  maxYear = CURRENT_YEAR,
 }: DateTimeFieldsProps) {
-  const parts = useMemo(() => parseValue(value), [value])
+  const years = useMemo(
+    () => Array.from({ length: maxYear - 1920 + 1 }, (_, i) => maxYear - i),
+    [maxYear]
+  )
+  const parts = useMemo(() => parseValue(value, maxYear), [value, maxYear])
   const days = useMemo(() => {
     const count = getDaysInMonth(parts.year, parts.month)
     return Array.from({ length: count }, (_, i) => i + 1)
@@ -93,7 +98,7 @@ export function DateTimeFields({
             <SelectValue />
           </SelectTrigger>
           <SelectContent className="max-h-64">
-            {YEARS.map((y) => (
+            {years.map((y) => (
               <SelectItem key={y} value={String(y)} className="font-mono-data">
                 {y}年
               </SelectItem>
