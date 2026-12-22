@@ -1,4 +1,4 @@
-import { KeyboardEvent, useState } from 'react'
+import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -13,7 +13,7 @@ import {
   getLevelStyle,
   tossJiaobei,
 } from '@/lib/guanyin'
-import { Dices, RotateCcw, ScrollText, Sparkles } from 'lucide-react'
+import { Dices, RotateCcw, ScrollText } from 'lucide-react'
 
 const CONFIG = getDivinationOption('guanyin')!
 
@@ -26,40 +26,55 @@ const QUICK_QUESTIONS = [
 
 export default function GuanyinPage() {
   const [question, setQuestion] = useLocalStorage('guanyin_question', '')
+  const [drawSeq, setDrawSeq] = useState(0)
+  const [shaking, setShaking] = useState(false)
   const [lot, setLot] = useState<GuanyinLot | null>(null)
   const [jiaobei, setJiaobei] = useState<JiaobeiResult | null>(null)
   const [submittedSummary, setSubmittedSummary] = useState('')
+  const timerRef = useRef<number | null>(null)
   const divination = useDivination('guanyin')
 
-  const handleDrawLot = () => {
-    const nextLot = drawGuanyinLot()
-    setLot(nextLot)
-    setJiaobei(null)
-    return nextLot
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
+
+  // 一键摇签（带签筒摇动微动画）并立刻解签
+  const handleSubmit = () => {
+    if (shaking) return
+    const cleanQuestion = question.trim() || '诚心祈愿，求问近期综合运势'
+    setShaking(true)
+
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      const nextLot = drawGuanyinLot()
+      setShaking(false)
+      setDrawSeq((n) => n + 1)
+      setLot(nextLot)
+      setJiaobei(null)
+
+      const summary = `第${nextLot.number}签（${nextLot.level} · ${nextLot.title}）· ${cleanQuestion}`
+      setSubmittedSummary(summary)
+
+      divination.onSubmit({
+        prompt: summary,
+        guanyin: {
+          question: cleanQuestion,
+          lot_number: nextLot.number,
+          lot_level: nextLot.level,
+          lot_title: nextLot.title,
+          poem: nextLot.poem.join('，') + '。',
+          jiaobei_status: '',
+        },
+      })
+    }, 380)
   }
 
   const handleTossJiaobei = () => {
     if (!lot) return
     setJiaobei(tossJiaobei())
-  }
-
-  const handleSubmit = () => {
-    const cleanQuestion = question.trim() || '诚心祈愿，求问近期综合运势'
-    const activeLot = lot ?? handleDrawLot()
-    const summary = `第${activeLot.number}签（${activeLot.level} · ${activeLot.title}）· ${cleanQuestion}`
-    setSubmittedSummary(summary)
-
-    divination.onSubmit({
-      prompt: summary,
-      guanyin: {
-        question: cleanQuestion,
-        lot_number: activeLot.number,
-        lot_level: activeLot.level,
-        lot_title: activeLot.title,
-        poem: activeLot.poem.join('，') + '。',
-        jiaobei_status: jiaobei ? `${jiaobei.label}（${jiaobei.description}）` : '',
-      },
-    })
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -69,9 +84,7 @@ export default function GuanyinPage() {
     }
   }
 
-  const liveSummary = lot
-    ? `第${lot.number}签（${lot.level} · ${lot.title}）· ${question.trim() || '诚心求签'}`
-    : question.trim() || '摇签筒求取观音灵签'
+  const fallbackSummary = question.trim() || '摇签求取观音灵签'
 
   return (
     <DivinationWorkspace
@@ -81,7 +94,7 @@ export default function GuanyinPage() {
       icon={CONFIG.icon}
       result={divination.result}
       error={divination.error}
-      loading={divination.loading}
+      loading={divination.loading || shaking}
       resultLoading={divination.resultLoading}
       streaming={divination.streaming}
       elapsedMs={divination.elapsedMs}
@@ -92,10 +105,10 @@ export default function GuanyinPage() {
       onStop={divination.stop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}
-      submitLabel={lot ? '请大师解签' : '摇签求签并解签'}
-      promptSummary={submittedSummary || liveSummary}
+      submitLabel={shaking ? '正在诚心摇签…' : '诚心求签解签'}
+      promptSummary={submittedSummary || fallbackSummary}
     >
-      {/* 所求事项 */}
+      {/* 1. 所求事项置顶 */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="guanyin-question" className="text-sm font-medium">
@@ -112,7 +125,7 @@ export default function GuanyinPage() {
           onKeyDown={handleKeyDown}
           placeholder="一事一求，例如：今年求职或事业晋升前景如何？"
           maxLength={120}
-          rows={2}
+          rows={3}
           className="resize-none leading-relaxed"
         />
         <div className="flex flex-wrap gap-1.5">
@@ -129,101 +142,86 @@ export default function GuanyinPage() {
         </div>
       </div>
 
-      {/* 摇签筒与掷筊区 */}
-      <div className="rounded-xl border border-border/80 bg-muted/30 p-3.5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <ScrollText className="h-3.5 w-3.5 text-primary" />
-            <span>{lot ? '已摇出灵签' : '观音一百签 · 诚心摇签'}</span>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleDrawLot}
-            className="h-8 rounded-lg gap-1.5 text-xs"
-          >
-            {lot ? (
-              <>
-                <RotateCcw className="h-3.5 w-3.5" />
-                重新求签
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-3.5 w-3.5" />
-                摇签筒求签
-              </>
-            )}
-          </Button>
+      {/* 2. 摇签动画与浮现的古风签诗卡片 */}
+      {shaking ? (
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex items-center justify-center gap-2.5 text-xs text-primary">
+          <ScrollText className="h-4 w-4 animate-bounce" />
+          <span>诚心摇签筒，静候灵签落出…</span>
         </div>
+      ) : lot && (
+        <div key={drawSeq} className="animate-card-reveal rounded-xl border border-border/80 bg-muted/30 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <ScrollText className="h-3.5 w-3.5 text-primary" />
+              <span>本次求得灵签</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={divination.loading || divination.streaming}
+              className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline underline-offset-4 disabled:opacity-50"
+            >
+              <RotateCcw className="h-3 w-3" />
+              重新求签
+            </button>
+          </div>
 
-        {lot ? (
-          <div className="space-y-3">
-            {/* 古风签诗卡片 */}
-            <div className="rounded-xl border border-primary/25 bg-card p-4 space-y-3 text-center">
-              <div className="flex items-center justify-center gap-2">
-                <span className="font-mono-data text-xs text-muted-foreground">
-                  第 {lot.number} 签
-                </span>
-                <span
-                  className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getLevelStyle(lot.level)}`}
-                >
-                  {lot.level}签
-                </span>
-                <span className="font-serif-display text-sm font-semibold text-foreground">
-                  {lot.title}
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-1 py-1 font-serif-display text-sm sm:text-base tracking-widest text-foreground/95">
-                {lot.poem.map((line, i) => (
-                  <p key={i}>{line}{i % 2 === 0 ? '，' : '。'}</p>
-                ))}
-              </div>
+          <div className="rounded-xl border border-primary/25 bg-card p-3.5 space-y-2.5 text-center">
+            <div className="flex items-center justify-center gap-2">
+              <span className="font-mono-data text-xs text-muted-foreground">
+                第 {lot.number} 签
+              </span>
+              <span
+                className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getLevelStyle(lot.level)}`}
+              >
+                {lot.level}签
+              </span>
+              <span className="font-serif-display text-sm font-semibold text-foreground">
+                {lot.title}
+              </span>
             </div>
 
-            {/* 掷筊确认区 */}
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/70 bg-card/75 px-3 py-2.5">
-              <div className="min-w-0 flex-1">
-                {jiaobei ? (
-                  <div className="space-y-0.5">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`text-xs font-semibold ${
-                          jiaobei.approved
-                            ? 'text-emerald-600 dark:text-emerald-400'
-                            : 'text-amber-600 dark:text-amber-400'
-                        }`}
-                      >
-                        掷筊结果：{jiaobei.label}
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground">{jiaobei.description}</p>
-                  </div>
-                ) : (
-                  <p className="text-[11px] text-muted-foreground">
-                    依传统礼俗，求签后可「掷筊」问询是否应允（亦可直接解签）
-                  </p>
-                )}
-              </div>
-              <Button
-                type="button"
-                variant="secondary"
-                size="sm"
-                onClick={handleTossJiaobei}
-                className="h-8 px-3 gap-1.5 text-xs shrink-0"
-              >
-                <Dices className="h-3.5 w-3.5" />
-                {jiaobei ? '再掷一筊' : '掷筊确认'}
-              </Button>
+            <div className="grid grid-cols-1 gap-0.5 py-0.5 font-serif-display text-sm sm:text-base tracking-widest text-foreground/95">
+              {lot.poem.map((line, i) => (
+                <p key={i}>
+                  {line}
+                  {i % 2 === 0 ? '，' : '。'}
+                </p>
+              ))}
             </div>
           </div>
-        ) : (
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            静心默念心中所求，点击「摇签筒求签」从传统一百支观音灵签中真随机摇出一签，再由大师结合典故与签诗详批指点。
-          </p>
-        )}
-      </div>
+
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-card/75 px-3 py-2">
+            <div className="min-w-0 flex-1">
+              {jiaobei ? (
+                <span
+                  className={`text-xs font-semibold ${
+                    jiaobei.approved
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                  }`}
+                >
+                  掷筊：{jiaobei.label} · {jiaobei.description}
+                </span>
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  可选礼俗：掷筊问询菩萨是否应允此签
+                </span>
+              )}
+            </div>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={handleTossJiaobei}
+              className="h-7 px-2.5 gap-1 text-[11px] shrink-0"
+            >
+              <Dices className="h-3 w-3" />
+              {jiaobei ? '再掷一筊' : '掷筊'}
+            </Button>
+          </div>
+        </div>
+      )}
     </DivinationWorkspace>
   )
 }
