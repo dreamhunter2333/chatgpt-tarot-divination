@@ -10,6 +10,7 @@ import {
 import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
+import { useBirthProfile } from '@/hooks/useBirthProfile'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
 import { PRESET_CITIES, calculateNatalChart } from '@/lib/astrology'
@@ -36,8 +37,12 @@ const CROSS_ASPECTS = [
 ]
 
 export default function SynastryPage() {
-  const [birthday1, setBirthday1] = useLocalStorage('synastry_b1', '1996-08-17T14:30')
-  const [cityId1, setCityId1] = useLocalStorage('synastry_c1', 'beijing')
+  const {
+    birthdayDateTime: birthday1,
+    setBirthdayDateTime: setBirthday1,
+    cityId: cityId1,
+    setCityId: setCityId1,
+  } = useBirthProfile()
   const [birthday2, setBirthday2] = useLocalStorage('synastry_b2', '1997-04-22T10:00')
   const [cityId2, setCityId2] = useLocalStorage('synastry_c2', 'shanghai')
   const [relation, setRelation] = useLocalStorage('synastry_relation', '恋人 / 伴侣关系')

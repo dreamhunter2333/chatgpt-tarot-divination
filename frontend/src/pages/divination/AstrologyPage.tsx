@@ -13,6 +13,7 @@ import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { NatalChartSvg } from '@/components/NatalChartSvg'
 import { useDivination } from '@/hooks/useDivination'
+import { useBirthProfile } from '@/hooks/useBirthProfile'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
 import {
@@ -32,8 +33,12 @@ function formatLocalDateTimeInput(date: Date): string {
 }
 
 export default function AstrologyPage() {
-  const [birthday, setBirthday] = useLocalStorage('astrology_birthday', '1996-08-17T14:30')
-  const [cityId, setCityId] = useLocalStorage('astrology_city_id', 'beijing')
+  const {
+    birthdayDateTime: birthday,
+    setBirthdayDateTime: setBirthday,
+    cityId,
+    setCityId,
+  } = useBirthProfile()
   const [focus, setFocus] = useLocalStorage('astrology_focus', '')
   const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('astrology')

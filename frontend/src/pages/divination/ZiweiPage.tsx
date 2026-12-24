@@ -7,6 +7,7 @@ import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { ZiweiChart } from '@/components/ZiweiChart'
 import { formatAstrolabeSummary } from '@/lib/ziwei'
 import { useDivination } from '@/hooks/useDivination'
+import { useBirthProfile } from '@/hooks/useBirthProfile'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
 
@@ -37,9 +38,14 @@ const FOCUS_OPTIONS = [
 ]
 
 export default function ZiweiPage() {
-  const [birthDate, setBirthDate] = useLocalStorage('ziwei_date', '2000-08-17')
-  const [timeIndex, setTimeIndex] = useLocalStorage('ziwei_time_index', 2)
-  const [sex, setSex] = useLocalStorage<'男' | '女'>('ziwei_sex', '男')
+  const {
+    birthDate,
+    setBirthdayDate: setBirthDate,
+    ziweiTimeIndex: timeIndex,
+    setZiweiTimeIndex: setTimeIndex,
+    sex,
+    setSex,
+  } = useBirthProfile()
   const [focus, setFocus] = useLocalStorage('ziwei_focus', '综合命盘格局')
   const divination = useDivination('ziwei')
 
