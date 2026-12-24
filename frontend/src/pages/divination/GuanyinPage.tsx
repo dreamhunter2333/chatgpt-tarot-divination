@@ -40,10 +40,30 @@ export default function GuanyinPage() {
     }
   }, [])
 
+  const submitReading = (targetLot: GuanyinLot, targetJiaobei: JiaobeiResult | null) => {
+    const cleanQuestion = question.trim() || '诚心祈愿，求问近期综合运势'
+    const jiaobeiTag = targetJiaobei ? ` · ${targetJiaobei.label}` : ''
+    const summary = `第${targetLot.number}签（${targetLot.level} · ${targetLot.title}${jiaobeiTag}）· ${cleanQuestion}`
+    setSubmittedSummary(summary)
+
+    divination.onSubmit({
+      prompt: summary,
+      guanyin: {
+        question: cleanQuestion,
+        lot_number: targetLot.number,
+        lot_level: targetLot.level,
+        lot_title: targetLot.title,
+        poem: targetLot.poem.join('，') + '。',
+        jiaobei_status: targetJiaobei
+          ? `${targetJiaobei.label}（${targetJiaobei.description}）`
+          : '',
+      },
+    })
+  }
+
   // 一键摇签（带签筒摇动微动画）并立刻解签
   const handleSubmit = () => {
     if (shaking) return
-    const cleanQuestion = question.trim() || '诚心祈愿，求问近期综合运势'
     setShaking(true)
 
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
@@ -54,21 +74,7 @@ export default function GuanyinPage() {
       setDrawSeq((n) => n + 1)
       setLot(nextLot)
       setJiaobei(null)
-
-      const summary = `第${nextLot.number}签（${nextLot.level} · ${nextLot.title}）· ${cleanQuestion}`
-      setSubmittedSummary(summary)
-
-      divination.onSubmit({
-        prompt: summary,
-        guanyin: {
-          question: cleanQuestion,
-          lot_number: nextLot.number,
-          lot_level: nextLot.level,
-          lot_title: nextLot.title,
-          poem: nextLot.poem.join('，') + '。',
-          jiaobei_status: '',
-        },
-      })
+      submitReading(nextLot, null)
     }, 380)
   }
 
@@ -209,16 +215,30 @@ export default function GuanyinPage() {
                 </span>
               )}
             </div>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              onClick={handleTossJiaobei}
-              className="h-7 px-2.5 gap-1 text-[11px] shrink-0"
-            >
-              <Dices className="h-3 w-3" />
-              {jiaobei ? '再掷一筊' : '掷筊'}
-            </Button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {jiaobei && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={divination.loading || divination.streaming || shaking}
+                  onClick={() => submitReading(lot, jiaobei)}
+                  className="h-7 px-2 text-[11px]"
+                >
+                  结合掷筊重解
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleTossJiaobei}
+                className="h-7 px-2.5 gap-1 text-[11px]"
+              >
+                <Dices className="h-3 w-3" />
+                {jiaobei ? '再掷一筊' : '掷筊'}
+              </Button>
+            </div>
           </div>
         </div>
       )}
