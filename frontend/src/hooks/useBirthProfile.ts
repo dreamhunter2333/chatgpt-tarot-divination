@@ -27,6 +27,17 @@ function readLegacyString(key: string): string | null {
   }
 }
 
+function readLegacyNumber(key: string): number | null {
+  try {
+    const raw = window.localStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    return typeof parsed === 'number' && Number.isFinite(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
 function loadInitialProfile(): BirthProfile {
   if (typeof window === 'undefined') return DEFAULT_PROFILE
   try {
@@ -45,21 +56,29 @@ function loadInitialProfile(): BirthProfile {
     // ignore storage errors
   }
 
-  // 兼容迁移老用户的单页生日/性别/城市缓存
+  // 兼容迁移老用户的单页生日/时辰/性别/城市缓存
   const legacyDateTime =
     readLegacyString('astrology_birthday') ||
+    readLegacyString('synastry_b1') ||
     readLegacyString('birthday') ||
     readLegacyString('shaozi_birthday')
-  const legacyDate =
-    readLegacyString('ziwei_date') || readLegacyString('numerology_birthday')
+  const legacyZiweiDate = readLegacyString('ziwei_date')
+  const legacyZiweiTimeIdx = readLegacyNumber('ziwei_time_index')
+  const legacyDate = legacyZiweiDate || readLegacyString('numerology_birthday')
   const legacySex = readLegacyString('ziwei_sex') || readLegacyString('shaozi_sex')
-  const legacyCity = readLegacyString('astrology_city_id')
+  const legacyCity =
+    readLegacyString('astrology_city_id') || readLegacyString('synastry_c1')
+
+  const ziweiHour =
+    legacyZiweiDate && legacyZiweiTimeIdx !== null
+      ? `${String(ziweiTimeIndexToHour(legacyZiweiTimeIdx)).padStart(2, '0')}:00`
+      : '14:30'
 
   const datetime =
     legacyDateTime && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(legacyDateTime)
       ? legacyDateTime.slice(0, 16)
       : legacyDate && /^\d{4}-\d{2}-\d{2}$/.test(legacyDate)
-        ? `${legacyDate}T14:30`
+        ? `${legacyDate}T${ziweiHour}`
         : DEFAULT_PROFILE.datetime
 
   return {
