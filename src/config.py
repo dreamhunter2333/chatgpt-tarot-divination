@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     # openai settings defaults
     default_api_base: str = "https://api.openai.com/v1"
     default_model: str = "gpt-5.6-terra"
-    purchase_url: str = "https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link"
+    purchase_url: str = ""
 
     # cache settings
     cache_client_type: str = "memory"
