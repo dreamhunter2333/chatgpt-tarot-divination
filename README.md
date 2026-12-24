@@ -151,7 +151,7 @@ services:
     environment:
       - api_key=sk-xxx                    # 必填：OpenAI API Key
       # - api_base=https://api.openai.com/v1  # 可选：API 地址
-      # - model=gpt-3.5-turbo              # 可选：模型名称
+      # - model=gpt-5.6-terra              # 可选：模型名称
       # - rate_limit=[60,3600]             # 可选：速率限制，[次数,秒]
       # - user_rate_limit=[600,3600]       # 可选：登录用户速率限制，[次数,秒]
       - github_client_id=xxx               # 可选：GitHub OAuth
@@ -183,10 +183,10 @@ docker-compose up -d
 ```bash
 api_key=sk-xxxx                         # 必填：OpenAI API Key
 api_base=https://api.openai.com/v1      # 可选：API 地址
-model=gpt-3.5-turbo                     # 可选：模型
+model=gpt-5.6-terra                     # 可选：模型
 api_style=chat                          # 可选：chat | responses | messages（推理模型需 responses，Claude/Anthropic 兼容需 messages）
 api_temperature=0.9                     # 可选：chat 与 messages 接口生效
-api_reasoning_effort=                   # 可选：仅 responses 接口生效，留空用模型默认（none 并非所有模型都支持）
+api_reasoning_effort=                   # 可选：responses 接口及 chat 推理模型（gpt-5*/o1*/o3*/o4*）生效，留空用模型默认（none 并非所有模型都支持）
 api_max_output_tokens=16384             # 可选：输出 token 上限，responses 接口含推理 token
 github_client_id=xxx                     # 可选：GitHub OAuth
 github_client_secret=xxx                 # 可选：GitHub OAuth
