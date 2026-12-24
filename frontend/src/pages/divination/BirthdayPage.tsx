@@ -5,7 +5,7 @@ import { Label } from '@/components/ui/label'
 import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
-import { useLocalStorage } from '@/hooks'
+import { useBirthProfile } from '@/hooks/useBirthProfile'
 import { getDivinationOption } from '@/config/constants'
 import { Clock } from 'lucide-react'
 
@@ -17,7 +17,7 @@ function formatLocalDateTimeInput(date: Date): string {
 }
 
 export default function BirthdayPage() {
-  const [birthday, setBirthday] = useLocalStorage('birthday', '2000-08-17T00:00')
+  const { birthdayDateTime: birthday, setBirthdayDateTime: setBirthday } = useBirthProfile()
   const divination = useDivination('birthday')
 
   const lunarInfo = useMemo(() => {

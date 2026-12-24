@@ -6,7 +6,7 @@ import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { calculateShaozi, formatShaoziSummary, parseLocalDateTimeParts } from '@/lib/shaozi'
 import { useDivination } from '@/hooks/useDivination'
-import { useLocalStorage } from '@/hooks'
+import { useBirthProfile } from '@/hooks/useBirthProfile'
 import { getDivinationOption } from '@/config/constants'
 import { Clock } from 'lucide-react'
 
@@ -18,8 +18,12 @@ function formatLocalDateTimeInput(date: Date): string {
 }
 
 export default function ShaoziPage() {
-  const [birthday, setBirthday] = useLocalStorage('shaozi_birthday', '2000-08-17T00:00')
-  const [sex, setSex] = useLocalStorage<'男' | '女'>('shaozi_sex', '男')
+  const {
+    birthdayDateTime: birthday,
+    setBirthdayDateTime: setBirthday,
+    sex,
+    setSex,
+  } = useBirthProfile()
   const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('shaozi')
 

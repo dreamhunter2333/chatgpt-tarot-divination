@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
+import { useBirthProfile } from '@/hooks/useBirthProfile'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
 import {
@@ -126,7 +127,7 @@ function formatTodayDate(): string {
 }
 
 export default function NumerologyPage() {
-  const [birthday, setBirthday] = useLocalStorage('numerology_birthday', '1996-08-17')
+  const { birthDate: birthday, setBirthdayDate: setBirthday } = useBirthProfile()
   const [focus, setFocus] = useLocalStorage('numerology_focus', '')
   const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('numerology')

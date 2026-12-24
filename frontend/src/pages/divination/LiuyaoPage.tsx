@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -15,7 +15,7 @@ import {
   tossFullHexagram,
   tossThreeCoins,
 } from '@/lib/liuyao'
-import { Coins, RotateCcw, Sparkles } from 'lucide-react'
+import { Coins, RotateCcw, SlidersHorizontal } from 'lucide-react'
 
 const CONFIG = getDivinationOption('liuyao')!
 
@@ -30,11 +30,15 @@ const YAO_NAMES = ['初爻', '二爻', '三爻', '四爻', '五爻', '上爻'] a
 
 export default function LiuyaoPage() {
   const [question, setQuestion] = useLocalStorage('liuyao_question', '')
+  const [manualMode, setManualMode] = useState(false)
+  const [casting, setCasting] = useState(false)
+  const [castSeq, setCastSeq] = useState(0)
   const [tosses, setTosses] = useState<YaoToss[]>([])
   const [chart, setChart] = useState<LiuyaoChart | null>(null)
   const [submittedSummary, setSubmittedSummary] = useState('')
   const castVersionRef = useRef(0)
   const mountedRef = useRef(true)
+  const timerRef = useRef<number | null>(null)
   const divination = useDivination('liuyao')
 
   useEffect(() => {
@@ -42,6 +46,7 @@ export default function LiuyaoPage() {
     return () => {
       mountedRef.current = false
       castVersionRef.current += 1
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
     }
   }, [])
 
@@ -62,43 +67,7 @@ export default function LiuyaoPage() {
     }
   }, [tosses])
 
-  const handleTossOne = () => {
-    if (tosses.length >= 6) return
-    castVersionRef.current += 1
-    const next = tossThreeCoins(tosses.length)
-    setTosses((prev) => [...prev, next])
-  }
-
-  const handleTossAll = () => {
-    castVersionRef.current += 1
-    setTosses(tossFullHexagram())
-  }
-
-  const handleReset = () => {
-    castVersionRef.current += 1
-    setTosses([])
-    setChart(null)
-  }
-
-  const handleSubmit = async () => {
-    const cleanQuestion = question.trim() || '近期综合运势与所问之事'
-    let activeChart = chart
-    let expectedVersion = castVersionRef.current
-    if (!activeChart) {
-      const full = tosses.length === 6 ? tosses : tossFullHexagram()
-      if (tosses.length !== 6) {
-        castVersionRef.current += 1
-        expectedVersion = castVersionRef.current
-        setTosses(full)
-      }
-      const built = await buildLiuyaoChart(full)
-      if (!mountedRef.current || castVersionRef.current !== expectedVersion) {
-        return
-      }
-      activeChart = built
-      setChart(built)
-    }
-
+  const submitChartReading = (activeChart: LiuyaoChart, cleanQuestion: string) => {
     const summary = formatLiuyaoSummary(activeChart)
     const snapshot = `${activeChart.baseHexagram.name}${activeChart.changedHexagram ? ` → ${activeChart.changedHexagram.name}` : '（静卦）'} · ${cleanQuestion}`
     setSubmittedSummary(snapshot)
@@ -112,9 +81,64 @@ export default function LiuyaoPage() {
     })
   }
 
-  const promptSummary = chart
+  const handleTossOne = () => {
+    if (tosses.length >= 6 || casting) return
+    castVersionRef.current += 1
+    const next = tossThreeCoins(tosses.length)
+    setTosses((prev) => [...prev, next])
+  }
+
+  const handleReset = () => {
+    castVersionRef.current += 1
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    setCasting(false)
+    setTosses([])
+    setChart(null)
+  }
+
+  // 一键摇卦并断卦（若处于手动模式且已摇满 6 爻则直接断当前卦，否则带 380ms 摇卦微动画自动摇六爻并断卦）
+  const handleSubmit = async () => {
+    if (casting) return
+    const cleanQuestion = question.trim() || '近期综合运势与所问之事'
+
+    if (manualMode && chart && tosses.length === 6) {
+      submitChartReading(chart, cleanQuestion)
+      return
+    }
+
+    setCasting(true)
+    castVersionRef.current += 1
+    const expectedVersion = castVersionRef.current
+
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(async () => {
+      timerRef.current = null
+      const full = tossFullHexagram()
+      const built = await buildLiuyaoChart(full)
+      if (!mountedRef.current || castVersionRef.current !== expectedVersion) {
+        return
+      }
+      setCasting(false)
+      setCastSeq((n) => n + 1)
+      setTosses(full)
+      setChart(built)
+      submitChartReading(built, cleanQuestion)
+    }, 380)
+  }
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !divination.loading && !divination.streaming && !casting) {
+      e.preventDefault()
+      handleSubmit()
+    }
+  }
+
+  const fallbackSummary = chart
     ? `${chart.baseHexagram.name}${chart.changedHexagram ? ` → ${chart.changedHexagram.name}` : '（静卦）'} · ${question.trim() || '综合占问'}`
-    : question.trim() || '摇六次铜钱起卦'
+    : question.trim() || '铜钱起卦断吉凶'
 
   return (
     <DivinationWorkspace
@@ -124,7 +148,7 @@ export default function LiuyaoPage() {
       icon={CONFIG.icon}
       result={divination.result}
       error={divination.error}
-      loading={divination.loading}
+      loading={divination.loading || casting}
       resultLoading={divination.resultLoading}
       streaming={divination.streaming}
       elapsedMs={divination.elapsedMs}
@@ -135,10 +159,16 @@ export default function LiuyaoPage() {
       onStop={divination.stop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}
-      submitLabel={chart ? '开始纳甲断卦' : '一键摇卦并断卦'}
-      promptSummary={submittedSummary || promptSummary}
+      submitLabel={
+        casting
+          ? '正在摇铜钱起卦…'
+          : manualMode && chart
+            ? '开始纳甲断卦'
+            : '铜钱起卦并断卦'
+      }
+      promptSummary={submittedSummary || fallbackSummary}
     >
-      {/* 占问事项 */}
+      {/* 1. 占问事项置顶 */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="liuyao-question" className="text-sm font-medium">
@@ -152,9 +182,10 @@ export default function LiuyaoPage() {
           id="liuyao-question"
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder="一事一占，例如：今年下半年换工作是否顺利？"
           maxLength={120}
-          rows={2}
+          rows={3}
           className="resize-none leading-relaxed"
         />
         <div className="flex flex-wrap gap-1.5">
@@ -171,176 +202,195 @@ export default function LiuyaoPage() {
         </div>
       </div>
 
-      {/* 铜钱摇卦区 */}
-      <div className="rounded-xl border border-border/80 bg-muted/30 p-3.5 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <Coins className="h-3.5 w-3.5 text-primary" />
-            <span>金钱摇卦（{tosses.length} / 6 爻）</span>
-          </div>
-          <div className="flex items-center gap-1.5">
+      {/* 2. 起卦方式轻切换（默认一步直达，可选传统手动逐爻摇 6 次） */}
+      <div className="flex items-center justify-between text-xs">
+        <span className="text-muted-foreground">
+          {manualMode ? `传统手摇模式（已摇 ${tosses.length}/6 爻）` : '默认点击下方按钮自动连摇六爻'}
+        </span>
+        <button
+          type="button"
+          onClick={() => {
+            setManualMode((v) => !v)
+            handleReset()
+          }}
+          className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline underline-offset-4"
+        >
+          <SlidersHorizontal className="h-3 w-3" />
+          {manualMode ? '切回一键起卦' : '手动逐爻摇卦'}
+        </button>
+      </div>
+
+      {/* 手动逐爻摇卦区（仅开启手动模式时显示） */}
+      {manualMode && tosses.length < 6 && (
+        <div className="rounded-xl border border-border/80 bg-muted/30 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={handleTossOne}
+              className="flex-1 h-10 rounded-xl gap-2 text-xs font-medium border border-primary/25 hover:border-primary/50"
+            >
+              <Coins className="h-4 w-4 text-primary" />
+              手摇第 {tosses.length + 1} 爻（{YAO_NAMES[tosses.length]}）
+            </Button>
             {tosses.length > 0 && (
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={handleReset}
-                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+                className="h-10 px-2.5 text-xs text-muted-foreground hover:text-foreground"
               >
-                <RotateCcw className="h-3 w-3" />
-                重摇
+                <RotateCcw className="h-3.5 w-3.5" />
               </Button>
             )}
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleTossAll}
-              className="h-7 px-2.5 text-xs gap-1"
-            >
-              <Sparkles className="h-3 w-3" />
-              一键六爻
-            </Button>
           </div>
-        </div>
 
-        {/* 逐爻手摇按钮 */}
-        {tosses.length < 6 && (
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleTossOne}
-            className="w-full h-10 rounded-xl gap-2 text-xs font-medium border border-primary/25 hover:border-primary/50"
-          >
-            <Coins className="h-4 w-4 text-primary" />
-            手摇第 {tosses.length + 1} 爻（{YAO_NAMES[tosses.length]}）
-          </Button>
-        )}
-
-        {/* 最近一次铜钱面展示 */}
-        {tosses.length > 0 && (
-          <div className="flex items-center justify-between rounded-lg bg-card/85 border border-border/60 px-3 py-2">
-            <div className="flex items-center gap-2">
-              {tosses[tosses.length - 1].coins.map((face, idx) => (
-                <span
-                  key={idx}
-                  className={`flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-serif-display font-semibold ${
-                    face === 'yang'
-                      ? 'border-primary/50 bg-primary/15 text-primary'
-                      : 'border-border bg-muted text-muted-foreground'
-                  }`}
-                >
-                  {face === 'yang' ? '字' : '背'}
+          {tosses.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between rounded-lg bg-card/85 border border-border/60 px-3 py-2">
+                <div className="flex items-center gap-2">
+                  {tosses[tosses.length - 1].coins.map((face, idx) => (
+                    <span
+                      key={idx}
+                      className={`flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-serif-display font-semibold ${
+                        face === 'yang'
+                          ? 'border-primary/50 bg-primary/15 text-primary'
+                          : 'border-border bg-muted text-muted-foreground'
+                      }`}
+                    >
+                      {face === 'yang' ? '字' : '背'}
+                    </span>
+                  ))}
+                </div>
+                <span className="text-xs font-mono-data text-muted-foreground">
+                  {YAO_NAMES[tosses.length - 1]} · {getYaoValueLabel(tosses[tosses.length - 1].value)}
                 </span>
-              ))}
-            </div>
-            <span className="text-xs font-mono-data text-muted-foreground">
-              {YAO_NAMES[tosses.length - 1]} · {getYaoValueLabel(tosses[tosses.length - 1].value)}
-            </span>
-          </div>
-        )}
+              </div>
 
-        {/* 未满 6 爻时展示已摇出的爻象预览 */}
-        {tosses.length > 0 && !chart && (
-          <div className="space-y-1.5 pt-1">
-            {[...tosses].reverse().map((t) => (
+              <div className="space-y-1">
+                {[...tosses].reverse().map((t) => (
+                  <div
+                    key={t.yaoIndex}
+                    className="flex items-center justify-between gap-2 text-xs font-mono-data px-2 py-1 rounded bg-card/60"
+                  >
+                    <span className="text-muted-foreground w-10">{YAO_NAMES[t.yaoIndex]}</span>
+                    <div className="flex-1 flex items-center justify-center">
+                      {t.isYang ? (
+                        <span className="h-2 w-24 rounded-sm bg-foreground/85" />
+                      ) : (
+                        <span className="flex items-center justify-between w-24">
+                          <span className="h-2 w-10 rounded-sm bg-foreground/85" />
+                          <span className="h-2 w-10 rounded-sm bg-foreground/85" />
+                        </span>
+                      )}
+                    </div>
+                    <span className="text-[11px] text-muted-foreground w-16 text-right">
+                      {t.isMoving ? (t.value === 9 ? '老阳 ○' : '老阴 ×') : t.isYang ? '少阳' : '少阴'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 3. 摇卦微动画与装好的六爻纳甲卦盘 */}
+      {casting ? (
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex items-center justify-center gap-2.5 text-xs text-primary">
+          <Coins className="h-4 w-4 animate-bounce" />
+          <span>三枚铜钱六次起卦，正在装纳甲世应与六神…</span>
+        </div>
+      ) : chart && (
+        <div className="rounded-xl border border-border/80 bg-muted/30 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <Coins className="h-3.5 w-3.5 text-primary" />
+              <span>本次纳甲卦盘</span>
+            </div>
+            <button
+              type="button"
+              onClick={manualMode ? handleReset : handleSubmit}
+              disabled={divination.loading || divination.streaming || casting}
+              className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline underline-offset-4 disabled:opacity-50"
+            >
+              <RotateCcw className="h-3 w-3" />
+              {manualMode ? '清空重摇' : '重摇一卦'}
+            </button>
+          </div>
+
+          <div className="rounded-lg bg-card border border-primary/25 p-2.5 space-y-1">
+            <div className="flex flex-wrap items-center justify-between gap-1">
+              <span className="font-serif-display text-sm font-semibold text-foreground">
+                {chart.baseHexagram.name}
+                {chart.changedHexagram ? (
+                  <span className="text-primary"> → {chart.changedHexagram.name}</span>
+                ) : (
+                  <span className="text-xs font-normal text-muted-foreground ml-1.5">（静卦）</span>
+                )}
+              </span>
+              <span className="text-[11px] font-mono-data text-muted-foreground">
+                {chart.baseHexagram.palace} · {chart.baseHexagram.palaceElement}
+              </span>
+            </div>
+            <div className="text-[11px] font-mono-data text-muted-foreground">
+              {chart.monthGanZhi}月 {chart.dayGanZhi}日 · 旬空：{chart.xunKong}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            {[...chart.lines].reverse().map((line, revIdx) => (
               <div
-                key={t.yaoIndex}
-                className="flex items-center justify-between gap-2 text-xs font-mono-data px-2 py-1 rounded bg-card/60"
+                key={`${castSeq}-${line.yaoIndex}`}
+                style={{ animationDelay: `${(5 - revIdx) * 45}ms` }}
+                className={`animate-card-reveal grid grid-cols-[2.2rem_3.4rem_1fr_auto] items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-mono-data ${
+                  line.isMoving
+                    ? 'bg-primary/10 border border-primary/25'
+                    : 'bg-card/75 border border-border/50'
+                }`}
               >
-                <span className="text-muted-foreground w-10">{YAO_NAMES[t.yaoIndex]}</span>
-                <div className="flex-1 flex items-center justify-center">
-                  {t.isYang ? (
-                    <span className="h-2 w-24 rounded-sm bg-foreground/85" />
+                <span className="text-muted-foreground">{line.god}</span>
+                <span className="text-foreground font-medium">
+                  {line.relative}{line.branch}
+                </span>
+                <div className="flex items-center justify-center gap-1.5">
+                  {line.isYang ? (
+                    <span className="h-2 w-16 sm:w-20 rounded-sm bg-foreground/85" />
                   ) : (
-                    <span className="flex items-center justify-between w-24">
-                      <span className="h-2 w-10 rounded-sm bg-foreground/85" />
-                      <span className="h-2 w-10 rounded-sm bg-foreground/85" />
+                    <span className="flex items-center justify-between w-16 sm:w-20">
+                      <span className="h-2 w-7 sm:w-8 rounded-sm bg-foreground/85" />
+                      <span className="h-2 w-7 sm:w-8 rounded-sm bg-foreground/85" />
+                    </span>
+                  )}
+                  {line.isMoving && (
+                    <span className="text-primary font-semibold">
+                      {line.value === 9 ? '○' : '×'}
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] text-muted-foreground w-16 text-right">
-                  {t.isMoving ? (t.value === 9 ? '老阳 ○' : '老阴 ×') : t.isYang ? '少阳' : '少阴'}
-                </span>
+                <div className="flex items-center gap-1 justify-end">
+                  {line.isShi && (
+                    <span className="px-1 py-0.5 rounded bg-primary text-primary-foreground text-[10px] leading-none">
+                      世
+                    </span>
+                  )}
+                  {line.isYing && (
+                    <span className="px-1 py-0.5 rounded bg-muted-foreground/20 text-foreground text-[10px] leading-none">
+                      应
+                    </span>
+                  )}
+                  {line.isMoving && line.changedRelative && line.changedBranch && (
+                    <span className="text-[10px] text-primary">
+                      →{line.changedRelative}{line.changedBranch}
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
-        )}
-
-        {/* 6 爻集齐后渲染完整纳甲装卦盘 */}
-        {chart && (
-          <div className="space-y-2.5 pt-1">
-            <div className="rounded-lg bg-card border border-primary/25 p-2.5 space-y-1">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <span className="font-serif-display text-sm font-semibold text-foreground">
-                  {chart.baseHexagram.name}
-                  {chart.changedHexagram ? (
-                    <span className="text-primary"> → {chart.changedHexagram.name}</span>
-                  ) : (
-                    <span className="text-xs font-normal text-muted-foreground ml-1.5">（静卦）</span>
-                  )}
-                </span>
-                <span className="text-[11px] font-mono-data text-muted-foreground">
-                  {chart.baseHexagram.palace} · {chart.baseHexagram.palaceElement}
-                </span>
-              </div>
-              <div className="text-[11px] font-mono-data text-muted-foreground">
-                {chart.monthGanZhi}月 {chart.dayGanZhi}日 · 旬空：{chart.xunKong}
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              {[...chart.lines].reverse().map((line) => (
-                <div
-                  key={line.yaoIndex}
-                  className={`grid grid-cols-[2.2rem_3.4rem_1fr_auto] items-center gap-1.5 rounded-md px-2 py-1.5 text-[11px] font-mono-data ${
-                    line.isMoving
-                      ? 'bg-primary/10 border border-primary/25'
-                      : 'bg-card/75 border border-border/50'
-                  }`}
-                >
-                  <span className="text-muted-foreground">{line.god}</span>
-                  <span className="text-foreground font-medium">
-                    {line.relative}{line.branch}
-                  </span>
-                  <div className="flex items-center justify-center gap-1.5">
-                    {line.isYang ? (
-                      <span className="h-2 w-16 sm:w-20 rounded-sm bg-foreground/85" />
-                    ) : (
-                      <span className="flex items-center justify-between w-16 sm:w-20">
-                        <span className="h-2 w-7 sm:w-8 rounded-sm bg-foreground/85" />
-                        <span className="h-2 w-7 sm:w-8 rounded-sm bg-foreground/85" />
-                      </span>
-                    )}
-                    {line.isMoving && (
-                      <span className="text-primary font-semibold">
-                        {line.value === 9 ? '○' : '×'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 justify-end">
-                    {line.isShi && (
-                      <span className="px-1 py-0.5 rounded bg-primary text-primary-foreground text-[10px] leading-none">
-                        世
-                      </span>
-                    )}
-                    {line.isYing && (
-                      <span className="px-1 py-0.5 rounded bg-muted-foreground/20 text-foreground text-[10px] leading-none">
-                        应
-                      </span>
-                    )}
-                    {line.isMoving && line.changedRelative && line.changedBranch && (
-                      <span className="text-[10px] text-primary">
-                        →{line.changedRelative}{line.changedBranch}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
     </DivinationWorkspace>
   )
 }
