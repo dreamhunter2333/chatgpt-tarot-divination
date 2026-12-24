@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     api_style: str = "chat"
     # temperature used by the chat api, ignored by the responses api
     api_temperature: float = 0.9
-    # reasoning effort for responses api, empty means provider default
+    # reasoning effort for responses api and supported chat reasoning models (gpt-5*/o1*/o3*/o4*), empty means provider default
     api_reasoning_effort: str = ""
     # output token budget for responses/chat/messages api (reasoning tokens are billed against it too)
     api_max_output_tokens: int = 16384

@@ -283,7 +283,7 @@ async def divination(
                 "stream": True,
                 "messages": [
                     {
-                        "role": "system",
+                        "role": "developer" if is_openai_reasoning_family else "system",
                         "content": system_prompt
                     },
                     *conversation_messages,

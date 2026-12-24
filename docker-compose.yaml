@@ -11,7 +11,7 @@ services:
       # - model=gpt-5.6-terra # optional
       # - api_style=chat # optional, chat | responses
       # - api_temperature=0.9 # optional, chat only
-      # - api_reasoning_effort=none # optional, responses only, omit for model default
+      # - api_reasoning_effort=none # optional, responses and chat reasoning models (gpt-5*/o1*/o3*/o4*), omit for model default
       # - api_max_output_tokens=4000 # optional, output token budget
       # - rate_limit=[60,3600] # optional, [max requests, window seconds]
       # - user_rate_limit=[600,3600] # optional, [max requests, window seconds]
