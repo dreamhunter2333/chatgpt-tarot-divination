@@ -274,20 +274,32 @@ async def divination(
                 responses_params["reasoning"] = {"effort": api_reasoning_effort}
             upstream = await api_client.responses.create(**responses_params)
         else:
-            upstream = await api_client.chat.completions.create(
-                model=api_model,
-                max_tokens=settings.api_max_output_tokens,
-                temperature=api_temperature,
-                top_p=1,
-                stream=True,
-                messages=[
+            model_lower = api_model.lower()
+            is_openai_reasoning_family = model_lower.startswith(
+                ("gpt-5", "o1", "o3", "o4")
+            )
+            chat_params = {
+                "model": api_model,
+                "stream": True,
+                "messages": [
                     {
                         "role": "system",
                         "content": system_prompt
                     },
                     *conversation_messages,
-                ]
-            )
+                ],
+            }
+            if is_openai_reasoning_family:
+                # GPT-5 / o-series reasoning models use max_completion_tokens and reject
+                # sampling params (temperature/top_p) unless reasoning_effort is explicitly none
+                chat_params["max_completion_tokens"] = settings.api_max_output_tokens
+                if api_reasoning_effort:
+                    chat_params["reasoning_effort"] = api_reasoning_effort
+            else:
+                chat_params["max_tokens"] = settings.api_max_output_tokens
+                chat_params["temperature"] = api_temperature
+                chat_params["top_p"] = 1
+            upstream = await api_client.chat.completions.create(**chat_params)
     except Exception as e:
         _logger.error(f"OpenAI API error: {e}")
         raise HTTPException(

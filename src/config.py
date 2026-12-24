@@ -17,7 +17,7 @@ class Settings(BaseSettings):
     # OpenAI API settings
     api_key: str = Field(default="", exclude=True)
     api_base: str = "https://api.openai.com/v1"
-    model: str = "gpt-3.5-turbo"
+    model: str = "gpt-5.6-terra"
     # upstream api style: chat | responses | messages
     api_style: str = "chat"
     # temperature used by the chat api, ignored by the responses api
@@ -38,7 +38,7 @@ class Settings(BaseSettings):
 
     # openai settings defaults
     default_api_base: str = "https://api.openai.com/v1"
-    default_model: str = "gpt-3.5-turbo"
+    default_model: str = "gpt-5.6-terra"
     purchase_url: str = "https://www.infistar.cc/register?aff=CHATGPTTAROTDIVI&ref_source=link"
 
     # cache settings

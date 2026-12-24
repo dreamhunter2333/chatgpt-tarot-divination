@@ -129,7 +129,7 @@ export default function SettingsPage() {
               onChange={(e) =>
                 setTempSettings({ ...tempSettings, model: e.target.value })
               }
-              placeholder="gpt-4"
+              placeholder="gpt-5.6-terra"
               className="h-11"
             />
           </div>
