@@ -1,5 +1,4 @@
-import { KeyboardEvent, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
@@ -8,7 +7,7 @@ import { useDivination } from '@/hooks/useDivination'
 import { useLocalStorage } from '@/hooks'
 import { getDivinationOption } from '@/config/constants'
 import { DrawnRune, RUNE_SPREADS, drawRuneSpread } from '@/lib/runes'
-import { Gem, RotateCcw, Shuffle } from 'lucide-react'
+import { Gem, RotateCcw, SlidersHorizontal } from 'lucide-react'
 
 const CONFIG = getDivinationOption('runes')!
 
@@ -19,58 +18,65 @@ const QUICK_PROMPTS = [
   '未来三个月的整体能量流向如何？',
 ]
 
+const SPREAD_SHORT_LABELS: Record<string, string> = {
+  norns: '诺伦三女神 · 3枚',
+  single: '单符神谕 · 1枚',
+  cross: '奥丁十字 · 5枚',
+}
+
 export default function RunesPage() {
   const [prompt, setPrompt] = useLocalStorage('runes_prompt', '')
   const [spreadId, setSpreadId] = useLocalStorage('runes_spread_id', 'norns')
   const [allowReversed, setAllowReversed] = useLocalStorage('runes_allow_reversed', true)
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [drawSeq, setDrawSeq] = useState(0)
+  const [drawing, setDrawing] = useState(false)
   const [stones, setStones] = useState<DrawnRune[]>([])
   const [drawnSpreadName, setDrawnSpreadName] = useState('')
   const [submittedSummary, setSubmittedSummary] = useState('')
+  const timerRef = useRef<number | null>(null)
   const divination = useDivination('runes')
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
 
   const currentSpread = RUNE_SPREADS.find((s) => s.id === spreadId) ?? RUNE_SPREADS[0]
 
-  const handleSpreadChange = (nextId: string) => {
-    setSpreadId(nextId)
-    setStones([])
-    setDrawnSpreadName('')
-  }
-
-  const handleDraw = () => {
-    const drawn = drawRuneSpread(spreadId, allowReversed)
-    setStones(drawn.stones)
-    setDrawnSpreadName(drawn.spread.name)
-    return drawn
-  }
-
   const handleSubmit = () => {
+    if (drawing) return
     const question = prompt.trim() || '请为我解读当下最核心的指引与走向'
-    let activeStones = stones
-    let activeSpreadName = drawnSpreadName || currentSpread.name
+    setDrawing(true)
 
-    if (activeStones.length !== currentSpread.positions.length) {
-      const drawn = handleDraw()
-      activeStones = drawn.stones
-      activeSpreadName = drawn.spread.name
-    }
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      const { spread, stones: nextStones } = drawRuneSpread(spreadId, allowReversed)
+      setDrawing(false)
+      setDrawSeq((n) => n + 1)
+      setStones(nextStones)
+      setDrawnSpreadName(spread.name)
 
-    const summarySnapshot = `${activeSpreadName} · ${activeStones.map((s) => `${s.rune.symbol}${s.rune.name}${s.reversed ? '(逆)' : ''}`).join(' ')}`
-    setSubmittedSummary(summarySnapshot)
+      const summarySnapshot = `${spread.name} · ${nextStones.map((s) => `${s.rune.symbol}${s.rune.name}${s.reversed ? '(逆)' : ''}`).join(' ')}`
+      setSubmittedSummary(summarySnapshot)
 
-    divination.onSubmit({
-      prompt: question,
-      runes: {
-        spread_name: activeSpreadName,
-        stones: activeStones.map((item) => ({
-          position: item.position,
-          symbol: item.rune.symbol,
-          name: item.rune.name,
-          chinese_name: item.rune.chineseName,
-          orientation: item.reversed ? '逆位' : '正位',
-          meaning: item.reversed ? item.rune.reversedMeaning : item.rune.uprightMeaning,
-        })),
-      },
-    })
+      divination.onSubmit({
+        prompt: question,
+        runes: {
+          spread_name: spread.name,
+          stones: nextStones.map((item) => ({
+            position: item.position,
+            symbol: item.rune.symbol,
+            name: item.rune.name,
+            chinese_name: item.rune.chineseName,
+            orientation: item.reversed ? '逆位' : '正位',
+            meaning: item.reversed ? item.rune.reversedMeaning : item.rune.uprightMeaning,
+          })),
+        },
+      })
+    }, 360)
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -80,9 +86,7 @@ export default function RunesPage() {
     }
   }
 
-  const promptSummary = stones.length
-    ? `${drawnSpreadName || currentSpread.name} · ${stones.map((s) => `${s.rune.symbol}${s.rune.name}${s.reversed ? '(逆)' : ''}`).join(' ')}`
-    : prompt.trim() || '北欧卢恩神谕'
+  const fallbackSummary = prompt.trim() || '北欧卢恩神谕'
 
   return (
     <DivinationWorkspace
@@ -92,7 +96,7 @@ export default function RunesPage() {
       icon={CONFIG.icon}
       result={divination.result}
       error={divination.error}
-      loading={divination.loading}
+      loading={divination.loading || drawing}
       resultLoading={divination.resultLoading}
       streaming={divination.streaming}
       elapsedMs={divination.elapsedMs}
@@ -103,60 +107,10 @@ export default function RunesPage() {
       onStop={divination.stop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}
-      submitLabel={stones.length > 0 ? '解读卢恩神谕' : '抽取符文石并解读'}
-      promptSummary={submittedSummary || promptSummary}
+      submitLabel={drawing ? '正在抽取符文石…' : '抽取卢恩符文'}
+      promptSummary={submittedSummary || fallbackSummary}
     >
-      {/* 阵型选择 */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium">选择符文阵型</Label>
-        <div className="grid grid-cols-1 gap-2">
-          {RUNE_SPREADS.map((spread) => {
-            const active = spread.id === currentSpread.id
-            return (
-              <button
-                key={spread.id}
-                type="button"
-                onClick={() => handleSpreadChange(spread.id)}
-                className={`rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
-                  active
-                    ? 'border-primary bg-primary/10 text-foreground'
-                    : 'border-border/80 bg-muted/25 hover:border-primary/40 text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold">{spread.name}</span>
-                  <span className="text-[10px] font-mono-data px-1.5 py-0.5 rounded bg-background/70 text-muted-foreground">
-                    {spread.positions.length} 枚符文石
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1">{spread.description}</p>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* 逆位开关 */}
-      <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5">
-        <div className="space-y-0.5">
-          <Label htmlFor="runes-reversed" className="text-xs font-medium cursor-pointer">
-            启用逆位（Merkstave）
-          </Label>
-          <p className="text-[11px] text-muted-foreground">
-            对称符文（如 Gebo ᚷ、Isa ᛁ、Sowilo ᛊ 等 9 枚）遵循传统始终为正位
-          </p>
-        </div>
-        <Switch
-          id="runes-reversed"
-          checked={allowReversed}
-          onCheckedChange={(checked) => {
-            setAllowReversed(checked)
-            setStones([])
-          }}
-        />
-      </div>
-
-      {/* 提问输入 */}
+      {/* 1. 提问置顶 */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="runes-prompt" className="text-sm font-medium">
@@ -190,43 +144,93 @@ export default function RunesPage() {
         </div>
       </div>
 
-      {/* 符文石抽取与展示 */}
-      <div className="rounded-xl border border-border/80 bg-muted/30 p-3.5 space-y-3">
+      {/* 2. 紧凑一行阵型胶囊 + 逆位折叠设置 */}
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <Gem className="h-3.5 w-3.5 text-primary" />
-            <span>{stones.length > 0 ? '已抽出的符文石' : '符文袋（古老弗萨克 24 符）'}</span>
-          </div>
-          <Button
+          <Label className="text-xs font-medium text-muted-foreground">符文阵型</Label>
+          <button
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleDraw}
-            className="h-8 rounded-lg gap-1.5 text-xs"
+            onClick={() => setShowAdvanced((v) => !v)}
+            aria-expanded={showAdvanced}
+            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
           >
-            {stones.length > 0 ? (
-              <>
-                <RotateCcw className="h-3.5 w-3.5" />
-                重新抽取
-              </>
-            ) : (
-              <>
-                <Shuffle className="h-3.5 w-3.5" />
-                抽取符文石
-              </>
-            )}
-          </Button>
+            <SlidersHorizontal className="h-3 w-3" />
+            <span>{allowReversed ? '启用逆位' : '仅正位'}</span>
+          </button>
         </div>
 
-        {stones.length > 0 ? (
-          <div className="grid grid-cols-1 gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {RUNE_SPREADS.map((spread) => {
+            const active = spread.id === currentSpread.id
+            return (
+              <button
+                key={spread.id}
+                type="button"
+                onClick={() => setSpreadId(spread.id)}
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-primary/65 bg-primary/15 text-primary'
+                    : 'border-border/80 bg-muted/30 text-foreground/75 hover:border-primary/40 hover:text-foreground'
+                }`}
+              >
+                {SPREAD_SHORT_LABELS[spread.id] ?? spread.name}
+              </button>
+            )
+          })}
+        </div>
+
+        {showAdvanced && (
+          <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5">
+            <div className="space-y-0.5 pr-2">
+              <Label htmlFor="runes-reversed" className="text-xs font-medium cursor-pointer">
+                启用逆位（Merkstave）
+              </Label>
+              <p className="text-[11px] text-muted-foreground">
+                9 枚对称符文遵循传统始终为正位
+              </p>
+            </div>
+            <Switch
+              id="runes-reversed"
+              checked={allowReversed}
+              onCheckedChange={setAllowReversed}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* 3. 抽取动画与错峰浮现的符文石 */}
+      {drawing ? (
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex items-center justify-center gap-2.5 text-xs text-primary">
+          <Gem className="h-4 w-4 animate-pulse" />
+          <span>正在从符文袋抽取 {currentSpread.positions.length} 枚古北欧符文石…</span>
+        </div>
+      ) : stones.length > 0 && (
+        <div className="rounded-xl border border-border/80 bg-muted/30 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <Gem className="h-3.5 w-3.5 text-primary" />
+              <span>本次抽出 · {drawnSpreadName}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={divination.loading || divination.streaming || drawing}
+              className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline underline-offset-4 disabled:opacity-50"
+            >
+              <RotateCcw className="h-3 w-3" />
+              重抽符文
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-1.5">
             {stones.map((item, idx) => (
               <div
-                key={`${item.rune.id}-${idx}`}
-                className="flex items-start gap-3 rounded-xl border border-border/70 bg-card px-3 py-2.5"
+                key={`${drawSeq}-${item.rune.id}-${idx}`}
+                style={{ animationDelay: `${idx * 90}ms` }}
+                className="animate-card-reveal flex items-start gap-2.5 rounded-xl border border-border/70 bg-card px-3 py-2"
               >
                 <div
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-2xl font-serif-display ${
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-xl font-serif-display ${
                     item.reversed
                       ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 rotate-180'
                       : 'border-primary/35 bg-primary/10 text-primary'
@@ -234,7 +238,7 @@ export default function RunesPage() {
                 >
                   {item.rune.symbol}
                 </div>
-                <div className="min-w-0 flex-1 space-y-0.5">
+                <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-[11px] text-muted-foreground">{item.position}</span>
                     <span className="text-xs font-semibold text-foreground">
@@ -250,19 +254,15 @@ export default function RunesPage() {
                       {item.reversed ? '逆位' : '正位'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
                     {item.reversed ? item.rune.reversedMeaning : item.rune.uprightMeaning}
                   </p>
                 </div>
               </div>
             ))}
           </div>
-        ) : (
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            点击「抽取符文石」从 24 枚古北欧符文石中随机抽取 {currentSpread.positions.length} 枚，或直接点击下方按钮抽取并解读。
-          </p>
-        )}
-      </div>
+        </div>
+      )}
     </DivinationWorkspace>
   )
 }

@@ -1,5 +1,4 @@
-import { KeyboardEvent, useState } from 'react'
-import { Button } from '@/components/ui/button'
+import { KeyboardEvent, useEffect, useRef, useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
@@ -13,7 +12,7 @@ import {
   drawTarotSpread,
   getSuitLabel,
 } from '@/lib/tarot'
-import { RotateCcw, Shuffle, Sparkles } from 'lucide-react'
+import { RotateCcw, SlidersHorizontal, Sparkles } from 'lucide-react'
 
 const CONFIG = getDivinationOption('tarot')!
 
@@ -24,58 +23,67 @@ const QUICK_PROMPTS = [
   '当下最需要留意的人或事是什么？',
 ]
 
+const SPREAD_SHORT_LABELS: Record<string, string> = {
+  three_time: '圣三角 · 3张',
+  single: '单张指引',
+  love: '情感 · 3张',
+  choice: '二选一 · 5张',
+}
+
 export default function TarotPage() {
   const [prompt, setPrompt] = useLocalStorage('prompt', '')
   const [spreadId, setSpreadId] = useLocalStorage('tarot_spread_id', 'three_time')
   const [allowReversed, setAllowReversed] = useLocalStorage('tarot_allow_reversed', true)
   const [majorOnly, setMajorOnly] = useLocalStorage('tarot_major_only', false)
+  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [drawSeq, setDrawSeq] = useState(0)
+  const [shuffling, setShuffling] = useState(false)
   const [drawnCards, setDrawnCards] = useState<DrawnTarotCard[]>([])
   const [drawnSpreadName, setDrawnSpreadName] = useState('')
   const [submittedSummary, setSubmittedSummary] = useState('')
+  const timerRef = useRef<number | null>(null)
   const divination = useDivination('tarot')
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    }
+  }, [])
 
   const currentSpread = TAROT_SPREADS.find((s) => s.id === spreadId) ?? TAROT_SPREADS[0]
 
-  const handleSpreadChange = (nextId: string) => {
-    setSpreadId(nextId)
-    setDrawnCards([])
-    setDrawnSpreadName('')
-  }
-
-  const handleDraw = () => {
-    const { spread, cards } = drawTarotSpread(spreadId, allowReversed, majorOnly)
-    setDrawnCards(cards)
-    setDrawnSpreadName(spread.name)
-    return { spread, cards }
-  }
-
+  // 一键洗牌抽牌（带微动画）并立刻开始解牌
   const handleSubmit = () => {
+    if (shuffling) return
     const question = prompt.trim() || '我的财务状况如何'
-    let activeCards = drawnCards
-    let activeSpreadName = drawnSpreadName || currentSpread.name
+    setShuffling(true)
 
-    if (activeCards.length !== currentSpread.positions.length) {
-      const drawn = handleDraw()
-      activeCards = drawn.cards
-      activeSpreadName = drawn.spread.name
-    }
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current)
+    timerRef.current = window.setTimeout(() => {
+      timerRef.current = null
+      const { spread, cards } = drawTarotSpread(spreadId, allowReversed, majorOnly)
+      setShuffling(false)
+      setDrawSeq((n) => n + 1)
+      setDrawnCards(cards)
+      setDrawnSpreadName(spread.name)
 
-    const summarySnapshot = `${activeSpreadName} · ${activeCards.map((c) => `${c.card.name}(${c.reversed ? '逆' : '正'})`).join(' / ')}`
-    setSubmittedSummary(summarySnapshot)
+      const summarySnapshot = `${spread.name} · ${cards.map((c) => `${c.card.name}(${c.reversed ? '逆' : '正'})`).join(' / ')}`
+      setSubmittedSummary(summarySnapshot)
 
-    divination.onSubmit({
-      prompt: question,
-      tarot: {
-        spread_name: activeSpreadName,
-        cards: activeCards.map((item) => ({
-          position: item.position,
-          name: item.card.name,
-          english_name: item.card.englishName,
-          orientation: item.reversed ? '逆位' : '正位',
-          keywords: item.reversed ? item.card.reversedKeywords : item.card.uprightKeywords,
-        })),
-      },
-    })
+      divination.onSubmit({
+        prompt: question,
+        tarot: {
+          spread_name: spread.name,
+          cards: cards.map((item) => ({
+            position: item.position,
+            name: item.card.name,
+            english_name: item.card.englishName,
+            orientation: item.reversed ? '逆位' : '正位',
+            keywords: item.reversed ? item.card.reversedKeywords : item.card.uprightKeywords,
+          })),
+        },
+      })
+    }, 360)
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -85,9 +93,7 @@ export default function TarotPage() {
     }
   }
 
-  const cardsSummary = drawnCards.length
-    ? `${drawnSpreadName || currentSpread.name} · ${drawnCards.map((c) => `${c.card.name}(${c.reversed ? '逆' : '正'})`).join(' / ')}`
-    : prompt.trim() || '我的财务状况如何'
+  const fallbackSummary = prompt.trim() || '我的财务状况如何'
 
   return (
     <DivinationWorkspace
@@ -97,7 +103,7 @@ export default function TarotPage() {
       icon={CONFIG.icon}
       result={divination.result}
       error={divination.error}
-      loading={divination.loading}
+      loading={divination.loading || shuffling}
       resultLoading={divination.resultLoading}
       streaming={divination.streaming}
       elapsedMs={divination.elapsedMs}
@@ -108,72 +114,10 @@ export default function TarotPage() {
       onStop={divination.stop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}
-      submitLabel={drawnCards.length > 0 ? '解读已抽牌阵' : '洗牌抽牌并解读'}
-      promptSummary={submittedSummary || cardsSummary}
+      submitLabel={shuffling ? '正在洗牌抽牌…' : '抽取塔罗牌'}
+      promptSummary={submittedSummary || fallbackSummary}
     >
-      {/* 牌阵选择 */}
-      <div className="space-y-2">
-        <Label className="text-sm font-medium">选择牌阵</Label>
-        <div className="grid grid-cols-2 gap-2">
-          {TAROT_SPREADS.map((spread) => {
-            const active = spread.id === currentSpread.id
-            return (
-              <button
-                key={spread.id}
-                type="button"
-                onClick={() => handleSpreadChange(spread.id)}
-                className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
-                  active
-                    ? 'border-primary bg-primary/10 text-foreground'
-                    : 'border-border/80 bg-muted/25 hover:border-primary/40 text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-xs font-semibold truncate">{spread.name}</span>
-                  <span className="text-[10px] font-mono-data px-1.5 py-0.5 rounded bg-background/70 text-muted-foreground shrink-0">
-                    {spread.positions.length}张
-                  </span>
-                </div>
-                <p className="text-[11px] text-muted-foreground mt-1 line-clamp-1">
-                  {spread.description}
-                </p>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* 抽牌选项 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5">
-        <div className="flex items-center gap-2">
-          <Switch
-            id="tarot-reversed"
-            checked={allowReversed}
-            onCheckedChange={(checked) => {
-              setAllowReversed(checked)
-              setDrawnCards([])
-            }}
-          />
-          <Label htmlFor="tarot-reversed" className="text-xs cursor-pointer">
-            启用逆位
-          </Label>
-        </div>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="tarot-major-only"
-            checked={majorOnly}
-            onCheckedChange={(checked) => {
-              setMajorOnly(checked)
-              setDrawnCards([])
-            }}
-          />
-          <Label htmlFor="tarot-major-only" className="text-xs cursor-pointer">
-            仅 22 张大阿卡纳
-          </Label>
-        </div>
-      </div>
-
-      {/* 提问输入 */}
+      {/* 1. 提问置顶（第一视觉焦点） */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="tarot-prompt" className="text-sm font-medium">
@@ -207,53 +151,112 @@ export default function TarotPage() {
         </div>
       </div>
 
-      {/* 洗牌抽牌与牌面预览 */}
-      <div className="rounded-xl border border-border/80 bg-muted/30 p-3.5 space-y-3">
+      {/* 2. 紧凑一行牌阵胶囊 + 可折叠高级设置 */}
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span>{drawnCards.length > 0 ? '已抽出的真实牌面' : '洗牌区（支持先抽牌再解牌）'}</span>
-          </div>
-          <Button
+          <Label className="text-xs font-medium text-muted-foreground">牌阵</Label>
+          <button
             type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleDraw}
-            className="h-8 rounded-lg gap-1.5 text-xs"
+            onClick={() => setShowAdvanced((v) => !v)}
+            aria-expanded={showAdvanced}
+            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
           >
-            {drawnCards.length > 0 ? (
-              <>
-                <RotateCcw className="h-3.5 w-3.5" />
-                重新洗牌
-              </>
-            ) : (
-              <>
-                <Shuffle className="h-3.5 w-3.5" />
-                洗牌抽牌
-              </>
-            )}
-          </Button>
+            <SlidersHorizontal className="h-3 w-3" />
+            <span>
+              {allowReversed ? '含逆位' : '仅正位'}
+              {majorOnly ? ' · 仅大牌' : ''}
+            </span>
+          </button>
         </div>
 
-        {drawnCards.length > 0 ? (
-          <div className="grid grid-cols-1 gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {TAROT_SPREADS.map((spread) => {
+            const active = spread.id === currentSpread.id
+            return (
+              <button
+                key={spread.id}
+                type="button"
+                onClick={() => setSpreadId(spread.id)}
+                className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  active
+                    ? 'border-primary/65 bg-primary/15 text-primary'
+                    : 'border-border/80 bg-muted/30 text-foreground/75 hover:border-primary/40 hover:text-foreground'
+                }`}
+              >
+                {SPREAD_SHORT_LABELS[spread.id] ?? spread.name}
+              </button>
+            )
+          })}
+        </div>
+
+        {showAdvanced && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/25 px-3.5 py-2.5">
+            <div className="flex items-center gap-2">
+              <Switch
+                id="tarot-reversed"
+                checked={allowReversed}
+                onCheckedChange={setAllowReversed}
+              />
+              <Label htmlFor="tarot-reversed" className="text-xs cursor-pointer">
+                启用逆位
+              </Label>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch
+                id="tarot-major-only"
+                checked={majorOnly}
+                onCheckedChange={setMajorOnly}
+              />
+              <Label htmlFor="tarot-major-only" className="text-xs cursor-pointer">
+                仅 22 张大阿卡纳
+              </Label>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* 3. 洗牌动画与抽牌后错峰展开的真实牌面 */}
+      {shuffling ? (
+        <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex items-center justify-center gap-2.5 text-xs text-primary">
+          <Sparkles className="h-4 w-4 animate-spin" />
+          <span>正在真随机洗牌并抽取 {currentSpread.positions.length} 张塔罗牌…</span>
+        </div>
+      ) : drawnCards.length > 0 && (
+        <div className="rounded-xl border border-border/80 bg-muted/30 p-3 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span>本次抽出 · {drawnSpreadName}</span>
+            </div>
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={divination.loading || divination.streaming || shuffling}
+              className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline underline-offset-4 disabled:opacity-50"
+            >
+              <RotateCcw className="h-3 w-3" />
+              换牌重测
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-1.5">
             {drawnCards.map((item, idx) => (
               <div
-                key={`${item.card.id}-${idx}`}
-                className="flex items-start justify-between gap-3 rounded-xl border border-border/70 bg-card px-3 py-2.5"
+                key={`${drawSeq}-${item.card.id}-${idx}`}
+                style={{ animationDelay: `${idx * 90}ms` }}
+                className="animate-card-reveal flex items-start justify-between gap-2.5 rounded-xl border border-border/70 bg-card px-3 py-2"
               >
                 <div className="flex items-start gap-2.5 min-w-0">
                   <div
-                    className={`flex h-10 w-8 shrink-0 flex-col items-center justify-center rounded-lg border text-[11px] font-mono-data font-semibold ${
+                    className={`flex h-9 w-7 shrink-0 items-center justify-center rounded-lg border text-[11px] font-mono-data font-semibold ${
                       item.reversed
                         ? 'border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 rotate-180'
                         : 'border-primary/35 bg-primary/10 text-primary'
                     }`}
-                    title={item.reversed ? '逆位' : '正位'}
                   >
-                    <span>{item.card.numeral}</span>
+                    {item.card.numeral}
                   </div>
-                  <div className="min-w-0 space-y-0.5">
+                  <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] text-muted-foreground">
                         {idx + 1}. {item.position}
@@ -271,7 +274,7 @@ export default function TarotPage() {
                         {item.reversed ? '逆位' : '正位'}
                       </span>
                     </div>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                    <p className="text-[11px] text-muted-foreground leading-relaxed mt-0.5">
                       {item.reversed ? item.card.reversedKeywords : item.card.uprightKeywords}
                     </p>
                   </div>
@@ -282,12 +285,8 @@ export default function TarotPage() {
               </div>
             ))}
           </div>
-        ) : (
-          <p className="text-xs text-muted-foreground leading-relaxed">
-            静心默念问题后点击「洗牌抽牌」查看真实抽出的 {currentSpread.positions.length} 张牌面，或直接点击下方按钮自动洗牌并开始解读。
-          </p>
-        )}
-      </div>
+        </div>
+      )}
     </DivinationWorkspace>
   )
 }

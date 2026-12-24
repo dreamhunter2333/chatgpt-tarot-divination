@@ -470,3 +470,24 @@ ins.adsbygoogle:not([data-manual-ad="true"]) {
 body {
   padding-bottom: 0 !important;
 }
+
+@keyframes divinationReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-card-reveal {
+  animation: divinationReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-reveal {
+    animation: none;
+  }
+}
