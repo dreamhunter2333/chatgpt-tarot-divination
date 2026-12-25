@@ -107,4 +107,11 @@ describe('Human Design Engine', () => {
     expect(chart!.profile).toMatch(/^[1-6]\/[1-6]$/)
     expect(chart!.summary).toContain('能量类型')
   })
+
+  it('solves exact 88-degree solar arc for Design epoch (2000-09-22T18:00 Beijing -> 2/4)', () => {
+    const chart = calculateHumanDesign('2000-09-22T18:00', PRESET_CITIES[0])
+    expect(chart).not.toBeNull()
+    expect(chart!.profile).toBe('2/4')
+    expect(chart!.designSun).toEqual({ gate: 15, line: 4 })
+  })
 })

@@ -130,6 +130,7 @@ export function ShareImageDialog({
         <div className="inline-flex rounded-lg border border-border/80 bg-card p-0.5 mx-auto sm:mx-0">
           <button
             type="button"
+            aria-pressed={layout === 'long'}
             onClick={() => setLayout('long')}
             className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
               layout === 'long'
@@ -142,6 +143,7 @@ export function ShareImageDialog({
           </button>
           <button
             type="button"
+            aria-pressed={layout === 'poster'}
             onClick={() => setLayout('poster')}
             className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
               layout === 'poster'

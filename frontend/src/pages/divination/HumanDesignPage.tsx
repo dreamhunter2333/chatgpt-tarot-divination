@@ -183,9 +183,9 @@ export default function HumanDesignPage() {
       </div>
 
       <div className="space-y-1.5">
-        <Label className="text-xs text-muted-foreground">出生城市</Label>
+        <Label htmlFor="hd-city" className="text-xs text-muted-foreground">出生城市</Label>
         <Select value={cityId} onValueChange={setCityId}>
-          <SelectTrigger className="h-10">
+          <SelectTrigger id="hd-city" className="h-10">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -284,6 +284,31 @@ export default function HumanDesignPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* 键盘可操作的九大能量中心快速查看按钮 */}
+          <div className="flex flex-wrap gap-1 pt-1 border-t border-border/50">
+            {(Object.keys(HD_CENTERS) as CenterId[]).map((cid) => {
+              const defined = chart.definedCenters.includes(cid)
+              const active = selectedCenter === cid
+              return (
+                <button
+                  key={cid}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setSelectedCenter(active ? null : cid)}
+                  className={`rounded-full border px-2 py-0.5 text-[10px] transition-colors ${
+                    active
+                      ? 'border-primary bg-primary text-primary-foreground font-medium'
+                      : defined
+                        ? 'border-primary/40 bg-primary/10 text-primary'
+                        : 'border-border/75 bg-card text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {HD_CENTERS[cid].name.replace('中心', '')}
+                </button>
+              )
+            })}
           </div>
 
           {selectedCenter && (

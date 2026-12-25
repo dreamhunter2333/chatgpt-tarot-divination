@@ -609,7 +609,7 @@ async function generatePosterDataUrl({
   y += 64
   ctx.fillStyle = palette.fg
   ctx.font = `700 46px ${serif}`
-  ctx.fillText(title, contentX, y)
+  ctx.fillText(title, contentX, y, contentW)
 
   y += 28
   if (subtitle?.trim()) {
@@ -669,7 +669,8 @@ async function generatePosterDataUrl({
       const lines = wrapText(ctx, item.text, contentW)
       for (const line of lines) {
         if (y + 40 > maxBodyY) {
-          ctx.fillText(`${line.slice(0, Math.max(1, line.length - 1))}…`, contentX, y)
+          const chars = Array.from(line)
+          ctx.fillText(`${chars.slice(0, Math.max(1, chars.length - 1)).join('')}…`, contentX, y)
           y = maxBodyY + 10
           break
         }

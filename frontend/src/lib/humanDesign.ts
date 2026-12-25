@@ -120,15 +120,52 @@ export function longitudeToGateLine(longitude: number): { gate: number; line: nu
   return { gate: MANDALA_GATES[gateIdx], line }
 }
 
-function shiftDateTimeByDays(datetimeStr: string, deltaDays: number): string {
+function parseUtcTimestamp(datetimeStr: string): number | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(datetimeStr.trim())
-  if (!m) return datetimeStr
-  const dt = new Date(
-    Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]))
-  )
-  dt.setUTCDate(dt.getUTCDate() + deltaDays)
+  if (!m) return null
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(m[4]), Number(m[5]))
+}
+
+function formatUtcTimestamp(ms: number): string {
+  const dt = new Date(ms)
   const pad = (n: number) => String(n).padStart(2, '0')
   return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}T${pad(dt.getUTCHours())}:${pad(dt.getUTCMinutes())}`
+}
+
+/**
+ * 计算平月球北交点黄经（Meeus 标准公式），用于补齐人类图南北交点闸门激活
+ */
+function getMeanNorthNodeLongitude(utcMs: number): number {
+  const jd = utcMs / 86400000 + 2440587.5
+  const T = (jd - 2451545.0) / 36525.0
+  const omega = 125.04452 - 1934.136261 * T + 0.0020708 * T * T + (T * T * T) / 450000
+  return ((omega % 360) + 360) % 360
+}
+
+/**
+ * 通过迭代法精确求解太阳位于出生太阳黄经前 88° 的设计历元时刻（误差 < 0.01°）
+ */
+function solveDesignDateTime(
+  birthDateTime: string,
+  birthSunLon: number,
+  city: CityLocation
+): string {
+  const birthMs = parseUtcTimestamp(birthDateTime)
+  if (birthMs === null) return birthDateTime
+  const targetLon = ((birthSunLon - 88) % 360 + 360) % 360
+  // 初始估计：按太阳平均日行 0.985647° 约退行 89.28 天
+  let guessMs = birthMs - Math.round((88 / 0.985647) * 86400000)
+
+  for (let iter = 0; iter < 6; iter++) {
+    const chart = calculateNatalChart(formatUtcTimestamp(guessMs), city)
+    if (!chart) break
+    const curLon = chart.planets[0].longitude
+    // 有符号角差（-180..+180）：正值表示当前太阳仍在目标之后，需要继续往前移
+    let diff = ((curLon - targetLon + 540) % 360) - 180
+    if (Math.abs(diff) < 0.01) break
+    guessMs -= Math.round((diff / 0.985647) * 86400000)
+  }
+  return formatUtcTimestamp(guessMs)
 }
 
 export interface HumanDesignChart {
@@ -152,12 +189,14 @@ export function calculateHumanDesign(
   city: CityLocation
 ): HumanDesignChart | null {
   const pChart = calculateNatalChart(birthdayDateTime, city)
-  // 人类图设计层（Design）约为出生前太阳退行 88°（约 88 天前）
-  const dChart = calculateNatalChart(shiftDateTimeByDays(birthdayDateTime, -88), city)
-  if (!pChart || !dChart) return null
+  if (!pChart) return null
+  // 按精确太阳黄经回溯 88° 求解设计历元（Design）
+  const designDateTime = solveDesignDateTime(birthdayDateTime, pChart.planets[0].longitude, city)
+  const dChart = calculateNatalChart(designDateTime, city)
+  if (!dChart) return null
 
   const activeGates = new Set<number>()
-  const collect = (planets: typeof pChart.planets) => {
+  const collect = (planets: typeof pChart.planets, dtStr: string) => {
     for (const pl of planets) {
       activeGates.add(longitudeToGateLine(pl.longitude).gate)
     }
@@ -166,9 +205,16 @@ export function calculateHumanDesign(
     if (sun) {
       activeGates.add(longitudeToGateLine((sun.longitude + 180) % 360).gate)
     }
+    // 补齐南北交点闸门激活
+    const ms = parseUtcTimestamp(dtStr)
+    if (ms !== null) {
+      const northNode = getMeanNorthNodeLongitude(ms)
+      activeGates.add(longitudeToGateLine(northNode).gate)
+      activeGates.add(longitudeToGateLine((northNode + 180) % 360).gate)
+    }
   }
-  collect(pChart.planets)
-  collect(dChart.planets)
+  collect(pChart.planets, birthdayDateTime)
+  collect(dChart.planets, designDateTime)
 
   const personalitySun = longitudeToGateLine(pChart.planets[0].longitude)
   const designSun = longitudeToGateLine(dChart.planets[0].longitude)
@@ -233,13 +279,26 @@ export function calculateHumanDesign(
     notSelfTheme = '愤怒'
   }
 
-  // 内在权威优先级：情绪 > 荐骨 > 直觉(脾) > 意志力 > G中心 > 无内在权威(月亮/环境)
-  let authority = '环境 / 月亮周期权威'
-  if (definedSet.has('solar')) authority = '情绪权威（穿越情绪波浪、等清明再决定）'
-  else if (definedSet.has('sacral')) authority = '荐骨权威（听从当下腹部的“嗯哼/不想”直觉回应）'
-  else if (definedSet.has('spleen')) authority = '直觉权威（信任一闪而过的当下直觉与身体预警）'
-  else if (definedSet.has('heart')) authority = '意志力权威（问自己内心是否真正想要并愿意承诺）'
-  else if (definedSet.has('g')) authority = '自我投射权威（通过与信任的人倾诉听见真实声音）'
+  // 内在权威优先级（严格校验中心连通性）：
+  // 情绪 > 荐骨 > 直觉(脾) > 意志力(心连喉或心连G) > 自我投射(G连喉) > 环境/月亮周期
+  const isDirectlyConnected = (a: CenterId, b: CenterId) =>
+    Boolean(adjacency.get(a)?.has(b))
+
+  let authority = definedSet.size === 0 ? '月亮周期权威（重大决定静候 28 天周期）' : '环境权威（在合适环境与信任伙伴对话中理清方向）'
+  if (definedSet.has('solar')) {
+    authority = '情绪权威（穿越情绪波浪、等清明再决定）'
+  } else if (definedSet.has('sacral')) {
+    authority = '荐骨权威（听从当下腹部的“嗯哼/不想”直觉回应）'
+  } else if (definedSet.has('spleen')) {
+    authority = '直觉权威（信任一闪而过的当下直觉与身体预警）'
+  } else if (
+    definedSet.has('heart') &&
+    (isDirectlyConnected('heart', 'throat') || isDirectlyConnected('heart', 'g'))
+  ) {
+    authority = '意志力权威（问自己内心是否真正想要并愿意承诺）'
+  } else if (definedSet.has('g') && isDirectlyConnected('g', 'throat')) {
+    authority = '自我投射权威（通过与信任的人倾诉听见真实声音）'
+  }
 
   const allCenters = Object.keys(HD_CENTERS) as CenterId[]
   const definedCenters = allCenters.filter((c) => definedSet.has(c))
