@@ -1,7 +1,6 @@
 import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  CATEGORY_LABELS,
   CATEGORY_TONES,
   DIVINATION_CATEGORIES,
   DIVINATION_OPTIONS,
@@ -14,6 +13,7 @@ import { extractMarkdownSummary } from '@/lib/textSummary'
 import { useTodayAlmanac } from '@/hooks/useTodayAlmanac'
 import { useBirthProfile } from '@/hooks/useBirthProfile'
 import { getDailyPersonalInsight } from '@/lib/dailyFortune'
+import { useI18n } from '@/lib/i18n'
 import { AstrolabeOrnament } from '@/components/AstrolabeOrnament'
 import { Button } from '@/components/ui/button'
 import { prefetchRoute } from '@/lib/routePrefetch'
@@ -38,6 +38,7 @@ export default function MarketPage() {
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const almanac = useTodayAlmanac()
   const { birthDate } = useBirthProfile()
+  const { t, categoryLabel, sceneMeta, divinationMeta } = useI18n()
 
   const personalDaily = useMemo(
     () => (almanac ? getDailyPersonalInsight(birthDate, almanac.pillars) : null),
@@ -101,10 +102,10 @@ export default function MarketPage() {
 
           <div className="space-y-1.5">
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-semibold tracking-tight text-foreground leading-snug">
-              观星问卜，以象启思
+              {t.heroTitle}
             </h1>
             <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-              融汇东西方 {DIVINATION_OPTIONS.length} 门传统与现代占卜术。择一术静心起卦，解卦卷轴将逐段流式展开。
+              {t.heroSubtitle(DIVINATION_OPTIONS.length)}
             </p>
           </div>
 
@@ -162,7 +163,7 @@ export default function MarketPage() {
               className="h-10 px-4 gap-2 rounded-xl text-sm font-medium"
             >
               <Sparkles className="h-4 w-4" />
-              抽取塔罗牌
+              {t.heroCtaTarot}
             </Button>
             <Button
               type="button"
@@ -171,7 +172,7 @@ export default function MarketPage() {
               className="h-10 px-4 gap-2 rounded-xl text-sm"
             >
               <Orbit className="h-4 w-4" />
-              紫微排盘
+              {t.heroCtaZiwei}
             </Button>
             <Button
               type="button"
@@ -180,7 +181,7 @@ export default function MarketPage() {
               className="h-10 px-4 gap-2 rounded-xl text-sm"
             >
               <Sun className="h-4 w-4" />
-              本命星盘
+              {t.heroCtaAstrology}
             </Button>
           </div>
         </div>
@@ -191,6 +192,7 @@ export default function MarketPage() {
         {DIVINATION_SCENES.map((scene) => {
           const active = activeScene === scene.key
           const count = DIVINATION_OPTIONS.filter((o) => o.scenes.includes(scene.key)).length
+          const sMeta = sceneMeta(scene.key)
           return (
             <button
               key={scene.key}
@@ -207,13 +209,13 @@ export default function MarketPage() {
             >
               <div className="flex items-center justify-between gap-1">
                 <span className={`text-sm font-semibold ${active ? 'text-primary' : 'text-foreground'}`}>
-                  {scene.label}
+                  {sMeta.label}
                 </span>
                 <span className="text-[10px] font-mono-data text-muted-foreground">
-                  {count}门
+                  {count}
                 </span>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{scene.hint}</p>
+              <p className="text-[11px] text-muted-foreground mt-0.5 truncate">{sMeta.hint}</p>
             </button>
           )
         })}
@@ -255,7 +257,7 @@ export default function MarketPage() {
                       : 'border-border/80 bg-card text-foreground/75 hover:border-primary/45 hover:text-foreground'
                   }`}
                 >
-                  <span>{cat.label}</span>
+                  <span>{categoryLabel(cat.key)}</span>
                   <span
                     className={`text-[10px] font-mono-data ${
                       active ? 'text-primary/85' : 'text-muted-foreground'
@@ -306,6 +308,7 @@ export default function MarketPage() {
               const Icon = option.icon
               const path = `/divination/${option.key}`
               const tone = CATEGORY_TONES[option.category]
+              const meta = divinationMeta(option)
               return (
                 <button
                   key={option.key}
@@ -325,16 +328,16 @@ export default function MarketPage() {
                       <span
                         className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${tone.badge}`}
                       >
-                        {option.badge}
+                        {meta.badge}
                       </span>
                     </div>
 
                     <div className="space-y-1">
                       <h2 className="font-serif-display text-base font-semibold text-foreground group-hover:text-primary transition-colors">
-                        {option.title}
+                        {meta.title}
                       </h2>
                       <p className="text-xs text-foreground/70 line-clamp-2 leading-relaxed">
-                        {option.description}
+                        {meta.description}
                       </p>
                     </div>
                   </div>
@@ -342,10 +345,10 @@ export default function MarketPage() {
                   <div className="mt-3.5 pt-2.5 border-t border-border/50 flex items-center justify-between text-[11px]">
                     <span className="inline-flex items-center gap-1.5 text-muted-foreground/85">
                       <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
-                      {CATEGORY_LABELS[option.category]}
+                      {categoryLabel(option.category)}
                     </span>
                     <span className="inline-flex items-center gap-1 font-medium text-primary">
-                      进入占卜
+                      {t.enterDivination}
                       <ArrowRight className="h-3 w-3 group-hover:translate-x-0.5 transition-transform" />
                     </span>
                   </div>

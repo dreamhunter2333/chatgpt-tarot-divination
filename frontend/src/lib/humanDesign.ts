@@ -205,10 +205,11 @@ export function calculateHumanDesign(
     if (sun) {
       activeGates.add(longitudeToGateLine((sun.longitude + 180) % 360).gate)
     }
-    // 补齐南北交点闸门激活
-    const ms = parseUtcTimestamp(dtStr)
-    if (ms !== null) {
-      const northNode = getMeanNorthNodeLongitude(ms)
+    // 补齐南北交点闸门激活（将城市当地时间扣除时区偏移转为 UTC 再算交点黄经）
+    const localMs = parseUtcTimestamp(dtStr)
+    if (localMs !== null) {
+      const utcMs = localMs - city.tzOffset * 3600000
+      const northNode = getMeanNorthNodeLongitude(utcMs)
       activeGates.add(longitudeToGateLine(northNode).gate)
       activeGates.add(longitudeToGateLine((northNode + 180) % 360).gate)
     }

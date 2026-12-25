@@ -8,6 +8,7 @@ import {
   ChevronDown,
   ChevronsUpDown,
   Compass,
+  Globe,
   History,
   LogIn,
   LogOut,
@@ -41,6 +42,7 @@ import { formatRateLimit } from '@/utils/rateLimit'
 import { prefetchRoute } from '@/lib/routePrefetch'
 import { useGlobalState } from '@/store'
 import { useIsMobile } from '@/hooks'
+import { LOCALE_OPTIONS, useI18n } from '@/lib/i18n'
 
 interface MainLayoutProps {
   children: ReactNode
@@ -52,6 +54,11 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const isMobile = useIsMobile()
   const { isDark, themePreset, setThemePreset, settings, setJwt, customOpenAISettings } =
     useGlobalState()
+  const { locale, setLocale, t, categoryLabel, themeMeta, divinationMeta } = useI18n()
+
+  useEffect(() => {
+    document.documentElement.lang = locale
+  }, [locale])
 
   const activeThemeMeta =
     THEME_PRESETS.find((t) => t.key === themePreset) ?? THEME_PRESETS[0]
@@ -230,16 +237,16 @@ export default function MainLayout({ children }: MainLayoutProps) {
     : null
   const currentDivination = currentDivinationKey ? getDivinationOption(currentDivinationKey) : null
   const mobileTitle = currentDivination
-    ? currentDivination.title
+    ? divinationMeta(currentDivination).title
     : pathname.startsWith('/history')
-      ? '占卜典录'
+      ? t.navHistory
       : pathname === '/settings'
-        ? 'API 设置'
+        ? t.navSettings
         : pathname === '/about'
-          ? '占卜典籍'
+          ? t.navEncyclopedia
           : pathname.startsWith('/login')
-            ? '账号登录'
-            : '灵枢占卜'
+            ? t.login
+            : t.brand
 
   const isHome = pathname === '/'
   const isDivinationRoute = pathname.startsWith('/divination')
@@ -311,7 +318,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </span>
             <div className="min-w-0">
               <div className="font-serif-display text-lg font-semibold tracking-tight text-foreground leading-tight">
-                灵枢占卜
+                {t.brand}
               </div>
               {todayLunar && (
                 <div className="text-[11px] text-muted-foreground font-mono-data mt-0.5 truncate">
@@ -334,7 +341,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
               }`}
             >
               <Compass className="h-4 w-4 shrink-0" />
-              观象台
+              {t.navObservatory}
             </Link>
             <Link
               to="/history"
@@ -345,7 +352,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
               }`}
             >
               <History className="h-4 w-4 shrink-0" />
-              占卜典录
+              {t.navHistory}
             </Link>
           </div>
 
@@ -356,8 +363,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
               type="text"
               value={sidebarQuery}
               onChange={(e) => setSidebarQuery(e.target.value)}
-              placeholder="快速查找术数…"
-              aria-label="快速查找术数"
+              placeholder={t.searchPlaceholder}
+              aria-label={t.searchPlaceholder}
               className="w-full h-8 rounded-lg border border-border/75 bg-background/70 pl-8 pr-7 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary/60 transition-colors"
             />
             {sidebarQuery && (
@@ -422,7 +429,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                       }`}
                     >
                       <span className="flex items-center gap-1.5">
-                        <span>{cat.label}</span>
+                        <span>{categoryLabel(cat.key)}</span>
                         <span className="font-mono-data text-[10px] opacity-70">{items.length}</span>
                       </span>
                       <ChevronDown
@@ -433,7 +440,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
                     </button>
                     {isOpen && (
                       <div className="space-y-0.5 pl-1">
-                        {items.map(({ key, label, icon: Icon }) => {
+                        {items.map((opt) => {
+                          const { key, icon: Icon } = opt
+                          const localized = divinationMeta(opt)
                           const path = `/divination/${key}`
                           const active = pathname === path
                           return (
@@ -454,7 +463,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
                                   active ? 'text-primary' : 'text-muted-foreground'
                                 }`}
                               />
-                              <span className="truncate">{label}</span>
+                              <span className="truncate">{localized.label}</span>
                             </Link>
                           )
                         })}
@@ -476,7 +485,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
               }`}
             >
               <BookOpen className="h-4 w-4 shrink-0" />
-              占卜典籍
+              {t.navEncyclopedia}
             </Link>
             <Link
               to="/settings"
@@ -487,7 +496,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
               }`}
             >
               <Settings className="h-4 w-4 shrink-0" />
-              API 设置
+              {t.navSettings}
             </Link>
           </div>
         </nav>
@@ -519,17 +528,18 @@ export default function MainLayout({ children }: MainLayoutProps) {
                       background: `linear-gradient(135deg, ${activeThemeMeta.swatchBg} 50%, ${activeThemeMeta.swatchAccent} 50%)`,
                     }}
                   />
-                  <span className="truncate">{activeThemeMeta.label}</span>
+                  <span className="truncate">{themeMeta(activeThemeMeta.key).label}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" side="top" className="w-52">
                 <DropdownMenuLabel className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
                   <Palette className="h-3.5 w-3.5" />
-                  意境配色皮肤
+                  {t.themeMenuTitle}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 {THEME_PRESETS.map((preset) => {
                   const selected = preset.key === themePreset
+                  const tMeta = themeMeta(preset.key)
                   return (
                     <DropdownMenuItem
                       key={preset.key}
@@ -544,9 +554,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
                           }}
                         />
                         <div className="min-w-0">
-                          <div className="text-xs font-medium leading-tight">{preset.label}</div>
+                          <div className="text-xs font-medium leading-tight">{tMeta.label}</div>
                           <div className="text-[10px] text-muted-foreground truncate">
-                            {preset.description}
+                            {tMeta.description}
                           </div>
                         </div>
                       </div>
@@ -554,6 +564,37 @@ export default function MainLayout({ children }: MainLayoutProps) {
                     </DropdownMenuItem>
                   )
                 })}
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t.languageMenuTitle}
+                  title={t.languageMenuTitle}
+                  className="h-9 w-9 text-muted-foreground hover:text-foreground shrink-0"
+                >
+                  <Globe className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" side="top" className="w-40">
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                  {t.languageMenuTitle}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {LOCALE_OPTIONS.map((opt) => (
+                  <DropdownMenuItem
+                    key={opt.key}
+                    onSelect={() => setLocale(opt.key)}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span>{opt.label}</span>
+                    {locale === opt.key && <Check className="h-3.5 w-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                ))}
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -709,6 +750,36 @@ export default function MainLayout({ children }: MainLayoutProps) {
                 <History className="h-5 w-5" />
               </Button>
             )}
+
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t.languageMenuTitle}
+                  className="h-10 w-10 text-muted-foreground"
+                >
+                  <Globe className="h-[18px] w-[18px]" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-40">
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
+                  {t.languageMenuTitle}
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {LOCALE_OPTIONS.map((opt) => (
+                  <DropdownMenuItem
+                    key={opt.key}
+                    onSelect={() => setLocale(opt.key)}
+                    className="flex items-center justify-between text-xs"
+                  >
+                    <span>{opt.label}</span>
+                    {locale === opt.key && <Check className="h-3.5 w-3.5 text-primary" />}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <DropdownMenu>
               <DropdownMenuTrigger asChild>

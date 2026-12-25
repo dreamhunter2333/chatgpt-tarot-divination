@@ -19,6 +19,7 @@ import {
   getDivinationOption,
 } from '@/config/constants'
 import { useGlobalState } from '@/store'
+import { useI18n } from '@/lib/i18n'
 import {
   AlertCircle,
   ArrowUp,
@@ -81,6 +82,7 @@ export function DivinationWorkspace({
 }: DivinationWorkspaceProps) {
   const navigate = useNavigate()
   const { readingStyle, setReadingStyle } = useGlobalState()
+  const { t, styleMeta, divinationMeta } = useI18n()
   const [shareOpen, setShareOpen] = useState(false)
   const [fullscreenOpen, setFullscreenOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<'input' | 'result'>('input')
@@ -88,6 +90,9 @@ export function DivinationWorkspace({
   const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
 
   const optionMeta = getDivinationOption(divinationType)
+  const localizedOption = optionMeta ? divinationMeta(optionMeta) : null
+  const displayTitle = localizedOption ? localizedOption.title : title
+  const displayDescription = localizedOption ? localizedOption.description : description
   const categoryTone = optionMeta ? CATEGORY_TONES[optionMeta.category] : null
   const quickFollowUps = optionMeta
     ? QUICK_FOLLOWUPS_BY_CATEGORY[optionMeta.category]
@@ -314,9 +319,9 @@ export function DivinationWorkspace({
           </div>
           <div>
             <h1 className="text-2xl xl:text-3xl font-semibold tracking-tight text-foreground">
-              {title}
+              {displayTitle}
             </h1>
-            <p className="text-sm text-muted-foreground mt-1">{description}</p>
+            <p className="text-sm text-muted-foreground mt-1">{displayDescription}</p>
           </div>
         </div>
 
@@ -328,7 +333,7 @@ export function DivinationWorkspace({
           className="gap-1.5 text-xs h-9 shrink-0"
         >
           <History className="h-3.5 w-3.5" />
-          历史典录
+          {t.historyBtn}
         </Button>
       </div>
 
@@ -386,8 +391,8 @@ export function DivinationWorkspace({
           {/* 解读风格切换 */}
           <div className="pt-2 border-t border-border/55 space-y-1.5">
             <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>解盘风格</span>
-              <span>{READING_STYLES.find((s) => s.key === readingStyle)?.hint}</span>
+              <span>{t.readingStyleLabel}</span>
+              <span>{styleMeta(readingStyle).hint}</span>
             </div>
             <div className="grid grid-cols-3 gap-1.5">
               {READING_STYLES.map((style) => {
@@ -403,7 +408,7 @@ export function DivinationWorkspace({
                         : 'border-border/75 bg-muted/25 text-foreground/75 hover:border-primary/40 hover:text-foreground'
                     }`}
                   >
-                    {style.label}
+                    {styleMeta(style.key).label}
                   </button>
                 )
               })}

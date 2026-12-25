@@ -45,6 +45,14 @@ READING_STYLE_PROMPTS = {
     ),
 }
 
+LOCALE_PROMPTS = {
+    "zh-TW": "\n\n【輸出語言要求】請全程使用自然流暢的繁體中文（台灣/香港常用書面用語）進行解讀與 Markdown 排版。",
+    "en": (
+        "\n\n[Output Language Requirement] Please write the entire reading in natural, idiomatic English "
+        "with clean Markdown formatting, translating classical terms clearly while preserving their authentic nuance."
+    ),
+}
+
 
 def is_valid_api_url(url: str) -> bool:
     try:
@@ -176,6 +184,9 @@ async def divination(
     style_suffix = READING_STYLE_PROMPTS.get((divination_body.reading_style or "").strip())
     if style_suffix:
         system_prompt = f"{system_prompt}{style_suffix}"
+    locale_suffix = LOCALE_PROMPTS.get((divination_body.locale or "").strip())
+    if locale_suffix:
+        system_prompt = f"{system_prompt}{locale_suffix}"
     conversation_messages = [{"role": "user", "content": prompt}, *conversation_history]
 
     # custom api key, model, base url, api style and temperature support
