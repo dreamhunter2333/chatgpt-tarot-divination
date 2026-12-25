@@ -257,7 +257,7 @@ export function calculateQimenChart(datetimeStr: string): QimenChart | null {
     }
   }
 
-  // 4. 转盘排八门（值使随时支）
+  // 4. 转盘排八门（值使随时支按阴阳遁步数落宫；转盘奇门中八门随圆盘恒顺时针排布）
   const zhiShiTargetRaw = isYang
     ? ((xunPalaceRaw - 1 + xunOffset) % 9) + 1
     : (((xunPalaceRaw - 1 - xunOffset) % 9) + 9) % 9 + 1

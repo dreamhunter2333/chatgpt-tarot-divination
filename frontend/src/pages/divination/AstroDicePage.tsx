@@ -65,6 +65,15 @@ export default function AstroDicePage() {
     }, 360)
   }
 
+  const handleStop = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    setRolling(false)
+    divination.stop()
+  }
+
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (
       (e.metaKey || e.ctrlKey) &&
@@ -93,7 +102,7 @@ export default function AstroDicePage() {
       setShowDrawer={divination.setShowDrawer}
       onSubmit={handleRollAndSubmit}
       onFollowUp={divination.askFollowUp}
-      onStop={divination.stop}
+      onStop={handleStop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel={rolling ? '正在投掷星骰…' : '投掷三枚占星骰子'}
