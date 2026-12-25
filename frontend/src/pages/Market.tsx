@@ -2,6 +2,7 @@ import { KeyboardEvent, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   CATEGORY_LABELS,
+  CATEGORY_TONES,
   DIVINATION_CATEGORIES,
   DIVINATION_OPTIONS,
   DIVINATION_SCENES,
@@ -279,6 +280,7 @@ export default function MarketPage() {
             {filteredOptions.map((option) => {
               const Icon = option.icon
               const path = `/divination/${option.key}`
+              const tone = CATEGORY_TONES[option.category]
               return (
                 <button
                   key={option.key}
@@ -286,14 +288,18 @@ export default function MarketPage() {
                   onClick={() => navigate(path)}
                   onMouseEnter={() => prefetchRoute(path)}
                   onFocus={() => prefetchRoute(path)}
-                  className="group text-left rounded-2xl border border-border/80 bg-card hover:border-primary/45 hover:shadow-sm active:bg-muted/40 p-4 sm:p-5 transition-all flex flex-col justify-between min-h-[144px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={`group text-left rounded-2xl border border-border/80 bg-card/95 ${tone.borderHover} hover:shadow-sm active:bg-muted/40 p-4 sm:p-5 transition-all flex flex-col justify-between min-h-[144px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
                 >
                   <div className="space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/15 group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
+                      <span
+                        className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors group-hover:bg-primary group-hover:text-primary-foreground group-hover:border-primary ${tone.iconBg}`}
+                      >
                         <Icon className="h-4 w-4" />
                       </span>
-                      <span className="text-[10px] font-medium px-2 py-0.5 rounded-full border border-primary/20 bg-primary/8 text-foreground/80">
+                      <span
+                        className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${tone.badge}`}
+                      >
                         {option.badge}
                       </span>
                     </div>
@@ -309,7 +315,8 @@ export default function MarketPage() {
                   </div>
 
                   <div className="mt-3.5 pt-2.5 border-t border-border/50 flex items-center justify-between text-[11px]">
-                    <span className="text-muted-foreground/85">
+                    <span className="inline-flex items-center gap-1.5 text-muted-foreground/85">
+                      <span className={`h-1.5 w-1.5 rounded-full ${tone.dot}`} />
                       {CATEGORY_LABELS[option.category]}
                     </span>
                     <span className="inline-flex items-center gap-1 font-medium text-primary">

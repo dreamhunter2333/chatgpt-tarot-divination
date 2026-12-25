@@ -18,6 +18,9 @@ from . import astrology
 from . import almanac
 from . import synastry
 from . import cezi
+from . import astro_dice
+from . import maya
+from . import qimen
 from .base import DivinationFactory
 
 import logging

@@ -7,8 +7,16 @@ export interface BirthProfile {
   cityId: string
 }
 
+export interface SavedBirthProfile extends BirthProfile {
+  id: string
+  name: string
+}
+
 const STORAGE_KEY = 'user_birth_profile'
+const PROFILES_STORAGE_KEY = 'user_birth_profiles_v1'
 const SYNC_EVENT = 'birth-profile-updated'
+const PROFILES_SYNC_EVENT = 'birth-profiles-list-updated'
+const MAX_SAVED_PROFILES = 8
 
 const DEFAULT_PROFILE: BirthProfile = {
   datetime: '1996-08-17T14:30',
@@ -88,13 +96,46 @@ function loadInitialProfile(): BirthProfile {
   }
 }
 
-function persistProfile(next: BirthProfile): void {
-  if (typeof window === 'undefined') return
+function persistProfile(next: BirthProfile): boolean {
+  if (typeof window === 'undefined') return true
+  let persisted = true
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: next }))
   } catch {
-    // ignore quota errors
+    persisted = false
+  }
+  // 无论存储是否满额，都同步当前会话内各组件状态，避免档案栏与表单不一致
+  window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: next }))
+  return persisted
+}
+
+function loadSavedProfiles(): SavedBirthProfile[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is SavedBirthProfile =>
+        Boolean(item) &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.datetime === 'string'
+    )
+  } catch {
+    return []
+  }
+}
+
+function persistSavedProfiles(list: SavedBirthProfile[]): boolean {
+  if (typeof window === 'undefined') return true
+  try {
+    window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(list))
+    window.dispatchEvent(new CustomEvent(PROFILES_SYNC_EVENT, { detail: list }))
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -116,15 +157,83 @@ export function ziweiTimeIndexToHour(index: number): number {
  */
 export function useBirthProfile() {
   const [profile, setProfile] = useState<BirthProfile>(loadInitialProfile)
+  const [savedProfiles, setSavedProfiles] = useState<SavedBirthProfile[]>(loadSavedProfiles)
 
   useEffect(() => {
     const onSync = (e: Event) => {
       const detail = (e as CustomEvent<BirthProfile>).detail
       if (detail) setProfile(detail)
     }
+    const onListSync = (e: Event) => {
+      const detail = (e as CustomEvent<SavedBirthProfile[]>).detail
+      if (Array.isArray(detail)) setSavedProfiles(detail)
+    }
     window.addEventListener(SYNC_EVENT, onSync)
-    return () => window.removeEventListener(SYNC_EVENT, onSync)
+    window.addEventListener(PROFILES_SYNC_EVENT, onListSync)
+    return () => {
+      window.removeEventListener(SYNC_EVENT, onSync)
+      window.removeEventListener(PROFILES_SYNC_EVENT, onListSync)
+    }
   }, [])
+
+  const saveCurrentAsProfile = useCallback(
+    (name: string): boolean => {
+      const trimmed = name.trim().slice(0, 16)
+      if (!trimmed) return false
+      const prev = savedProfiles
+      const existingIdx = prev.findIndex((p) => p.name === trimmed)
+      const nextItem: SavedBirthProfile = {
+        id:
+          existingIdx >= 0
+            ? prev[existingIdx].id
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: trimmed,
+        datetime: profile.datetime,
+        sex: profile.sex,
+        cityId: profile.cityId,
+      }
+      const nextList =
+        existingIdx >= 0
+          ? prev.map((p, i) => (i === existingIdx ? nextItem : p))
+          : [nextItem, ...prev].slice(0, MAX_SAVED_PROFILES)
+      if (!persistSavedProfiles(nextList)) {
+        return false
+      }
+      setSavedProfiles(nextList)
+      return true
+    },
+    [profile, savedProfiles]
+  )
+
+  const applySavedProfile = useCallback(
+    (id: string): boolean => {
+      const target =
+        loadSavedProfiles().find((p) => p.id === id) ??
+        savedProfiles.find((p) => p.id === id)
+      if (!target) return false
+      const next: BirthProfile = {
+        datetime: target.datetime,
+        sex: target.sex,
+        cityId: target.cityId,
+      }
+      setProfile(next)
+      persistProfile(next)
+      return true
+    },
+    [savedProfiles]
+  )
+
+  const deleteSavedProfile = useCallback(
+    (id: string): boolean => {
+      const next = savedProfiles.filter((p) => p.id !== id)
+      if (!persistSavedProfiles(next)) {
+        return false
+      }
+      setSavedProfiles(next)
+      return true
+    },
+    [savedProfiles]
+  )
 
   const updateProfile = useCallback((patch: Partial<BirthProfile>) => {
     setProfile((prev) => {
@@ -185,10 +294,14 @@ export function useBirthProfile() {
     ziweiTimeIndex,
     sex: profile.sex,
     cityId: profile.cityId,
+    savedProfiles,
     setBirthdayDateTime,
     setBirthdayDate,
     setZiweiTimeIndex,
     setSex,
     setCityId,
+    saveCurrentAsProfile,
+    applySavedProfile,
+    deleteSavedProfile,
   }
 }

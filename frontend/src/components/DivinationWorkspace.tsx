@@ -13,6 +13,13 @@ import {
 } from '@/utils/divinationHistory'
 import { extractMarkdownSummary } from '@/lib/textSummary'
 import {
+  CATEGORY_TONES,
+  QUICK_FOLLOWUPS_BY_CATEGORY,
+  READING_STYLES,
+  getDivinationOption,
+} from '@/config/constants'
+import { useGlobalState } from '@/store'
+import {
   AlertCircle,
   ArrowUp,
   Clock,
@@ -73,11 +80,18 @@ export function DivinationWorkspace({
   children,
 }: DivinationWorkspaceProps) {
   const navigate = useNavigate()
+  const { readingStyle, setReadingStyle } = useGlobalState()
   const [shareOpen, setShareOpen] = useState(false)
   const [fullscreenOpen, setFullscreenOpen] = useState(false)
   const [mobileTab, setMobileTab] = useState<'input' | 'result'>('input')
   const [chatMode, setChatMode] = useState(false)
   const [recentHistory, setRecentHistory] = useState<DivinationHistoryItem[]>([])
+
+  const optionMeta = getDivinationOption(divinationType)
+  const categoryTone = optionMeta ? CATEGORY_TONES[optionMeta.category] : null
+  const quickFollowUps = optionMeta
+    ? QUICK_FOLLOWUPS_BY_CATEGORY[optionMeta.category]
+    : QUICK_FOLLOWUPS_BY_CATEGORY.eastern_oracle
 
   const { containerRef, handleScroll, scrollToTop, showScrollToTop } =
     useSmartAutoScroll(result, streaming)
@@ -151,6 +165,31 @@ export function DivinationWorkspace({
       return (
         <div className="space-y-4">
           <StreamingMarkdown content={result} streaming={streaming} />
+          {!streaming && result && onFollowUp && (
+            <div className="pt-4 border-t border-border/60 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 font-medium text-foreground/80">
+                  <MessageSquarePlus className="h-3.5 w-3.5 text-primary" />
+                  继续深挖 · 点击即可进入多轮追问
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {quickFollowUps.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => {
+                      setChatMode(true)
+                      onFollowUp(q)
+                    }}
+                    className="text-left text-xs rounded-full border border-border/80 bg-muted/40 hover:border-primary/45 hover:bg-primary/8 hover:text-primary text-foreground/85 px-3 py-1.5 transition-colors"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {error && (
             <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-xs text-destructive flex items-center justify-between gap-3">
               <span>生成中断：{error}</span>
@@ -266,7 +305,11 @@ export function DivinationWorkspace({
       {/* 桌面端页面抬头（移动端顶栏已有标题，此处仅展示简洁副标题与历史入口） */}
       <div className="hidden lg:flex items-end justify-between gap-4 pb-4 border-b border-border/70">
         <div className="flex items-start gap-3.5">
-          <div className="mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary border border-primary/15">
+          <div
+            className={`mt-0.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border ${
+              categoryTone ? categoryTone.iconBg : 'bg-primary/10 text-primary border-primary/15'
+            }`}
+          >
             <Icon className="h-5 w-5" />
           </div>
           <div>
@@ -339,6 +382,33 @@ export function DivinationWorkspace({
           } lg:col-span-4 rounded-2xl border border-border/80 bg-card p-4 sm:p-5 space-y-5`}
         >
           <div className="space-y-4">{children}</div>
+
+          {/* 解读风格切换 */}
+          <div className="pt-2 border-t border-border/55 space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>解盘风格</span>
+              <span>{READING_STYLES.find((s) => s.key === readingStyle)?.hint}</span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {READING_STYLES.map((style) => {
+                const active = readingStyle === style.key
+                return (
+                  <button
+                    key={style.key}
+                    type="button"
+                    onClick={() => setReadingStyle(style.key)}
+                    className={`rounded-lg border py-1.5 text-xs font-medium transition-colors ${
+                      active
+                        ? 'border-primary/65 bg-primary/12 text-primary'
+                        : 'border-border/75 bg-muted/25 text-foreground/75 hover:border-primary/40 hover:text-foreground'
+                    }`}
+                  >
+                    {style.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
           <div className="pt-1">
             {streaming ? (

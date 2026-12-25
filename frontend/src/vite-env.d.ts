@@ -46,9 +46,14 @@ declare module 'lunar-javascript' {
     getTime(): string
   }
 
+  export class JieQi {
+    getName(): string
+  }
+
   export class Lunar {
     toFullString(): string
     getEightChar(): EightChar
+    getPrevJieQi(wholeDay?: boolean): JieQi
     getYearShengXiao(): string
     getYearInGanZhi(): string
     getMonth(): number

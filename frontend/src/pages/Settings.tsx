@@ -184,16 +184,19 @@ export default function SettingsPage() {
             <div className="space-y-2 md:space-y-3">
               <Label htmlFor="reasoning-effort" className="text-sm md:text-base">推理强度</Label>
               <Select
-                value={tempSettings.reasoningEffort}
+                value={tempSettings.reasoningEffort || 'default'}
                 onValueChange={(value) =>
-                  setTempSettings({ ...tempSettings, reasoningEffort: value })
+                  setTempSettings({
+                    ...tempSettings,
+                    reasoningEffort: value === 'default' ? '' : value,
+                  })
                 }
               >
                 <SelectTrigger id="reasoning-effort" className="h-11">
                   <SelectValue placeholder="跟随模型默认" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">跟随模型默认</SelectItem>
+                  <SelectItem value="default">跟随模型默认</SelectItem>
                   <SelectItem value="none">关闭 reasoning（最快）</SelectItem>
                   <SelectItem value="low">低</SelectItem>
                   <SelectItem value="medium">中</SelectItem>

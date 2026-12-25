@@ -32,6 +32,19 @@ STOP_WORDS = [
     "遵守", "遵循", "遵从", "遵從"
 ]
 
+READING_STYLE_PROMPTS = {
+    "healing": (
+        "\n\n【解读风格要求：温和疗愈派】"
+        "请用温暖、共情、现代心理疏导的口吻进行解读，减少晦涩恐吓性的宿命论措辞，"
+        "着重看见提问者的情绪需求与内在力量，在指出挑战的同时给出温柔且可落地的安抚与行动指引。"
+    ),
+    "direct": (
+        "\n\n【解读风格要求：直白犀利派】"
+        "请用现代白话、一针见血、少说客套话的风格直指核心：先给明确结论与关键利弊，"
+        "再用分点清单列出最值得做的行动与必须避开的坑，语言利落干脆、务实不绕弯。"
+    ),
+}
+
 
 def is_valid_api_url(url: str) -> bool:
     try:
@@ -49,6 +62,29 @@ def build_messages_url(base_url: str) -> str:
     if clean.endswith("/v1"):
         return f"{clean}/messages"
     return f"{clean}/v1/messages"
+
+
+def extract_user_free_texts(body: DivinationBody) -> list[str]:
+    texts = [body.prompt]
+    for nested_attr, field_name in (
+        ("new_name", "new_name_prompt"),
+        ("ziwei", "focus"),
+        ("liuyao", "question"),
+        ("xiaoliuren", "question"),
+        ("guanyin", "question"),
+        ("numerology", "focus"),
+        ("astrology", "focus"),
+        ("cezi", "question"),
+        ("astro_dice", "question"),
+        ("maya", "focus"),
+        ("qimen", "question"),
+    ):
+        nested = getattr(body, nested_attr, None)
+        if nested is not None:
+            val = getattr(nested, field_name, None)
+            if isinstance(val, str) and val.strip():
+                texts.append(val)
+    return texts
 
 
 @router.post("/api/divination")
@@ -75,7 +111,11 @@ async def divination(
         f"user={user.model_dump_json(context=dict(ensure_ascii=False)) if user else None}, "
         f"body={divination_body.model_dump_json(context=dict(ensure_ascii=False))}"
     )
-    if any(w in divination_body.prompt.lower() for w in STOP_WORDS):
+    if any(
+        w in text.lower()
+        for text in extract_user_free_texts(divination_body)
+        for w in STOP_WORDS
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Prompt contains stop words"
@@ -129,6 +169,9 @@ async def divination(
             detail=f"No prompt type {divination_body.prompt_type} not supported"
         )
     prompt, system_prompt = divination_obj.build_prompt(divination_body)
+    style_suffix = READING_STYLE_PROMPTS.get((divination_body.reading_style or "").strip())
+    if style_suffix:
+        system_prompt = f"{system_prompt}{style_suffix}"
     conversation_messages = [{"role": "user", "content": prompt}, *conversation_history]
 
     # custom api key, model, base url, api style and temperature support
