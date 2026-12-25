@@ -3,6 +3,7 @@ import { astro } from 'iztro'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { DateTimeFields } from '@/components/DateTimeFields'
+import { BirthProfileBar } from '@/components/BirthProfileBar'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { ZiweiChart } from '@/components/ZiweiChart'
 import { formatAstrolabeSummary } from '@/lib/ziwei'
@@ -101,6 +102,7 @@ export default function ZiweiPage() {
           : `${birthDate} · ${sex}`
       }
     >
+      <BirthProfileBar />
       <div className="space-y-1.5">
         <Label htmlFor="ziwei-year" className="text-sm">公历出生日期</Label>
         <DateTimeFields

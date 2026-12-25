@@ -3,6 +3,7 @@ import { Solar } from 'lunar-javascript'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { DateTimeFields } from '@/components/DateTimeFields'
+import { BirthProfileBar } from '@/components/BirthProfileBar'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useBirthProfile } from '@/hooks/useBirthProfile'
@@ -82,6 +83,7 @@ export default function BirthdayPage() {
       submitLabel="排盘测算"
       promptSummary={lunarInfo ? `${lunarInfo.yearPillar} ${lunarInfo.monthPillar} ${lunarInfo.dayPillar} ${lunarInfo.timePillar}` : birthday}
     >
+      <BirthProfileBar />
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label htmlFor="birthday-year" className="text-sm font-medium">

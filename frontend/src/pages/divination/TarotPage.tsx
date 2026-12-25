@@ -239,7 +239,73 @@ export default function TarotPage() {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-1.5">
+          {/* 牌桌视觉：3D 翻牌入场 + 线稿塔罗卡面 */}
+          <div
+            className={`grid gap-2 ${
+              drawnCards.length === 1
+                ? 'grid-cols-1 max-w-[160px] mx-auto'
+                : drawnCards.length === 3
+                  ? 'grid-cols-3'
+                  : 'grid-cols-3 sm:grid-cols-5 lg:grid-cols-3'
+            }`}
+          >
+            {drawnCards.map((item, idx) => (
+              <div
+                key={`deck-${drawSeq}-${item.card.id}-${idx}`}
+                style={{ animationDelay: `${idx * 110}ms` }}
+                className={`animate-tarot-flip relative rounded-xl border p-2 text-center flex flex-col items-center justify-between min-h-[118px] bg-card shadow-2xs overflow-hidden ${
+                  item.reversed
+                    ? 'border-amber-500/45 bg-gradient-to-b from-amber-500/8 to-card'
+                    : 'border-primary/40 bg-gradient-to-b from-primary/8 to-card'
+                }`}
+              >
+                {/* 内描边装饰线 */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-1 rounded-lg border border-dashed border-primary/20"
+                />
+                <span className="text-[10px] text-muted-foreground truncate max-w-full relative z-10">
+                  {idx + 1}. {item.position}
+                </span>
+                <div
+                  className={`relative z-10 my-1 flex flex-col items-center justify-center transition-transform ${
+                    item.reversed ? 'rotate-180' : ''
+                  }`}
+                >
+                  <span className="font-mono-data text-xs font-semibold text-primary/85 tracking-wider">
+                    {item.card.numeral}
+                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-5 w-5 text-primary/75 my-0.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 2L14.5 9.5L22 12L14.5 14.5L12 22L9.5 14.5L2 12L9.5 9.5Z" />
+                    <circle cx="12" cy="12" r="2.2" />
+                  </svg>
+                </div>
+                <div className="relative z-10 space-y-0.5 w-full">
+                  <div className="font-serif-display text-xs font-semibold text-foreground truncate">
+                    {item.card.name}
+                  </div>
+                  <div
+                    className={`inline-block text-[9px] px-1.5 py-0.2 rounded font-medium ${
+                      item.reversed
+                        ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                        : 'bg-primary/12 text-primary'
+                    }`}
+                  >
+                    {item.reversed ? '逆位' : '正位'}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 gap-1.5 pt-1">
             {drawnCards.map((item, idx) => (
               <div
                 key={`${drawSeq}-${item.card.id}-${idx}`}

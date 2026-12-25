@@ -7,8 +7,16 @@ export interface BirthProfile {
   cityId: string
 }
 
+export interface SavedBirthProfile extends BirthProfile {
+  id: string
+  name: string
+}
+
 const STORAGE_KEY = 'user_birth_profile'
+const PROFILES_STORAGE_KEY = 'user_birth_profiles_v1'
 const SYNC_EVENT = 'birth-profile-updated'
+const PROFILES_SYNC_EVENT = 'birth-profiles-list-updated'
+const MAX_SAVED_PROFILES = 8
 
 const DEFAULT_PROFILE: BirthProfile = {
   datetime: '1996-08-17T14:30',
@@ -98,6 +106,35 @@ function persistProfile(next: BirthProfile): void {
   }
 }
 
+function loadSavedProfiles(): SavedBirthProfile[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(PROFILES_STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    return parsed.filter(
+      (item): item is SavedBirthProfile =>
+        Boolean(item) &&
+        typeof item.id === 'string' &&
+        typeof item.name === 'string' &&
+        typeof item.datetime === 'string'
+    )
+  } catch {
+    return []
+  }
+}
+
+function persistSavedProfiles(list: SavedBirthProfile[]): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(list))
+    window.dispatchEvent(new CustomEvent(PROFILES_SYNC_EVENT, { detail: list }))
+  } catch {
+    // ignore quota errors
+  }
+}
+
 export function hourToZiweiTimeIndex(hour: number): number {
   if (hour === 0) return 0
   if (hour === 23) return 12
@@ -116,14 +153,68 @@ export function ziweiTimeIndexToHour(index: number): number {
  */
 export function useBirthProfile() {
   const [profile, setProfile] = useState<BirthProfile>(loadInitialProfile)
+  const [savedProfiles, setSavedProfiles] = useState<SavedBirthProfile[]>(loadSavedProfiles)
 
   useEffect(() => {
     const onSync = (e: Event) => {
       const detail = (e as CustomEvent<BirthProfile>).detail
       if (detail) setProfile(detail)
     }
+    const onListSync = (e: Event) => {
+      const detail = (e as CustomEvent<SavedBirthProfile[]>).detail
+      if (Array.isArray(detail)) setSavedProfiles(detail)
+    }
     window.addEventListener(SYNC_EVENT, onSync)
-    return () => window.removeEventListener(SYNC_EVENT, onSync)
+    window.addEventListener(PROFILES_SYNC_EVENT, onListSync)
+    return () => {
+      window.removeEventListener(SYNC_EVENT, onSync)
+      window.removeEventListener(PROFILES_SYNC_EVENT, onListSync)
+    }
+  }, [])
+
+  const saveCurrentAsProfile = useCallback(
+    (name: string) => {
+      const trimmed = name.trim().slice(0, 16)
+      if (!trimmed) return false
+      setSavedProfiles((prev) => {
+        const existingIdx = prev.findIndex((p) => p.name === trimmed)
+        const nextItem: SavedBirthProfile = {
+          id: existingIdx >= 0 ? prev[existingIdx].id : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          name: trimmed,
+          datetime: profile.datetime,
+          sex: profile.sex,
+          cityId: profile.cityId,
+        }
+        const nextList =
+          existingIdx >= 0
+            ? prev.map((p, i) => (i === existingIdx ? nextItem : p))
+            : [nextItem, ...prev].slice(0, MAX_SAVED_PROFILES)
+        persistSavedProfiles(nextList)
+        return nextList
+      })
+      return true
+    },
+    [profile]
+  )
+
+  const applySavedProfile = useCallback((id: string) => {
+    const target = loadSavedProfiles().find((p) => p.id === id)
+    if (!target) return
+    const next: BirthProfile = {
+      datetime: target.datetime,
+      sex: target.sex,
+      cityId: target.cityId,
+    }
+    setProfile(next)
+    persistProfile(next)
+  }, [])
+
+  const deleteSavedProfile = useCallback((id: string) => {
+    setSavedProfiles((prev) => {
+      const next = prev.filter((p) => p.id !== id)
+      persistSavedProfiles(next)
+      return next
+    })
   }, [])
 
   const updateProfile = useCallback((patch: Partial<BirthProfile>) => {
@@ -185,10 +276,14 @@ export function useBirthProfile() {
     ziweiTimeIndex,
     sex: profile.sex,
     cityId: profile.cityId,
+    savedProfiles,
     setBirthdayDateTime,
     setBirthdayDate,
     setZiweiTimeIndex,
     setSex,
     setCityId,
+    saveCurrentAsProfile,
+    applySavedProfile,
+    deleteSavedProfile,
   }
 }

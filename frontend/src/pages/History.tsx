@@ -12,19 +12,27 @@ import {
   ArrowLeft,
   ArrowUp,
   Calendar,
+  Download,
   MessageSquarePlus,
   Search,
   Share2,
   Sparkles,
   Square,
+  Star,
+  StickyNote,
   Trash2,
+  Upload,
 } from 'lucide-react'
 import {
   clearHistory,
   deleteHistoryItem,
   DivinationHistoryItem,
+  exportHistoryJson,
   getHistory,
   getHistoryByType,
+  importHistoryJson,
+  toggleHistoryStar,
+  updateHistoryNote,
 } from '@/utils/divinationHistory'
 import { DIVINATION_OPTIONS, getDivinationOption } from '@/config/constants'
 import { extractMarkdownSummary } from '@/lib/textSummary'
@@ -40,11 +48,14 @@ export default function HistoryPage() {
   const [history, setHistory] = useState<DivinationHistoryItem[]>([])
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [query, setQuery] = useState('')
+  const [starredOnly, setStarredOnly] = useState(false)
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [chatMode, setChatMode] = useState(false)
+  const [noteDraft, setNoteDraft] = useState('')
+  const importInputRef = useRef<HTMLInputElement | null>(null)
 
   const divinationConfig = activeType !== 'all' ? getDivinationOption(activeType) : null
 
@@ -69,14 +80,17 @@ export default function HistoryPage() {
 
   const filteredHistory = useMemo(() => {
     const keyword = query.trim().toLowerCase()
-    if (!keyword) return history
-    return history.filter(
-      (item) =>
+    return history.filter((item) => {
+      if (starredOnly && !item.starred) return false
+      if (!keyword) return true
+      return (
         item.prompt.toLowerCase().includes(keyword) ||
         item.title.toLowerCase().includes(keyword) ||
-        item.result.toLowerCase().includes(keyword)
-    )
-  }, [history, query])
+        item.result.toLowerCase().includes(keyword) ||
+        (item.note || '').toLowerCase().includes(keyword)
+      )
+    })
+  }, [history, query, starredOnly])
 
   const selectedItem = useMemo(() => {
     if (filteredHistory.length === 0) return null
@@ -94,6 +108,7 @@ export default function HistoryPage() {
     if (loadedRecordId !== nextId) {
       setLoadedRecordId(nextId)
       loadHistoryRecord(selectedItem)
+      setNoteDraft(selectedItem?.note || '')
       setChatMode(false)
     }
   }, [selectedItem, loadedRecordId, loadHistoryRecord])
@@ -145,6 +160,49 @@ export default function HistoryPage() {
   const handleSelectItem = (item: DivinationHistoryItem) => {
     setSelectedId(item.id)
     setMobileDetailOpen(true)
+  }
+
+  const handleToggleStar = (item: DivinationHistoryItem) => {
+    const starred = toggleHistoryStar(item.id, item.type)
+    loadHistory(activeType)
+    toast.success(starred ? '已加入星标收藏' : '已取消星标')
+  }
+
+  const handleSaveNote = () => {
+    if (!selectedItem) return
+    updateHistoryNote(selectedItem.id, selectedItem.type, noteDraft)
+    loadHistory(activeType)
+    toast.success('复盘批注已保存')
+  }
+
+  const handleExport = () => {
+    try {
+      const json = exportHistoryJson()
+      const blob = new Blob([json], { type: 'application/json;charset=utf-8' })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `divination-history-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(url)
+      toast.success('已导出全部占卜典录 JSON 备份')
+    } catch {
+      toast.error('导出失败，请重试')
+    }
+  }
+
+  const handleImportFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    try {
+      const text = await file.text()
+      const added = importHistoryJson(text)
+      loadHistory(activeType)
+      toast.success(`导入完成，新增 ${added} 条占卜记录`)
+    } catch {
+      toast.error('备份文件格式无效，请检查后重试')
+    }
   }
 
   const handleDelete = (item: DivinationHistoryItem) => {
@@ -269,45 +327,74 @@ export default function HistoryPage() {
           </p>
         </div>
 
-        {/* 清空确认 */}
-        {history.length > 0 && (
-          <div className="flex items-center gap-2 shrink-0">
-            {confirmingClear ? (
-              <>
-                <span className="text-xs text-muted-foreground">确认清空？</span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setConfirmingClear(false)}
-                  className="h-8 text-xs"
-                >
-                  取消
-                </Button>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  onClick={handleClearAll}
-                  className="h-8 text-xs"
-                >
-                  确认清空
-                </Button>
-              </>
-            ) : (
+        {/* 备份与清空工具 */}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <input
+            ref={importInputRef}
+            type="file"
+            accept="application/json,.json"
+            onChange={handleImportFile}
+            className="hidden"
+          />
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => importInputRef.current?.click()}
+            className="h-9 gap-1.5 text-xs"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            导入
+          </Button>
+          {history.length > 0 && (
+            <>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setConfirmingClear(true)}
-                className="h-9 gap-1.5 text-destructive hover:text-destructive"
+                onClick={handleExport}
+                className="h-9 gap-1.5 text-xs"
               >
-                <Trash2 className="h-3.5 w-3.5" />
-                清空记录
+                <Download className="h-3.5 w-3.5" />
+                导出备份
               </Button>
-            )}
-          </div>
-        )}
+              {confirmingClear ? (
+                <>
+                  <span className="text-xs text-muted-foreground">确认清空？</span>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setConfirmingClear(false)}
+                    className="h-8 text-xs"
+                  >
+                    取消
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleClearAll}
+                    className="h-8 text-xs"
+                  >
+                    确认清空
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setConfirmingClear(true)}
+                  className="h-9 gap-1.5 text-xs text-destructive hover:text-destructive"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  清空
+                </Button>
+              )}
+            </>
+          )}
+        </div>
       </div>
 
       {/* 类型筛选与搜索（移动端进入详情时隐藏） */}
@@ -344,14 +431,28 @@ export default function HistoryPage() {
           ))}
         </div>
 
-        <div className="relative w-full md:w-64 shrink-0">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
-          <Input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索提问或解读内容…"
-            className="pl-9 h-10 text-base md:text-sm"
-          />
+        <div className="flex items-center gap-2 w-full md:w-auto shrink-0">
+          <button
+            type="button"
+            onClick={() => setStarredOnly((v) => !v)}
+            className={`shrink-0 inline-flex items-center gap-1 rounded-full border px-3 h-10 text-xs font-medium transition-colors ${
+              starredOnly
+                ? 'border-amber-500/60 bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                : 'border-border/80 bg-card text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Star className={`h-3.5 w-3.5 ${starredOnly ? 'fill-current' : ''}`} />
+            星标
+          </button>
+          <div className="relative flex-1 md:w-60">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索提问、解读或批注…"
+              className="pl-9 h-10 text-base md:text-sm"
+            />
+          </div>
         </div>
       </div>
 
@@ -412,19 +513,38 @@ export default function HistoryPage() {
                       {extractMarkdownSummary(item.result, 110)}
                     </p>
                   </div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    aria-label="删除记录"
-                    className="shrink-0 h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDelete(item)
-                    }}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={item.starred ? '取消星标' : '星标收藏'}
+                      className={`h-8 w-8 ${
+                        item.starred
+                          ? 'text-amber-500 hover:text-amber-600'
+                          : 'text-muted-foreground hover:text-amber-500'
+                      }`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleToggleStar(item)
+                      }}
+                    >
+                      <Star className={`h-4 w-4 ${item.starred ? 'fill-current' : ''}`} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label="删除记录"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDelete(item)
+                      }}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
                 </div>
               )
             })}
@@ -514,6 +634,20 @@ export default function HistoryPage() {
                         type="button"
                         variant="ghost"
                         size="icon"
+                        onClick={() => handleToggleStar(selectedItem)}
+                        aria-label={selectedItem.starred ? '取消星标' : '星标收藏'}
+                        className={`h-8 w-8 ${
+                          selectedItem.starred
+                            ? 'text-amber-500 hover:text-amber-600'
+                            : 'text-muted-foreground hover:text-amber-500'
+                        }`}
+                      >
+                        <Star className={`h-4 w-4 ${selectedItem.starred ? 'fill-current' : ''}`} />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
                         onClick={() => handleDelete(selectedItem)}
                         aria-label="删除此条记录"
                         className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
@@ -544,6 +678,33 @@ export default function HistoryPage() {
                         <span className="truncate">追问中断：{followUpDivination.error}</span>
                       </div>
                     )}
+
+                    {/* 复盘批注笔记 */}
+                    <div className="mt-6 pt-4 border-t border-border/60 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                          <StickyNote className="h-3.5 w-3.5 text-primary" />
+                          复盘批注（记录后续应验与心得）
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleSaveNote}
+                          className="h-7 px-2.5 text-xs"
+                        >
+                          保存批注
+                        </Button>
+                      </div>
+                      <textarea
+                        value={noteDraft}
+                        onChange={(e) => setNoteDraft(e.target.value)}
+                        placeholder="写下你的复盘记录，例如：一周后事情进展如何、哪些提醒应验了…"
+                        rows={2}
+                        maxLength={500}
+                        className="w-full rounded-xl border border-border/75 bg-muted/25 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-primary/60 resize-none leading-relaxed"
+                      />
+                    </div>
                   </div>
             </section>
           )}

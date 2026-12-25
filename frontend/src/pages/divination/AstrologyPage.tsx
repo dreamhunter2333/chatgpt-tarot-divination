@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { DateTimeFields } from '@/components/DateTimeFields'
+import { BirthProfileBar } from '@/components/BirthProfileBar'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { NatalChartSvg } from '@/components/NatalChartSvg'
 import { useDivination } from '@/hooks/useDivination'
@@ -95,6 +96,7 @@ export default function AstrologyPage() {
       submitLabel="解读本命星盘"
       promptSummary={submittedSummary || liveSummary}
     >
+      <BirthProfileBar />
       {/* 公历出生日期与时间 */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">

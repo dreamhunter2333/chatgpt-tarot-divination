@@ -149,6 +149,25 @@ class Cezi(BaseModel):
     question: Optional[str] = Field(default="", max_length=200)
 
 
+class AstroDice(BaseModel):
+    question: Optional[str] = Field(default="", max_length=200)
+    planet: str = Field(max_length=32)
+    sign: str = Field(max_length=32)
+    house: str = Field(max_length=32)
+    summary: str = Field(max_length=1200)
+
+
+class Maya(BaseModel):
+    birthday: str = Field(max_length=32)
+    focus: Optional[str] = Field(default="", max_length=200)
+    summary: str = Field(max_length=2000)
+
+
+class Qimen(BaseModel):
+    question: Optional[str] = Field(default="", max_length=200)
+    summary: str = Field(max_length=3000)
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -174,6 +193,10 @@ class DivinationBody(BaseModel):
     almanac: Optional[Almanac] = None
     synastry: Optional[Synastry] = None
     cezi: Optional[Cezi] = None
+    astro_dice: Optional[AstroDice] = None
+    maya: Optional[Maya] = None
+    qimen: Optional[Qimen] = None
+    reading_style: Optional[str] = Field(default=None, max_length=24)
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 

@@ -12,6 +12,7 @@ import {
   LogIn,
   LogOut,
   Moon,
+  Palette,
   Search,
   Settings,
   Sparkles,
@@ -29,8 +30,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import {
+  CATEGORY_TONES,
   DIVINATION_CATEGORIES,
   DIVINATION_OPTIONS,
+  THEME_PRESETS,
   type DivinationCategory,
   getDivinationOption,
 } from '@/config/constants'
@@ -47,19 +50,26 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const isMobile = useIsMobile()
-  const { isDark, toggleDark, settings, setJwt, customOpenAISettings } = useGlobalState()
+  const { isDark, themePreset, setThemePreset, settings, setJwt, customOpenAISettings } =
+    useGlobalState()
+
+  const activeThemeMeta =
+    THEME_PRESETS.find((t) => t.key === themePreset) ?? THEME_PRESETS[0]
 
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', isDark)
+    root.setAttribute('data-theme', themePreset)
     root.style.colorScheme = isDark ? 'dark' : 'light'
-    const themeColor = isDark ? '#110f0d' : '#faf7f2'
+    const themeColor = activeThemeMeta.metaColor
     document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
       meta.setAttribute('content', themeColor)
     })
-  }, [isDark])
+  }, [isDark, themePreset, activeThemeMeta.metaColor])
 
   const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [switcherCategory, setSwitcherCategory] = useState<'all' | DivinationCategory>('all')
+  const [switcherQuery, setSwitcherQuery] = useState('')
   const switcherDialogRef = useRef<HTMLDialogElement | null>(null)
   const switcherTitleId = useId()
 
@@ -273,6 +283,19 @@ export default function MainLayout({ children }: MainLayoutProps) {
     (c): c is { key: DivinationCategory; label: string } => c.key !== 'all'
   )
 
+  const normalizedSwitcherQuery = switcherQuery.trim().toLowerCase()
+  const filteredSwitcherOptions = DIVINATION_OPTIONS.filter((opt) => {
+    if (switcherCategory !== 'all' && opt.category !== switcherCategory) return false
+    if (normalizedSwitcherQuery) {
+      return (
+        opt.title.toLowerCase().includes(normalizedSwitcherQuery) ||
+        opt.label.toLowerCase().includes(normalizedSwitcherQuery) ||
+        opt.badge.toLowerCase().includes(normalizedSwitcherQuery)
+      )
+    }
+    return true
+  })
+
   return (
     <div className="app-shell bg-background text-foreground flex flex-col lg:flex-row">
       {/* ================= 桌面端左侧常驻典籍侧栏 (≥ 1024px) ================= */}
@@ -482,16 +505,57 @@ export default function MainLayout({ children }: MainLayoutProps) {
           )}
 
           <div className="flex items-center justify-between gap-1.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={toggleDark}
-              className="flex-1 justify-start gap-2 h-9 text-xs text-muted-foreground hover:text-foreground"
-            >
-              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              {isDark ? '浅色宣纸' : '深色星盘'}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="flex-1 justify-start gap-2 h-9 text-xs text-muted-foreground hover:text-foreground"
+                >
+                  <span
+                    className="h-3.5 w-3.5 rounded-full border border-border/80 shrink-0"
+                    style={{
+                      background: `linear-gradient(135deg, ${activeThemeMeta.swatchBg} 50%, ${activeThemeMeta.swatchAccent} 50%)`,
+                    }}
+                  />
+                  <span className="truncate">{activeThemeMeta.label}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" side="top" className="w-52">
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Palette className="h-3.5 w-3.5" />
+                  意境配色皮肤
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {THEME_PRESETS.map((preset) => {
+                  const selected = preset.key === themePreset
+                  return (
+                    <DropdownMenuItem
+                      key={preset.key}
+                      onSelect={() => setThemePreset(preset.key)}
+                      className="flex items-center justify-between gap-2 py-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="h-4 w-4 rounded-full border border-border shrink-0"
+                          style={{
+                            background: `linear-gradient(135deg, ${preset.swatchBg} 50%, ${preset.swatchAccent} 50%)`,
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium leading-tight">{preset.label}</div>
+                          <div className="text-[10px] text-muted-foreground truncate">
+                            {preset.description}
+                          </div>
+                        </div>
+                      </div>
+                      {selected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                    </DropdownMenuItem>
+                  )
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Button
               variant="ghost"
@@ -646,16 +710,52 @@ export default function MainLayout({ children }: MainLayoutProps) {
               </Button>
             )}
 
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              onClick={toggleDark}
-              aria-label={isDark ? '切换到浅色模式' : '切换到深色模式'}
-              className="h-10 w-10 text-muted-foreground"
-            >
-              {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-            </Button>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={`切换主题皮肤（当前：${activeThemeMeta.label}）`}
+                  className="h-10 w-10 text-muted-foreground"
+                >
+                  {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52">
+                <DropdownMenuLabel className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
+                  <Palette className="h-3.5 w-3.5" />
+                  意境配色皮肤
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                {THEME_PRESETS.map((preset) => {
+                  const selected = preset.key === themePreset
+                  return (
+                    <DropdownMenuItem
+                      key={preset.key}
+                      onSelect={() => setThemePreset(preset.key)}
+                      className="flex items-center justify-between gap-2 py-2"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span
+                          className="h-4 w-4 rounded-full border border-border shrink-0"
+                          style={{
+                            background: `linear-gradient(135deg, ${preset.swatchBg} 50%, ${preset.swatchAccent} 50%)`,
+                          }}
+                        />
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium leading-tight">{preset.label}</div>
+                          <div className="text-[10px] text-muted-foreground truncate">
+                            {preset.description}
+                          </div>
+                        </div>
+                      </div>
+                      {selected && <Check className="h-3.5 w-3.5 text-primary shrink-0" />}
+                    </DropdownMenuItem>
+                  )
+                })}
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Button
               variant="ghost"
@@ -733,9 +833,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
         className="divination-dialog fixed inset-x-0 bottom-0 m-0 mt-auto w-full rounded-t-2xl shadow-2xl overflow-hidden"
       >
         <div className="bg-card text-card-foreground border-t border-border/80 rounded-t-2xl pb-safe">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-border/70">
+          <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/70">
             <h1 id={switcherTitleId} className="font-serif-display text-base font-semibold">
-              选择占卜术
+              选择占卜术（{DIVINATION_OPTIONS.length} 门）
             </h1>
             <Button
               type="button"
@@ -749,45 +849,99 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </Button>
           </div>
 
-          <div className="max-h-[68dvh] overflow-y-auto divide-y divide-border/60">
-            {DIVINATION_OPTIONS.map(({ key, title, description, icon: Icon }) => {
-              const path = `/divination/${key}`
-              const active = pathname === path
-              return (
+          <div className="px-4 pt-3 pb-2.5 space-y-2.5 border-b border-border/60 bg-muted/20">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+              <input
+                type="text"
+                value={switcherQuery}
+                onChange={(e) => setSwitcherQuery(e.target.value)}
+                placeholder="搜索占卜术名称或关键词…"
+                aria-label="搜索占卜术"
+                className="w-full h-9 rounded-xl border border-border/80 bg-background pl-8.5 pr-8 text-xs text-foreground placeholder:text-muted-foreground/75 focus:outline-none focus:border-primary/60"
+              />
+              {switcherQuery && (
                 <button
-                  key={key}
                   type="button"
-                  onPointerDown={() => prefetchRoute(path)}
-                  onClick={() => {
-                    prefetchRoute(path)
-                    setSwitcherOpen(false)
-                    navigate(path)
-                  }}
-                  className={`w-full text-left px-5 py-3.5 flex items-center gap-3.5 transition-colors active:bg-muted/70 ${
-                    active ? 'bg-primary/8' : ''
-                  }`}
+                  onClick={() => setSwitcherQuery('')}
+                  aria-label="清空搜索"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
                 >
-                  <span
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+              {DIVINATION_CATEGORIES.map((cat) => {
+                const active = switcherCategory === cat.key
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => setSwitcherCategory(cat.key)}
+                    className={`shrink-0 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                       active
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-foreground/80'
+                        ? 'border-primary/65 bg-primary/15 text-primary'
+                        : 'border-border/80 bg-card text-foreground/75'
                     }`}
                   >
-                    <Icon className="h-5 w-5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className={`font-serif-display text-sm font-semibold ${active ? 'text-primary' : 'text-foreground'}`}>
-                      {title}
+                    {cat.label}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="max-h-[60dvh] overflow-y-auto p-3 grid grid-cols-2 gap-2">
+            {filteredSwitcherOptions.length > 0 ? (
+              filteredSwitcherOptions.map(({ key, title, badge, category, icon: Icon }) => {
+                const path = `/divination/${key}`
+                const active = pathname === path
+                const tone = CATEGORY_TONES[category]
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onPointerDown={() => prefetchRoute(path)}
+                    onClick={() => {
+                      prefetchRoute(path)
+                      setSwitcherOpen(false)
+                      setSwitcherQuery('')
+                      navigate(path)
+                    }}
+                    className={`text-left rounded-xl border p-2.5 flex items-center gap-2.5 transition-colors active:scale-[0.98] ${
+                      active
+                        ? 'border-primary bg-primary/10'
+                        : 'border-border/75 bg-background/60 hover:border-primary/40'
+                    }`}
+                  >
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${
+                        active ? 'bg-primary text-primary-foreground border-primary' : tone.iconBg
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div
+                        className={`font-serif-display text-xs font-semibold truncate ${
+                          active ? 'text-primary' : 'text-foreground'
+                        }`}
+                      >
+                        {title}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground truncate mt-0.5">
+                        {badge}
+                      </div>
                     </div>
-                    <p className="text-xs text-muted-foreground truncate mt-0.5">
-                      {description}
-                    </p>
-                  </div>
-                  {active && <Check className="h-4 w-4 text-primary shrink-0" />}
-                </button>
-              )
-            })}
+                  </button>
+                )
+              })
+            ) : (
+              <div className="col-span-2 py-8 text-center text-xs text-muted-foreground">
+                未找到匹配的占卜术
+              </div>
+            )}
           </div>
         </div>
       </dialog>

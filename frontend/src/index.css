@@ -45,6 +45,51 @@
     --scrollbar-track: #efe9dc;
     --scrollbar-thumb: #c1b39d;
     --accent-native: #9e2a2b;
+    --ambient-glow: radial-gradient(720px circle at 85% 0%, hsl(358 58% 38% / 0.055), transparent 65%),
+      radial-gradient(620px circle at 10% 100%, hsl(38 76% 42% / 0.05), transparent 60%);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    accent-color: var(--accent-native);
+  }
+
+  /* 青瓷竹简 — 清雅浅色主题 */
+  [data-theme="celadon"] {
+    color-scheme: light;
+
+    --panel: #f2f7f5;
+    --background: 162 24% 95%;
+    --foreground: 185 24% 13%;
+
+    /* 黛青松烟主色（对比度 > 6.5:1） */
+    --primary: 173 48% 28%;
+    --primary-foreground: 160 35% 98%;
+
+    --secondary: 164 18% 89%;
+    --secondary-foreground: 185 22% 16%;
+
+    --card: 165 32% 98%;
+    --card-foreground: 185 24% 13%;
+    --popover: 165 32% 98%;
+    --popover-foreground: 185 24% 13%;
+
+    --muted: 164 18% 90%;
+    --muted-foreground: 182 14% 40%;
+
+    --accent: 165 22% 88%;
+    --accent-foreground: 185 24% 13%;
+
+    --destructive: 0 70% 45%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 166 16% 82%;
+    --input: 166 16% 79%;
+    --ring: 173 48% 28%;
+
+    --gold: 168 45% 36%;
+    --scrollbar-track: #e3eeea;
+    --scrollbar-thumb: #9fbcb3;
+    --accent-native: #256c63;
+    --ambient-glow: radial-gradient(760px circle at 86% 0%, hsl(173 48% 28% / 0.06), transparent 64%),
+      radial-gradient(640px circle at 8% 100%, hsl(192 52% 40% / 0.045), transparent 60%);
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
     accent-color: var(--accent-native);
   }
@@ -86,6 +131,51 @@
     --scrollbar-track: #14120f;
     --scrollbar-thumb: #4b4338;
     --accent-native: #dca44a;
+    --ambient-glow: radial-gradient(760px circle at 85% 0%, hsl(38 70% 58% / 0.075), transparent 62%),
+      radial-gradient(640px circle at 10% 100%, hsl(25 55% 42% / 0.05), transparent 60%);
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    accent-color: var(--accent-native);
+  }
+
+  /* 紫微星海 — 午夜靛紫深色主题 */
+  .dark[data-theme="amethyst"] {
+    color-scheme: dark;
+
+    --panel: #0f0d19;
+    --background: 252 32% 7%;
+    --foreground: 255 24% 92%;
+
+    /* 星月淡紫鎏金主色 */
+    --primary: 264 78% 72%;
+    --primary-foreground: 252 36% 10%;
+
+    --secondary: 252 24% 15%;
+    --secondary-foreground: 255 22% 90%;
+
+    --card: 252 27% 11%;
+    --card-foreground: 255 24% 92%;
+    --popover: 252 28% 12%;
+    --popover-foreground: 255 24% 92%;
+
+    --muted: 252 22% 16%;
+    --muted-foreground: 255 18% 72%;
+
+    --accent: 256 26% 20%;
+    --accent-foreground: 255 26% 94%;
+
+    --destructive: 0 68% 60%;
+    --destructive-foreground: 0 0% 98%;
+
+    --border: 254 22% 24%;
+    --input: 254 22% 26%;
+    --ring: 264 78% 72%;
+
+    --gold: 44 80% 66%;
+    --scrollbar-track: #121020;
+    --scrollbar-thumb: #41395e;
+    --accent-native: #a78bfa;
+    --ambient-glow: radial-gradient(780px circle at 84% 0%, hsl(264 78% 72% / 0.11), transparent 62%),
+      radial-gradient(640px circle at 12% 100%, hsl(212 72% 58% / 0.07), transparent 60%);
     scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
     accent-color: var(--accent-native);
   }
@@ -121,7 +211,7 @@
   h2,
   h3,
   .font-serif-display {
-    font-family: 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+    font-family: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'Kaiti SC', Georgia, serif;
     text-wrap: balance;
   }
 
@@ -275,17 +365,26 @@ dialog.divination-dialog::backdrop {
 
 .divination-prose blockquote {
   margin: 1.05em 0;
-  padding: 0.75rem 1rem;
+  padding: 0.78rem 1rem 0.78rem 1.05rem;
   border: 1px solid hsl(var(--border));
-  background-color: hsl(var(--muted) / 0.5);
-  border-radius: 0.625rem;
-  color: hsl(var(--foreground) / 0.86);
+  border-left: 3px solid hsl(var(--primary) / 0.78);
+  background-color: hsl(var(--muted) / 0.45);
+  border-radius: 0.35rem 0.625rem 0.625rem 0.35rem;
+  color: hsl(var(--foreground) / 0.88);
 }
 
 .divination-prose hr {
-  margin: 1.5em 0;
+  margin: 1.55em 0;
   border: 0;
-  border-top: 1px solid hsl(var(--border));
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    hsl(var(--border)) 18%,
+    hsl(var(--primary) / 0.45) 50%,
+    hsl(var(--border)) 82%,
+    transparent
+  );
 }
 
 .divination-prose code {
@@ -446,6 +545,8 @@ dialog.divination-dialog::backdrop {
   .app-shell {
     box-sizing: border-box;
     min-height: var(--app-viewport-height, 100dvh);
+    background-image: var(--ambient-glow);
+    background-attachment: fixed;
   }
 
   .chat-fullscreen-shell {
@@ -482,12 +583,33 @@ body {
   }
 }
 
+@keyframes tarotCardFlip {
+  0% {
+    opacity: 0;
+    transform: perspective(640px) rotateY(-95deg) scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: perspective(640px) rotateY(8deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(640px) rotateY(0deg) scale(1);
+  }
+}
+
 .animate-card-reveal {
   animation: divinationReveal 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+.animate-tarot-flip {
+  animation: tarotCardFlip 0.56s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-style: preserve-3d;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-card-reveal {
+  .animate-card-reveal,
+  .animate-tarot-flip {
     animation: none;
   }
 }

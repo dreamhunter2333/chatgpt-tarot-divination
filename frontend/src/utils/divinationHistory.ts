@@ -12,10 +12,12 @@ export interface DivinationHistoryItem {
   timestamp: number
   params?: Record<string, unknown>
   messages?: HistoryConversationTurn[]
+  starred?: boolean
+  note?: string
 }
 
 const HISTORY_KEY_PREFIX = 'divination_history_'
-const MAX_HISTORY_COUNT = 10
+const MAX_HISTORY_COUNT = 20
 
 /**
  * 生成唯一ID
@@ -84,7 +86,16 @@ export function saveHistory(item: Omit<DivinationHistoryItem, 'id' | 'timestamp'
     }
 
     history.unshift(newItem)
-    const limitedHistory = history.slice(0, MAX_HISTORY_COUNT)
+    // 超出上限时优先淘汰未星标的旧记录
+    let limitedHistory = history
+    if (history.length > MAX_HISTORY_COUNT) {
+      const starred = history.filter((h) => h.starred)
+      const normal = history.filter((h) => !h.starred)
+      const keepNormal = Math.max(0, MAX_HISTORY_COUNT - starred.length)
+      limitedHistory = [...starred, ...normal.slice(0, keepNormal)].sort(
+        (a, b) => b.timestamp - a.timestamp
+      )
+    }
     localStorage.setItem(`${HISTORY_KEY_PREFIX}${item.type}`, JSON.stringify(limitedHistory))
     return id
   } catch (error) {
@@ -126,6 +137,115 @@ export function deleteHistoryItem(id: string, type: string): void {
   } catch (error) {
     console.error('Failed to delete history item:', error)
   }
+}
+
+/**
+ * 切换单条记录的星标收藏状态
+ */
+export function toggleHistoryStar(id: string, type: string): boolean {
+  try {
+    const history = getHistoryByType(type)
+    let nextStarred = false
+    const updated = history.map((item) => {
+      if (item.id !== id) return item
+      nextStarred = !item.starred
+      return { ...item, starred: nextStarred }
+    })
+    localStorage.setItem(`${HISTORY_KEY_PREFIX}${type}`, JSON.stringify(updated))
+    return nextStarred
+  } catch (error) {
+    console.error('Failed to toggle star:', error)
+    return false
+  }
+}
+
+/**
+ * 更新单条记录的复盘批注笔记
+ */
+export function updateHistoryNote(id: string, type: string, note: string): void {
+  try {
+    const history = getHistoryByType(type)
+    const updated = history.map((item) =>
+      item.id === id ? { ...item, note: note.trim() } : item
+    )
+    localStorage.setItem(`${HISTORY_KEY_PREFIX}${type}`, JSON.stringify(updated))
+  } catch (error) {
+    console.error('Failed to update note:', error)
+  }
+}
+
+/**
+ * 导出全部历史记录为 JSON 字符串
+ */
+export function exportHistoryJson(): string {
+  return JSON.stringify(
+    {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      items: getHistory(),
+    },
+    null,
+    2
+  )
+}
+
+/**
+ * 从 JSON 字符串导入并合并历史记录（按 id 去重）
+ */
+export function importHistoryJson(rawText: string): number {
+  const parsed = JSON.parse(rawText)
+  const rawItems: unknown[] = Array.isArray(parsed)
+    ? parsed
+    : Array.isArray(parsed?.items)
+      ? parsed.items
+      : []
+
+  const grouped = new Map<string, DivinationHistoryItem[]>()
+  let importedCount = 0
+
+  for (const entry of rawItems) {
+    if (!entry || typeof entry !== 'object') continue
+    const item = entry as Partial<DivinationHistoryItem>
+    if (
+      typeof item.id !== 'string' ||
+      typeof item.type !== 'string' ||
+      typeof item.title !== 'string' ||
+      typeof item.result !== 'string' ||
+      typeof item.timestamp !== 'number'
+    ) {
+      continue
+    }
+    const list = grouped.get(item.type) ?? []
+    list.push({
+      id: item.id,
+      type: item.type,
+      title: item.title,
+      prompt: typeof item.prompt === 'string' ? item.prompt : '',
+      result: item.result,
+      timestamp: item.timestamp,
+      params: item.params,
+      messages: Array.isArray(item.messages) ? item.messages : undefined,
+      starred: Boolean(item.starred),
+      note: typeof item.note === 'string' ? item.note : undefined,
+    })
+    grouped.set(item.type, list)
+  }
+
+  for (const [type, incoming] of grouped.entries()) {
+    const existing = getHistoryByType(type)
+    const map = new Map<string, DivinationHistoryItem>()
+    existing.forEach((item) => map.set(item.id, item))
+    for (const item of incoming) {
+      if (!map.has(item.id)) {
+        importedCount += 1
+      }
+      map.set(item.id, item)
+    }
+    const merged = Array.from(map.values()).sort((a, b) => b.timestamp - a.timestamp)
+    localStorage.setItem(`${HISTORY_KEY_PREFIX}${type}`, JSON.stringify(merged))
+  }
+
+  return importedCount
 }
 
 /**

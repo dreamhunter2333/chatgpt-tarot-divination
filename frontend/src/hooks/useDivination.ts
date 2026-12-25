@@ -25,7 +25,7 @@ export function canFollowUpHistoryItem(item: DivinationHistoryItem | null): bool
 }
 
 export function useDivination(promptType: string) {
-  const { jwt, customOpenAISettings } = useGlobalState()
+  const { jwt, customOpenAISettings, readingStyle } = useGlobalState()
   const [result, setResult] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -270,6 +270,7 @@ export function useDivination(promptType: string) {
         {
           ...params,
           prompt_type: promptType,
+          reading_style: readingStyle,
         },
         '',
         (assistantText) => {
@@ -289,7 +290,7 @@ export function useDivination(promptType: string) {
         }
       )
     },
-    [promptType, streamRequest]
+    [promptType, readingStyle, streamRequest]
   )
 
   /**
@@ -319,6 +320,7 @@ export function useDivination(promptType: string) {
         {
           ...lastParamsRef.current,
           prompt_type: promptType,
+          reading_style: readingStyle,
           history: nextHistory,
         },
         prefix,
@@ -334,7 +336,7 @@ export function useDivination(promptType: string) {
         }
       )
     },
-    [loading, promptType, streaming, streamRequest]
+    [loading, promptType, readingStyle, streaming, streamRequest]
   )
 
   const loadHistoryRecord = useCallback((item: DivinationHistoryItem | null) => {

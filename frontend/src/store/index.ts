@@ -2,6 +2,12 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type ApiStyle = 'chat' | 'responses' | 'messages'
+export type ThemePreset = 'paper' | 'celadon' | 'starlight' | 'amethyst'
+export type ReadingStyle = 'classic' | 'healing' | 'direct'
+
+export function isDarkThemePreset(preset: ThemePreset): boolean {
+  return preset === 'starlight' || preset === 'amethyst'
+}
 
 interface CustomOpenAISettings {
   enable: boolean
@@ -31,10 +37,14 @@ interface Settings {
 
 interface GlobalState {
   isDark: boolean
+  themePreset: ThemePreset
+  readingStyle: ReadingStyle
   jwt: string
   settings: Settings
   customOpenAISettings: CustomOpenAISettings
   toggleDark: () => void
+  setThemePreset: (preset: ThemePreset) => void
+  setReadingStyle: (style: ReadingStyle) => void
   setJwt: (jwt: string) => void
   setSettings: (settings: Partial<Settings>) => void
   setCustomOpenAISettings: (settings: Partial<CustomOpenAISettings>) => void
@@ -44,6 +54,8 @@ export const useGlobalState = create<GlobalState>()(
   persist(
     (set) => ({
       isDark: false,
+      themePreset: 'paper',
+      readingStyle: 'classic',
       jwt: '',
       settings: { fetched: false, error: null },
       customOpenAISettings: {
@@ -55,7 +67,24 @@ export const useGlobalState = create<GlobalState>()(
         temperature: 0.9,
         reasoningEffort: '',
       },
-      toggleDark: () => set((state) => ({ isDark: !state.isDark })),
+      toggleDark: () =>
+        set((state) => {
+          const nextDark = !state.isDark
+          const nextPreset: ThemePreset = nextDark
+            ? state.themePreset === 'celadon'
+              ? 'amethyst'
+              : 'starlight'
+            : state.themePreset === 'amethyst'
+              ? 'celadon'
+              : 'paper'
+          return { isDark: nextDark, themePreset: nextPreset }
+        }),
+      setThemePreset: (preset) =>
+        set({
+          themePreset: preset,
+          isDark: isDarkThemePreset(preset),
+        }),
+      setReadingStyle: (readingStyle) => set({ readingStyle }),
       setJwt: (jwt) => set({ jwt }),
       setSettings: (settings) =>
         set((state) => ({ settings: { ...state.settings, ...settings } })),
@@ -64,6 +93,17 @@ export const useGlobalState = create<GlobalState>()(
           customOpenAISettings: { ...state.customOpenAISettings, ...settings },
         })),
     }),
-    { name: 'global-state' }
+    {
+      name: 'global-state',
+      onRehydrateStorage: () => (state) => {
+        if (!state) return
+        if (!state.themePreset) {
+          state.themePreset = state.isDark ? 'starlight' : 'paper'
+        }
+        if (!state.readingStyle) {
+          state.readingStyle = 'classic'
+        }
+      },
+    }
   )
 )
