@@ -196,7 +196,7 @@ export function calculateHumanDesign(
   if (!dChart) return null
 
   const activeGates = new Set<number>()
-  const collect = (planets: typeof pChart.planets, dtStr: string) => {
+  const collect = (planets: typeof pChart.planets, dtStr: string, resolvedTzOffset: number) => {
     for (const pl of planets) {
       activeGates.add(longitudeToGateLine(pl.longitude).gate)
     }
@@ -205,17 +205,17 @@ export function calculateHumanDesign(
     if (sun) {
       activeGates.add(longitudeToGateLine((sun.longitude + 180) % 360).gate)
     }
-    // 补齐南北交点闸门激活（将城市当地时间扣除时区偏移转为 UTC 再算交点黄经）
+    // 补齐南北交点闸门激活（使用各自星盘已解析的实际含夏令时偏移转为 UTC）
     const localMs = parseUtcTimestamp(dtStr)
     if (localMs !== null) {
-      const utcMs = localMs - city.tzOffset * 3600000
+      const utcMs = localMs - resolvedTzOffset * 3600000
       const northNode = getMeanNorthNodeLongitude(utcMs)
       activeGates.add(longitudeToGateLine(northNode).gate)
       activeGates.add(longitudeToGateLine((northNode + 180) % 360).gate)
     }
   }
-  collect(pChart.planets, birthdayDateTime)
-  collect(dChart.planets, designDateTime)
+  collect(pChart.planets, birthdayDateTime, pChart.tzOffset)
+  collect(dChart.planets, designDateTime, dChart.tzOffset)
 
   const personalitySun = longitudeToGateLine(pChart.planets[0].longitude)
   const designSun = longitudeToGateLine(dChart.planets[0].longitude)

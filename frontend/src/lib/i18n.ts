@@ -273,12 +273,44 @@ const DIVINATION_EN: Record<string, { label: string; title: string; badge: strin
   name: { label: 'Name Score', title: 'Name Five-Grid Score', badge: '5-Dim Score', description: '0–100 five-dimension evaluation combining Five Grids, phonetics & BaZi balance.' },
 }
 
+const DIVINATION_ZH_TW: Record<string, { label: string; title: string; badge: string; description: string }> = {
+  tarot: { label: '塔羅牌', title: '塔羅牌占卜', badge: '78 張真抽', description: '78 張偉特塔羅真隨機洗牌抽牌，支援 4 種經典牌陣、3D 翻牌與正逆位解讀' },
+  fusion: { label: '雙盤合參', title: '東西方雙盤合參', badge: '四維合參', description: '聯合四柱八字、西方星盤、生命靈數與瑪雅曆四維排盤，由 AI 交叉印證' },
+  fengshui: { label: '八宅風水', title: '八宅風水羅盤', badge: '九宮方位', description: '推算本命卦與房屋/工位坐向，生成 3×3 九宮財位、文昌位與吉凶佈局圖' },
+  oracle_book: { label: '答案之書', title: '答案之書神諭', badge: '每日神諭', description: '默念困惑輕觸翻開一頁靈感神諭，可靜觀原句或一鍵請 AI 深度延展' },
+  ziwei: { label: '紫微斗數', title: '紫微斗數', badge: '十二宮星盤', description: '即時排佈傳統 4×4 十二宮星盤，觀星曜四化與命局大限' },
+  astrology: { label: '本命星盤', title: '西方本命星盤', badge: 'SVG 星盤', description: '計算太陽、月亮、上升與十大行星宮位相位，互動式 SVG 圓形星盤' },
+  birthday: { label: '生辰八字', title: '生辰八字', badge: '四柱排盤', description: '即時排佈四柱干支、農曆與生肖，深度解讀五行喜忌與運勢' },
+  liuyao: { label: '六爻金錢卦', title: '六爻金錢卦', badge: '搖錢裝卦', description: '模擬三枚銅錢六次搖卦，自動裝納甲、世應、六親與六神斷吉凶' },
+  qimen: { label: '奇門遁甲', title: '奇門遁甲排盤', badge: '九宮轉盤', description: '時家轉盤拆補起局，即時排佈九宮八神九星八門與三奇六儀運籌斷事' },
+  astro_dice: { label: '占星骰子', title: '占星骰子速斷', badge: '三骰速斷', description: '真隨機投擲行星、星座與宮位三枚十二面星骰，三秒直斷日常困惑' },
+  maya: { label: '瑪雅曆', title: '瑪雅卓爾金曆', badge: 'Kin 圖騰', description: '排算 Kin 編號、20 太陽圖騰、13 銀河調性與能量十字盤洞察天賦使命' },
+  human_design: { label: '人類圖', title: '人類圖能量排盤', badge: '九中心 SVG', description: '融合星曆與易經 64 卦繪製 SVG 九大能量中心圖，解讀類型策略與內在權威' },
+  runes: { label: '盧恩符文', title: '北歐盧恩符文', badge: '24 符文石', description: '抽取 24 枚古弗薩克符文石，聆聽北歐神話神諭與當下指引' },
+  xiaoliuren: { label: '小六壬', title: '小六壬速斷', badge: '掌上六宮', description: '掌上六宮掐指一算，支援時辰或報數起課，直白快斷日常吉凶' },
+  guanyin: { label: '觀音靈籤', title: '觀音靈籤求籤', badge: '100 籤+擲筊', description: '誠心搖取傳統一百支觀音靈籤，支援擲筊確認與典故詳批解籤' },
+  numerology: { label: '生命靈數', title: '畢達哥拉斯生命靈數', badge: '九宮連線', description: '推算主命數、大師數與流年數，繪製 SVG 九宮連線圖洞察天賦' },
+  lenormand: { label: '雷諾曼卡', title: '雷諾曼卡占卜', badge: '36 張連讀', description: '36 張經典符號牌真隨機洗牌連讀，支援三張直斷與 3×3 九宮全景' },
+  plum_flower: { label: '梅花易數', title: '梅花易數', badge: '以數起卦', description: '古老的象數占卜術，以數起卦即時預覽上下卦與動爻' },
+  shaozi: { label: '邵子神數', title: '邵子神數', badge: '河洛起數', description: '河洛八字起數，推算前後天命卦、元堂動爻與八進位卦數密碼' },
+  fate: { label: '姻緣', title: '姻緣占卜', badge: '雙人測算', description: '測試你與 TA 的緣分指數與相處契合度，探尋命中註定' },
+  synastry: { label: '星座合盤', title: '雙人星座合盤', badge: '跨盤相位', description: '對比雙方太陽、月亮、金星與火星跨盤相位，剖析親密關係化學反應' },
+  cezi: { label: '測字占卜', title: '傳統測字占卜', badge: '一字觀象', description: '隨心寫下一字，依拆字離合、象形五行與諧音六法妙斷吉凶' },
+  almanac: { label: '黃曆擇吉', title: '每日黃曆擇吉', badge: '30天擇日', description: '查詢每日宜忌、沖煞與彭祖百忌，按場景一鍵篩選未來 30 天吉日' },
+  dream: { label: '周公解夢', title: '周公解夢', badge: '夢境解析', description: '解析夢境意象與潛意識啟示，內建常見夢境靈感快填' },
+  new_name: { label: '取名', title: '取名命名', badge: '八字取名', description: '結合五行八字、姓氏與偏好，推薦音形義俱佳的吉祥名字' },
+  name: { label: '姓名評分', title: '姓名五格與評分', badge: '五維評分', description: '結合三才五格與生辰八字，輸出 0–100 五維加權評分與建議' },
+}
+
 export function getLocalizedDivination(
   option: DivinationOption,
   locale: AppLocale
 ): { label: string; title: string; badge: string; description: string } {
   if (locale === 'en' && DIVINATION_EN[option.key]) {
     return DIVINATION_EN[option.key]
+  }
+  if (locale === 'zh-TW' && DIVINATION_ZH_TW[option.key]) {
+    return DIVINATION_ZH_TW[option.key]
   }
   return {
     label: option.label,

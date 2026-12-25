@@ -278,12 +278,17 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
   const normalizedQuery = sidebarQuery.trim().toLowerCase()
   const filteredSidebarOptions = normalizedQuery
-    ? DIVINATION_OPTIONS.filter(
-        (opt) =>
+    ? DIVINATION_OPTIONS.filter((opt) => {
+        const loc = divinationMeta(opt)
+        return (
           opt.label.toLowerCase().includes(normalizedQuery) ||
           opt.title.toLowerCase().includes(normalizedQuery) ||
-          opt.badge.toLowerCase().includes(normalizedQuery)
-      )
+          opt.badge.toLowerCase().includes(normalizedQuery) ||
+          loc.label.toLowerCase().includes(normalizedQuery) ||
+          loc.title.toLowerCase().includes(normalizedQuery) ||
+          loc.badge.toLowerCase().includes(normalizedQuery)
+        )
+      })
     : []
 
   const sidebarCategories = DIVINATION_CATEGORIES.filter(
@@ -294,10 +299,14 @@ export default function MainLayout({ children }: MainLayoutProps) {
   const filteredSwitcherOptions = DIVINATION_OPTIONS.filter((opt) => {
     if (switcherCategory !== 'all' && opt.category !== switcherCategory) return false
     if (normalizedSwitcherQuery) {
+      const loc = divinationMeta(opt)
       return (
         opt.title.toLowerCase().includes(normalizedSwitcherQuery) ||
         opt.label.toLowerCase().includes(normalizedSwitcherQuery) ||
-        opt.badge.toLowerCase().includes(normalizedSwitcherQuery)
+        opt.badge.toLowerCase().includes(normalizedSwitcherQuery) ||
+        loc.title.toLowerCase().includes(normalizedSwitcherQuery) ||
+        loc.label.toLowerCase().includes(normalizedSwitcherQuery) ||
+        loc.badge.toLowerCase().includes(normalizedSwitcherQuery)
       )
     }
     return true
@@ -702,21 +711,22 @@ export default function MainLayout({ children }: MainLayoutProps) {
               {isDivinationRoute && currentDivination ? (
                 (() => {
                   const CurrentIcon = currentDivination.icon
+                  const localizedCurrent = divinationMeta(currentDivination)
                   return (
                     <button
                       type="button"
                       onClick={() => setSwitcherOpen(true)}
                       aria-haspopup="dialog"
                       aria-expanded={switcherOpen}
-                      aria-label={`当前：${currentDivination.title}，点击切换其他占卜术`}
+                      aria-label={`${localizedCurrent.title} — ${t.switchLabel}`}
                       className="inline-flex items-center gap-2 rounded-full border border-border/90 bg-card hover:border-primary/45 active:scale-[0.98] shadow-2xs px-3 py-1.5 transition-all min-h-[36px] max-w-full"
                     >
                       <CurrentIcon className="h-4 w-4 text-primary shrink-0" />
                       <span className="font-serif-display text-sm font-semibold tracking-tight text-foreground truncate">
-                        {currentDivination.title}
+                        {localizedCurrent.title}
                       </span>
                       <span className="inline-flex items-center gap-0.5 text-[11px] text-primary font-medium pl-1 border-l border-border/70 shrink-0">
-                        切换
+                        {t.switchLabel}
                         <ChevronsUpDown className="h-3.5 w-3.5" />
                       </span>
                     </button>

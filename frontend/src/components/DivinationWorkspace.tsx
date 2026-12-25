@@ -280,7 +280,7 @@ export function DivinationWorkspace({
           className="fixed inset-0 z-50 bg-background flex flex-col chat-fullscreen-shell pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:static lg:inset-auto lg:z-auto lg:p-0 lg:h-[calc(100vh-3.5rem)] lg:max-w-5xl lg:mx-auto lg:w-full lg:rounded-2xl lg:border lg:border-border/80 lg:bg-card overflow-hidden"
         >
           <FollowUpChatView
-            title={title}
+            title={displayTitle}
             promptSummary={promptSummary}
             result={result}
             streaming={streaming}
@@ -297,7 +297,7 @@ export function DivinationWorkspace({
         <ShareImageDialog
           open={shareOpen}
           onClose={() => setShareOpen(false)}
-          title={title}
+          title={displayTitle}
           subtitle={promptSummary}
           markdown={result}
         />
@@ -612,7 +612,7 @@ export function DivinationWorkspace({
       <ShareImageDialog
         open={shareOpen}
         onClose={() => setShareOpen(false)}
-        title={title}
+        title={displayTitle}
         subtitle={promptSummary}
         markdown={result}
       />
@@ -624,7 +624,7 @@ export function DivinationWorkspace({
         result={result}
         loading={resultLoading}
         streaming={streaming}
-        title={`${title} · 解读`}
+        title={displayTitle}
         subtitle={promptSummary}
         error={error}
         elapsedMs={elapsedMs}
