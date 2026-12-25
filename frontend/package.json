@@ -8,7 +8,8 @@
     "build": "tsc && vite build --mode prod",
     "build:tauri": "tsc && vite build --mode tauri",
     "preview": "vite preview",
-    "lint": "eslint . --report-unused-disable-directives --max-warnings 0"
+    "lint": "eslint . --report-unused-disable-directives --max-warnings 0",
+    "test": "vitest run"
   },
   "dependencies": {
     "@microsoft/fetch-event-source": "^2.0.1",
@@ -51,7 +52,8 @@
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.10.0+sha512.d615db246fe70f25dcfea6d8d73dee782ce23e2245e3c4f6f888249fb568149318637dca73c2c5c8ef2a4ca0d5657fb9567188bfab47f566d1ee6ce987815c39",
   "pnpm": {

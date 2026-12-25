@@ -12,6 +12,8 @@ import {
 import { DivinationHistoryItem, getHistory } from '@/utils/divinationHistory'
 import { extractMarkdownSummary } from '@/lib/textSummary'
 import { useTodayAlmanac } from '@/hooks/useTodayAlmanac'
+import { useBirthProfile } from '@/hooks/useBirthProfile'
+import { getDailyPersonalInsight } from '@/lib/dailyFortune'
 import { AstrolabeOrnament } from '@/components/AstrolabeOrnament'
 import { Button } from '@/components/ui/button'
 import { prefetchRoute } from '@/lib/routePrefetch'
@@ -35,6 +37,12 @@ export default function MarketPage() {
   const [query, setQuery] = useState('')
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([])
   const almanac = useTodayAlmanac()
+  const { birthDate } = useBirthProfile()
+
+  const personalDaily = useMemo(
+    () => (almanac ? getDailyPersonalInsight(birthDate, almanac.pillars) : null),
+    [almanac, birthDate]
+  )
 
   const handleCategoryKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const total = DIVINATION_CATEGORIES.length
@@ -126,6 +134,23 @@ export default function MarketPage() {
               <span className="inline-flex items-center gap-1 text-primary font-medium ml-auto">
                 <CalendarCheck className="h-3.5 w-3.5" />
                 择吉日
+              </span>
+            </button>
+          )}
+
+          {/* 今日专属流日提示（基于个人生辰档案，零额外大包依赖） */}
+          {personalDaily && (
+            <button
+              type="button"
+              onClick={() => navigate('/divination/fusion')}
+              className="w-full sm:w-auto flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-xl border border-primary/25 bg-primary/6 hover:border-primary/45 px-3.5 py-2 text-left text-xs transition-colors"
+            >
+              <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                <Sparkles className="h-3.5 w-3.5" />
+                今日流日 · {personalDaily.tenGod}
+              </span>
+              <span className="text-foreground/80">
+                本命日主「{personalDaily.natalStem}{personalDaily.natalElement}」逢今日「{personalDaily.todayStem}{personalDaily.todayElement}」：{personalDaily.hint}
               </span>
             </button>
           )}

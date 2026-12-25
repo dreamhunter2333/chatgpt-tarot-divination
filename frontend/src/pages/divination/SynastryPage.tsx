@@ -42,6 +42,7 @@ export default function SynastryPage() {
     setBirthdayDateTime: setBirthday1,
     cityId: cityId1,
     setCityId: setCityId1,
+    savedProfiles,
   } = useBirthProfile()
   const [birthday2, setBirthday2] = useLocalStorage('synastry_b2', '1997-04-22T10:00')
   const [cityId2, setCityId2] = useLocalStorage('synastry_c2', 'shanghai')
@@ -185,6 +186,24 @@ export default function SynastryPage() {
             </SelectContent>
           </Select>
         </div>
+        {savedProfiles.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-muted-foreground">快速填入：</span>
+            {savedProfiles.map((p) => (
+              <button
+                key={`p1-${p.id}`}
+                type="button"
+                onClick={() => {
+                  setBirthday1(p.datetime)
+                  setCityId1(p.cityId)
+                }}
+                className="rounded-full border border-border/80 bg-card hover:border-primary/50 hover:text-primary px-2 py-0.5 transition-colors"
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        )}
         <DateTimeFields mode="datetime" value={birthday1} onChange={setBirthday1} idPrefix="syn1" />
       </div>
 
@@ -202,6 +221,24 @@ export default function SynastryPage() {
             </SelectContent>
           </Select>
         </div>
+        {savedProfiles.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+            <span className="text-muted-foreground">快速填入：</span>
+            {savedProfiles.map((p) => (
+              <button
+                key={`p2-${p.id}`}
+                type="button"
+                onClick={() => {
+                  setBirthday2(p.datetime)
+                  setCityId2(p.cityId)
+                }}
+                className="rounded-full border border-border/80 bg-card hover:border-primary/50 hover:text-primary px-2 py-0.5 transition-colors"
+              >
+                {p.name}
+              </button>
+            ))}
+          </div>
+        )}
         <DateTimeFields mode="datetime" value={birthday2} onChange={setBirthday2} idPrefix="syn2" />
       </div>
 
