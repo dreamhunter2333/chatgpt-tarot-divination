@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { BirthProfileBar } from '@/components/BirthProfileBar'
+import { DateTimeFields } from '@/components/DateTimeFields'
 import { DivinationWorkspace } from '@/components/DivinationWorkspace'
 import { useDivination } from '@/hooks/useDivination'
 import { useBirthProfile } from '@/hooks/useBirthProfile'
@@ -19,6 +20,7 @@ import {
   HOUSE_FACINGS,
   type TrigramKey,
   calculateFengshuiChart,
+  calculateLifeGua,
 } from '@/lib/fengshui'
 
 const CONFIG = getDivinationOption('fengshui')!
@@ -26,7 +28,7 @@ const CONFIG = getDivinationOption('fengshui')!
 const SCENES = ['居家住宅 / 卧室', '办公工位 / 书房', '商铺 / 工作室']
 
 export default function FengshuiPage() {
-  const { birthDate, sex, setSex } = useBirthProfile()
+  const { birthDate, setBirthdayDate, sex, setSex } = useBirthProfile()
   const birthYear = useMemo(() => {
     const parsed = Number(birthDate.slice(0, 4))
     return Number.isFinite(parsed) && parsed >= 1900 && parsed <= 2100 ? parsed : 1996
@@ -36,15 +38,23 @@ export default function FengshuiPage() {
   const [scene, setScene] = useLocalStorage('fengshui_scene', SCENES[0])
   const [question, setQuestion] = useState('')
   const [selectedSector, setSelectedSector] = useState<TrigramKey | null>(null)
+  const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('fengshui')
 
   const chart = useMemo(
     () => calculateFengshuiChart(birthYear, sex, houseFacing, scene),
     [birthYear, sex, houseFacing, scene]
   )
+  const maleLifeGua = useMemo(() => calculateLifeGua(birthYear, '男'), [birthYear])
+  const femaleLifeGua = useMemo(() => calculateLifeGua(birthYear, '女'), [birthYear])
+
+  const liveSummary = `${chart.lifeGua.name}（${chart.lifeGua.group}命）· ${
+    HOUSE_FACINGS.find((f) => f.id === houseFacing)?.label ?? ''
+  }`
 
   const handleSubmit = () => {
     const cleanQuestion = question.trim() || `针对「${scene}」优化财位、文昌位与整体气场`
+    setSubmittedSummary(liveSummary)
     divination.onSubmit({
       prompt: `${chart.lifeGua.name}(${chart.lifeGua.group}命) × ${chart.houseGua.name} · ${cleanQuestion}`,
       fengshui: {
@@ -76,11 +86,14 @@ export default function FengshuiPage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel="解读八宅布局方案"
-      promptSummary={`${chart.lifeGua.name}（${chart.lifeGua.group}命）· ${
-        HOUSE_FACINGS.find((f) => f.id === houseFacing)?.label ?? ''
-      }`}
+      promptSummary={submittedSummary || liveSummary}
     >
       <BirthProfileBar />
+
+      <div className="space-y-1.5">
+        <Label className="text-xs text-muted-foreground">命主公历出生日期（用于推算本命卦）</Label>
+        <DateTimeFields mode="date" value={birthDate} onChange={setBirthdayDate} />
+      </div>
 
       {/* 场景与性别 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -107,8 +120,8 @@ export default function FengshuiPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="男">男（{chart.lifeGua.name}）</SelectItem>
-              <SelectItem value="女">女（{chart.lifeGua.name}）</SelectItem>
+              <SelectItem value="男">男（{maleLifeGua.name}）</SelectItem>
+              <SelectItem value="女">女（{femaleLifeGua.name}）</SelectItem>
             </SelectContent>
           </Select>
         </div>

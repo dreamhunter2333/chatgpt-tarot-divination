@@ -56,21 +56,31 @@ export default function TarotPage() {
   const currentSpread = TAROT_SPREADS.find((s) => s.id === spreadId) ?? TAROT_SPREADS[0]
   const requiredCount = currentSpread.positions.length
 
-  const startManualDeck = () => {
-    const { cards } = drawTarotSpread('choice', allowReversed, majorOnly)
-    // 生成 12 张可供点选的神秘牌背池（补足到 12 张）
-    const extra1 = drawTarotSpread('choice', allowReversed, majorOnly).cards
-    const extra2 = drawTarotSpread('three_time', allowReversed, majorOnly).cards
+  const buildUniquePool = (rev: boolean, major: boolean, size = 12): DrawnTarotCard[] => {
     const seen = new Set<string>()
     const pool: DrawnTarotCard[] = []
-    for (const c of [...cards, ...extra1, ...extra2]) {
-      if (!seen.has(c.card.id)) {
-        seen.add(c.card.id)
-        pool.push(c)
+    let guard = 0
+    while (pool.length < size && guard < 20) {
+      guard += 1
+      const { cards } = drawTarotSpread('choice', rev, major)
+      for (const c of cards) {
+        if (!seen.has(c.card.id)) {
+          seen.add(c.card.id)
+          pool.push(c)
+        }
+        if (pool.length >= size) break
       }
-      if (pool.length >= 12) break
     }
-    setManualPool(pool)
+    return pool
+  }
+
+  const startManualDeck = (rev = allowReversed, major = majorOnly) => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    setShuffling(false)
+    setManualPool(buildUniquePool(rev, major, 12))
     setSelectedSlots([])
     setDrawnCards([])
     setManualMode(true)
@@ -121,13 +131,8 @@ export default function TarotPage() {
     })
   }
 
-  // 一键洗牌抽牌（或解读手动已选满的牌阵）
-  const handleSubmit = () => {
+  const handleAutoDrawAndSubmit = () => {
     if (shuffling) return
-    if (manualMode && drawnCards.length === requiredCount) {
-      submitCards(currentSpread.name, drawnCards)
-      return
-    }
     setShuffling(true)
 
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
@@ -142,6 +147,16 @@ export default function TarotPage() {
       setDrawnSpreadName(spread.name)
       submitCards(spread.name, cards)
     }, 360)
+  }
+
+  // 一键洗牌抽牌（或解读手动已选满的牌阵）
+  const handleSubmit = () => {
+    if (shuffling) return
+    if (manualMode && drawnCards.length === requiredCount) {
+      submitCards(currentSpread.name, drawnCards)
+      return
+    }
+    handleAutoDrawAndSubmit()
   }
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -249,7 +264,13 @@ export default function TarotPage() {
               <button
                 key={spread.id}
                 type="button"
-                onClick={() => setSpreadId(spread.id)}
+                onClick={() => {
+                setSpreadId(spread.id)
+                if (manualMode) {
+                  setSelectedSlots([])
+                  setDrawnCards([])
+                }
+              }}
                 className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                   active
                     ? 'border-primary/65 bg-primary/15 text-primary'
@@ -268,7 +289,10 @@ export default function TarotPage() {
               <Switch
                 id="tarot-reversed"
                 checked={allowReversed}
-                onCheckedChange={setAllowReversed}
+                onCheckedChange={(checked) => {
+                  setAllowReversed(checked)
+                  if (manualMode) startManualDeck(checked, majorOnly)
+                }}
               />
               <Label htmlFor="tarot-reversed" className="text-xs cursor-pointer">
                 启用逆位
@@ -278,7 +302,10 @@ export default function TarotPage() {
               <Switch
                 id="tarot-major-only"
                 checked={majorOnly}
-                onCheckedChange={setMajorOnly}
+                onCheckedChange={(checked) => {
+                  setMajorOnly(checked)
+                  if (manualMode) startManualDeck(allowReversed, checked)
+                }}
               />
               <Label htmlFor="tarot-major-only" className="text-xs cursor-pointer">
                 仅 22 张大阿卡纳
@@ -296,7 +323,7 @@ export default function TarotPage() {
               </span>
               <button
                 type="button"
-                onClick={startManualDeck}
+                onClick={() => startManualDeck()}
                 className="text-[11px] text-primary hover:underline underline-offset-4"
               >
                 重新洗牌
@@ -342,7 +369,7 @@ export default function TarotPage() {
             </div>
             <button
               type="button"
-              onClick={handleSubmit}
+              onClick={handleAutoDrawAndSubmit}
               disabled={divination.loading || divination.streaming || shuffling}
               className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline underline-offset-4 disabled:opacity-50"
             >

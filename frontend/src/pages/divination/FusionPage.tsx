@@ -39,6 +39,7 @@ export default function FusionPage() {
     setCityId,
   } = useBirthProfile()
   const [focus, setFocus] = useState('')
+  const [submittedSummary, setSubmittedSummary] = useState('')
   const divination = useDivination('fusion')
 
   const city = useMemo(
@@ -87,9 +88,14 @@ export default function FusionPage() {
     return { bazi, sun, moon, asc, num, maya, summary }
   }, [birthdayDateTime, birthDate, sex, city])
 
+  const liveSummary = snapshot
+    ? `日柱${snapshot.bazi.day} × ${snapshot.sun.sign.name}/${snapshot.asc.sign.name} × 灵数${snapshot.num.lifePathNumber}`
+    : '东西方双盘合参'
+
   const handleSubmit = () => {
     if (!snapshot) return
     const cleanFocus = focus.trim() || '东西方命理交叉印证：核心天赋、事业财运、感情模式与年度建议'
+    setSubmittedSummary(liveSummary)
     divination.onSubmit({
       prompt: `东西方双盘合参 · ${cleanFocus}`,
       fusion: {
@@ -120,11 +126,7 @@ export default function FusionPage() {
       onRetry={divination.retry}
       canRetry={divination.canRetry}
       submitLabel="启动东西方双盘合参"
-      promptSummary={
-        snapshot
-          ? `日柱${snapshot.bazi.day} × ${snapshot.sun.sign.name}/${snapshot.asc.sign.name} × 灵数${snapshot.num.lifePathNumber}`
-          : '东西方双盘合参'
-      }
+      promptSummary={submittedSummary || liveSummary}
     >
       <BirthProfileBar />
 
