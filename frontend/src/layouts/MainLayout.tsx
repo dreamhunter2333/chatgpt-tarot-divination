@@ -1055,16 +1055,18 @@ export default function MainLayout({ children }: MainLayoutProps) {
                     : 'hidden xl:block w-[220px] shrink-0'
                 }
               >
-                <ins
-                  ref={adInsRef}
-                  className="adsbygoogle sticky top-8"
-                  style={{ display: 'block', minWidth: '200px' }}
-                  data-manual-ad="true"
-                  data-ad-client={settings.ad_client}
-                  data-ad-slot={settings.ad_slot}
-                  data-ad-format="auto"
-                  data-full-width-responsive="true"
-                ></ins>
+                <div className="w-[220px]">
+                  <ins
+                    ref={adInsRef}
+                    className="adsbygoogle sticky top-8"
+                    style={{ display: 'block', minWidth: '200px' }}
+                    data-manual-ad="true"
+                    data-ad-client={settings.ad_client}
+                    data-ad-slot={settings.ad_slot}
+                    data-ad-format="auto"
+                    data-full-width-responsive="true"
+                  ></ins>
+                </div>
               </div>
             )}
           </div>
