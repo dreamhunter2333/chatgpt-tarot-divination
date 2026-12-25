@@ -159,13 +159,23 @@ export default function MainLayout({ children }: MainLayoutProps) {
       const adStatus = unit.getAttribute('data-ad-status')
       if (adStatus === 'unfilled') {
         setAdCollapsed(true)
-      } else if (adStatus === 'filled') {
+      } else if (adStatus === 'filled' || unit.offsetHeight >= 20) {
         setAdCollapsed(false)
       }
     }
 
     const observer = new MutationObserver(syncAdVisibility)
     observer.observe(unit, { attributes: true, attributeFilter: ['data-ad-status'] })
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (unit.offsetHeight >= 20 && unit.getAttribute('data-ad-status') !== 'unfilled') {
+              setAdCollapsed(false)
+            }
+          })
+        : null
+    resizeObserver?.observe(unit)
 
     // 仅加载基础 adsbygoogle.js（不带 ?client=...），只渲染右侧手动 <ins> 广告位，
     // 避免触发 Google Auto Ads 在页脚下方自动插入横幅和底部锚定条破坏页面滚动
@@ -192,17 +202,18 @@ export default function MainLayout({ children }: MainLayoutProps) {
       setAdCollapsed(true)
     }
 
-    // 若浏览器插件静默拦截广告脚本（既不触发 error 也不填充高度），超时后自动收起右侧广告位，避免留白
+    // 若浏览器插件静默拦截广告脚本（既不触发 error 也不填充高度），超时后用 CSS 折叠而非卸载 DOM；
+    // 若跨境网络慢于 6s 才填充成功，MutationObserver / ResizeObserver 会自动重新展开
     const fallbackTimer = window.setTimeout(() => {
-      if (unit.getClientRects().length === 0) return
       const adStatus = unit.getAttribute('data-ad-status')
       if (adStatus !== 'filled' && unit.offsetHeight < 20) {
         setAdCollapsed(true)
       }
-    }, 2500)
+    }, 6000)
 
     return () => {
       observer.disconnect()
+      resizeObserver?.disconnect()
       window.clearTimeout(fallbackTimer)
       script?.removeEventListener('error', onScriptError)
     }
@@ -1035,18 +1046,27 @@ export default function MainLayout({ children }: MainLayoutProps) {
               {children}
             </main>
 
-            {showAd && !adCollapsed && (
-              <div className="hidden xl:block w-[220px] shrink-0">
-                <ins
-                  ref={adInsRef}
-                  className="adsbygoogle sticky top-8"
-                  style={{ display: 'block' }}
-                  data-manual-ad="true"
-                  data-ad-client={settings.ad_client}
-                  data-ad-slot={settings.ad_slot}
-                  data-ad-format="auto"
-                  data-full-width-responsive="true"
-                ></ins>
+            {showAd && (
+              <div
+                aria-hidden={adCollapsed}
+                className={
+                  adCollapsed
+                    ? 'hidden xl:block w-0 -ml-6 overflow-hidden opacity-0 pointer-events-none shrink-0'
+                    : 'hidden xl:block w-[220px] shrink-0'
+                }
+              >
+                <div className="w-[220px]">
+                  <ins
+                    ref={adInsRef}
+                    className="adsbygoogle sticky top-8"
+                    style={{ display: 'block', minWidth: '200px' }}
+                    data-manual-ad="true"
+                    data-ad-client={settings.ad_client}
+                    data-ad-slot={settings.ad_slot}
+                    data-ad-format="auto"
+                    data-full-width-responsive="true"
+                  ></ins>
+                </div>
               </div>
             )}
           </div>
