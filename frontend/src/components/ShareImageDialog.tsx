@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { useGlobalState } from '@/store'
-import { ArrowLeft, Check, Copy, Download, Loader2 } from 'lucide-react'
+import type { ShareCardLayout } from '@/lib/shareCard'
+import { ArrowLeft, Check, Copy, Download, FileText, Image as ImageIcon, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface ShareImageDialogProps {
@@ -26,7 +27,8 @@ export function ShareImageDialog({
   markdown,
   dateText,
 }: ShareImageDialogProps) {
-  const { isDark } = useGlobalState()
+  const { isDark, themePreset } = useGlobalState()
+  const [layout, setLayout] = useState<ShareCardLayout>('long')
   const [imageUrl, setImageUrl] = useState('')
   const [generating, setGenerating] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -55,6 +57,8 @@ export function ShareImageDialog({
           subtitle,
           markdown,
           dark: isDark,
+          themePreset,
+          layout,
           dateText,
         })
       )
@@ -72,7 +76,7 @@ export function ShareImageDialog({
     return () => {
       cancelled = true
     }
-  }, [open, title, subtitle, markdown, isDark, dateText])
+  }, [open, title, subtitle, markdown, isDark, themePreset, layout, dateText])
 
   if (!open) return null
 
@@ -121,10 +125,38 @@ export function ShareImageDialog({
         <span className="w-14 shrink-0" aria-hidden="true" />
       </header>
 
-      {/* 引导提示条 */}
-      <div className="px-4 py-2 bg-muted/45 border-b border-border/50 text-center text-xs text-muted-foreground shrink-0">
-        <span className="md:hidden">长按下方图片即可保存到相册或转发好友</span>
-        <span className="hidden md:inline">右键图片保存，或点击下方按钮下载高清长图</span>
+      {/* 版式切换 + 引导提示条 */}
+      <div className="px-4 py-2.5 bg-muted/45 border-b border-border/50 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div className="inline-flex rounded-lg border border-border/80 bg-card p-0.5 mx-auto sm:mx-0">
+          <button
+            type="button"
+            onClick={() => setLayout('long')}
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              layout === 'long'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            完整长图
+          </button>
+          <button
+            type="button"
+            onClick={() => setLayout('poster')}
+            className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+              layout === 'poster'
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            3:4 金句海报
+          </button>
+        </div>
+        <div className="text-xs text-muted-foreground mx-auto sm:mx-0">
+          <span className="md:hidden">长按图片保存或转发好友</span>
+          <span className="hidden md:inline">右键图片保存，或点击下方按钮下载高清图</span>
+        </div>
       </div>
 
       {/* 全幅长图滚动预览区 */}

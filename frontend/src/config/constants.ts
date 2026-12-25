@@ -24,6 +24,7 @@ import {
   Layers,
   Home,
   BookOpenCheck,
+  Fingerprint,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -180,6 +181,16 @@ export const DIVINATION_OPTIONS: DivinationOption[] = [
     badge: 'Kin 图腾',
     scenes: ['destiny', 'daily'],
     icon: SunMedium,
+  },
+  {
+    key: 'human_design',
+    label: '人类图',
+    title: '人类图能量排盘',
+    description: '融合星历与易经 64 卦绘制 SVG 九大能量中心图，解读类型策略与内在权威',
+    category: 'western',
+    badge: '九中心 SVG',
+    scenes: ['destiny'],
+    icon: Fingerprint,
   },
   {
     key: 'runes',

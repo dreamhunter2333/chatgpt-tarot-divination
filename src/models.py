@@ -184,6 +184,12 @@ class OracleBook(BaseModel):
     summary: str = Field(max_length=1000)
 
 
+class HumanDesign(BaseModel):
+    birthday: str = Field(max_length=32)
+    focus: Optional[str] = Field(default="", max_length=200)
+    summary: str = Field(max_length=2500)
+
+
 class ChatMessage(BaseModel):
     role: str
     content: str
@@ -215,6 +221,7 @@ class DivinationBody(BaseModel):
     fusion: Optional[Fusion] = None
     fengshui: Optional[Fengshui] = None
     oracle_book: Optional[OracleBook] = None
+    human_design: Optional[HumanDesign] = None
     reading_style: Optional[str] = Field(default=None, max_length=24)
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 

@@ -6,6 +6,8 @@ import { formatAstroDiceSummary, rollAstroDice } from '../astroDice'
 import { drawOracleAnswer, formatOracleSummary } from '../oracleBook'
 import { getDailyPersonalInsight, getDayStemFromDate } from '../dailyFortune'
 import { calculateNumerology } from '../numerology'
+import { PRESET_CITIES } from '../astrology'
+import { calculateHumanDesign, longitudeToGateLine } from '../humanDesign'
 
 describe('Mayan Tzolkin Engine', () => {
   it('computes known anchor 2012-12-21 as Kin 207 (Crystal Blue Hand)', () => {
@@ -89,5 +91,20 @@ describe('Astro Dice, Oracle Book, Daily Fortune & Numerology', () => {
     const num = calculateNumerology('1996-08-17')
     expect(num).not.toBeNull()
     expect(num?.lifePathNumber).toBe(5)
+  })
+})
+
+describe('Human Design Engine', () => {
+  it('maps Rave Mandala gate 41 starting at 302 degrees Aquarius', () => {
+    expect(longitudeToGateLine(302.1)).toEqual({ gate: 41, line: 1 })
+    expect(longitudeToGateLine(307.0)).toEqual({ gate: 41, line: 6 })
+  })
+
+  it('calculates valid Human Design chart with 9 centers partitioned', () => {
+    const chart = calculateHumanDesign('1996-08-17T14:30', PRESET_CITIES[0])
+    expect(chart).not.toBeNull()
+    expect(chart!.definedCenters.length + chart!.openCenters.length).toBe(9)
+    expect(chart!.profile).toMatch(/^[1-6]\/[1-6]$/)
+    expect(chart!.summary).toContain('能量类型')
   })
 })
