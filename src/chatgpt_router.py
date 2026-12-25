@@ -142,6 +142,11 @@ async def divination(
             detail=f"No prompt type {divination_body.prompt_type} not supported"
         )
     prompt, system_prompt = divination_obj.build_prompt(divination_body)
+    if any(w in prompt.lower() for w in STOP_WORDS):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Prompt contains stop words"
+        )
     style_suffix = READING_STYLE_PROMPTS.get((divination_body.reading_style or "").strip())
     if style_suffix:
         system_prompt = f"{system_prompt}{style_suffix}"

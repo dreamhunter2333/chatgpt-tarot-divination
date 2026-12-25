@@ -96,14 +96,17 @@ function loadInitialProfile(): BirthProfile {
   }
 }
 
-function persistProfile(next: BirthProfile): void {
-  if (typeof window === 'undefined') return
+function persistProfile(next: BirthProfile): boolean {
+  if (typeof window === 'undefined') return true
+  let persisted = true
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-    window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: next }))
   } catch {
-    // ignore quota errors
+    persisted = false
   }
+  // 无论存储是否满额，都同步当前会话内各组件状态，避免档案栏与表单不一致
+  window.dispatchEvent(new CustomEvent(SYNC_EVENT, { detail: next }))
+  return persisted
 }
 
 function loadSavedProfiles(): SavedBirthProfile[] {
@@ -125,13 +128,14 @@ function loadSavedProfiles(): SavedBirthProfile[] {
   }
 }
 
-function persistSavedProfiles(list: SavedBirthProfile[]): void {
-  if (typeof window === 'undefined') return
+function persistSavedProfiles(list: SavedBirthProfile[]): boolean {
+  if (typeof window === 'undefined') return true
   try {
     window.localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(list))
     window.dispatchEvent(new CustomEvent(PROFILES_SYNC_EVENT, { detail: list }))
+    return true
   } catch {
-    // ignore quota errors
+    return false
   }
 }
 
@@ -173,49 +177,61 @@ export function useBirthProfile() {
   }, [])
 
   const saveCurrentAsProfile = useCallback(
-    (name: string) => {
+    (name: string): boolean => {
       const trimmed = name.trim().slice(0, 16)
       if (!trimmed) return false
-      setSavedProfiles((prev) => {
-        const existingIdx = prev.findIndex((p) => p.name === trimmed)
-        const nextItem: SavedBirthProfile = {
-          id: existingIdx >= 0 ? prev[existingIdx].id : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-          name: trimmed,
-          datetime: profile.datetime,
-          sex: profile.sex,
-          cityId: profile.cityId,
-        }
-        const nextList =
+      const prev = savedProfiles
+      const existingIdx = prev.findIndex((p) => p.name === trimmed)
+      const nextItem: SavedBirthProfile = {
+        id:
           existingIdx >= 0
-            ? prev.map((p, i) => (i === existingIdx ? nextItem : p))
-            : [nextItem, ...prev].slice(0, MAX_SAVED_PROFILES)
-        persistSavedProfiles(nextList)
-        return nextList
-      })
+            ? prev[existingIdx].id
+            : `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name: trimmed,
+        datetime: profile.datetime,
+        sex: profile.sex,
+        cityId: profile.cityId,
+      }
+      const nextList =
+        existingIdx >= 0
+          ? prev.map((p, i) => (i === existingIdx ? nextItem : p))
+          : [nextItem, ...prev].slice(0, MAX_SAVED_PROFILES)
+      if (!persistSavedProfiles(nextList)) {
+        return false
+      }
+      setSavedProfiles(nextList)
       return true
     },
-    [profile]
+    [profile, savedProfiles]
   )
 
-  const applySavedProfile = useCallback((id: string) => {
-    const target = loadSavedProfiles().find((p) => p.id === id)
-    if (!target) return
-    const next: BirthProfile = {
-      datetime: target.datetime,
-      sex: target.sex,
-      cityId: target.cityId,
-    }
-    setProfile(next)
-    persistProfile(next)
-  }, [])
+  const applySavedProfile = useCallback(
+    (id: string): boolean => {
+      const target = savedProfiles.find((p) => p.id === id) ?? loadSavedProfiles().find((p) => p.id === id)
+      if (!target) return false
+      const next: BirthProfile = {
+        datetime: target.datetime,
+        sex: target.sex,
+        cityId: target.cityId,
+      }
+      setProfile(next)
+      persistProfile(next)
+      return true
+    },
+    [savedProfiles]
+  )
 
-  const deleteSavedProfile = useCallback((id: string) => {
-    setSavedProfiles((prev) => {
-      const next = prev.filter((p) => p.id !== id)
-      persistSavedProfiles(next)
-      return next
-    })
-  }, [])
+  const deleteSavedProfile = useCallback(
+    (id: string): boolean => {
+      const next = savedProfiles.filter((p) => p.id !== id)
+      if (!persistSavedProfiles(next)) {
+        return false
+      }
+      setSavedProfiles(next)
+      return true
+    },
+    [savedProfiles]
+  )
 
   const updateProfile = useCallback((patch: Partial<BirthProfile>) => {
     setProfile((prev) => {

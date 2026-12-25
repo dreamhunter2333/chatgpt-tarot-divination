@@ -190,8 +190,8 @@ export function calculateQimenChart(datetimeStr: string): QimenChart | null {
     hour: eightChar.getTime(),
   }
 
-  // 当前所属节气
-  const prevJieQi = lunar.getPrevJieQi(true)
+  // 当前所属节气（按精确交节时刻而非整日切换）
+  const prevJieQi = lunar.getPrevJieQi(false)
   const jieQiName = prevJieQi ? prevJieQi.getName() : '冬至'
   const jqInfo = JIEQI_JU[jieQiName] ?? JIEQI_JU['冬至']
 

@@ -162,15 +162,30 @@ export default function HistoryPage() {
     setMobileDetailOpen(true)
   }
 
+  // 当筛选结果为空时自动退出移动端详情，防止停留在无返回的空页面
+  useEffect(() => {
+    if (!selectedItem && mobileDetailOpen) {
+      setMobileDetailOpen(false)
+    }
+  }, [selectedItem, mobileDetailOpen])
+
   const handleToggleStar = (item: DivinationHistoryItem) => {
-    const starred = toggleHistoryStar(item.id, item.type)
+    const res = toggleHistoryStar(item.id, item.type)
+    if (!res.ok) {
+      toast.error('星标状态保存失败，请检查浏览器存储空间')
+      return
+    }
     loadHistory(activeType)
-    toast.success(starred ? '已加入星标收藏' : '已取消星标')
+    toast.success(res.starred ? '已加入星标收藏' : '已取消星标')
   }
 
   const handleSaveNote = () => {
     if (!selectedItem) return
-    updateHistoryNote(selectedItem.id, selectedItem.type, noteDraft)
+    const ok = updateHistoryNote(selectedItem.id, selectedItem.type, noteDraft)
+    if (!ok) {
+      toast.error('复盘批注保存失败，请检查浏览器存储空间')
+      return
+    }
     loadHistory(activeType)
     toast.success('复盘批注已保存')
   }
@@ -198,7 +213,15 @@ export default function HistoryPage() {
     try {
       const text = await file.text()
       const added = importHistoryJson(text)
-      loadHistory(activeType)
+      const refreshed = loadHistory(activeType)
+      // 若当前选中记录在导入中被覆盖，显式同步正文、追问上下文与批注草稿
+      if (selectedId) {
+        const updatedCurrent = refreshed.find((item) => item.id === selectedId) ?? null
+        if (updatedCurrent) {
+          loadHistoryRecord(updatedCurrent)
+          setNoteDraft(updatedCurrent.note || '')
+        }
+      }
       toast.success(`导入完成，新增 ${added} 条占卜记录`)
     } catch {
       toast.error('备份文件格式无效，请检查后重试')

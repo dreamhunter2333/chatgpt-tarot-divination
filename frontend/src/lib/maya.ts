@@ -94,7 +94,9 @@ export function calculateMayaKin(dateStr: string): MayaKinProfile | null {
   const year = Number(match[1])
   const month = Number(match[2])
   const day = Number(match[3])
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null
+  if (month < 1 || month > 12) return null
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  if (day < 1 || day > daysInMonth) return null
 
   // 基准：2012-12-21 = Kin 207
   const anchorDays = 2012 * 365 + dayOfNoLeapYear(12, 21)

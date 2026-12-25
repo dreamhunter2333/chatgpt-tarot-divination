@@ -832,8 +832,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
         {...({ closedby: 'any' } as Record<string, unknown>)}
         className="divination-dialog fixed inset-x-0 bottom-0 m-0 mt-auto w-full rounded-t-2xl shadow-2xl overflow-hidden"
       >
-        <div className="bg-card text-card-foreground border-t border-border/80 rounded-t-2xl pb-safe">
-          <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/70">
+        <div className="bg-card text-card-foreground border-t border-border/80 rounded-t-2xl pb-safe max-h-[90dvh] flex flex-col">
+          <div className="flex items-center justify-between px-4 py-3.5 border-b border-border/70 shrink-0">
             <h1 id={switcherTitleId} className="font-serif-display text-base font-semibold">
               选择占卜术（{DIVINATION_OPTIONS.length} 门）
             </h1>
@@ -849,7 +849,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </Button>
           </div>
 
-          <div className="px-4 pt-3 pb-2.5 space-y-2.5 border-b border-border/60 bg-muted/20">
+          <div className="px-4 pt-3 pb-2.5 space-y-2.5 border-b border-border/60 bg-muted/20 shrink-0">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
               <input
@@ -892,7 +892,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </div>
           </div>
 
-          <div className="max-h-[60dvh] overflow-y-auto p-3 grid grid-cols-2 gap-2">
+          <div className="flex-1 min-h-0 overflow-y-auto p-3 grid grid-cols-2 gap-2">
             {filteredSwitcherOptions.length > 0 ? (
               filteredSwitcherOptions.map(({ key, title, badge, category, icon: Icon }) => {
                 const path = `/divination/${key}`

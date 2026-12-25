@@ -95,13 +95,30 @@ export const useGlobalState = create<GlobalState>()(
     }),
     {
       name: 'global-state',
-      onRehydrateStorage: () => (state) => {
-        if (!state) return
-        if (!state.themePreset) {
-          state.themePreset = state.isDark ? 'starlight' : 'paper'
-        }
-        if (!state.readingStyle) {
-          state.readingStyle = 'classic'
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState ?? {}) as Partial<GlobalState>
+        const hasThemePreset =
+          persisted.themePreset === 'paper' ||
+          persisted.themePreset === 'celadon' ||
+          persisted.themePreset === 'starlight' ||
+          persisted.themePreset === 'amethyst'
+        const resolvedPreset: ThemePreset = hasThemePreset
+          ? persisted.themePreset!
+          : persisted.isDark
+            ? 'starlight'
+            : 'paper'
+        const resolvedReadingStyle: ReadingStyle =
+          persisted.readingStyle === 'classic' ||
+          persisted.readingStyle === 'healing' ||
+          persisted.readingStyle === 'direct'
+            ? persisted.readingStyle
+            : 'classic'
+        return {
+          ...currentState,
+          ...persisted,
+          themePreset: resolvedPreset,
+          isDark: isDarkThemePreset(resolvedPreset),
+          readingStyle: resolvedReadingStyle,
         }
       },
     }

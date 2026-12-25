@@ -7,6 +7,7 @@ export function BirthProfileBar() {
   const {
     birthdayDateTime,
     sex,
+    cityId,
     savedProfiles,
     saveCurrentAsProfile,
     applySavedProfile,
@@ -23,6 +24,8 @@ export function BirthProfileBar() {
       toast.success(`已保存生辰档案「${clean}」`)
       setNameInput('')
       setAdding(false)
+    } else {
+      toast.error('保存失败：浏览器本地存储空间不足')
     }
   }
 
@@ -84,7 +87,10 @@ export function BirthProfileBar() {
       {savedProfiles.length > 0 && (
         <div className="flex flex-wrap gap-1.5">
           {savedProfiles.map((item) => {
-            const isCurrent = item.datetime === birthdayDateTime && item.sex === sex
+            const isCurrent =
+              item.datetime === birthdayDateTime &&
+              item.sex === sex &&
+              item.cityId === cityId
             return (
               <span
                 key={item.id}
@@ -97,8 +103,9 @@ export function BirthProfileBar() {
                 <button
                   type="button"
                   onClick={() => {
-                    applySavedProfile(item.id)
-                    toast.success(`已切换至「${item.name}」`)
+                    if (applySavedProfile(item.id)) {
+                      toast.success(`已切换至「${item.name}」`)
+                    }
                   }}
                   className="px-2.5 py-0.5"
                 >
@@ -106,7 +113,11 @@ export function BirthProfileBar() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteSavedProfile(item.id)}
+                  onClick={() => {
+                    if (!deleteSavedProfile(item.id)) {
+                      toast.error('删除失败：无法写入本地存储')
+                    }
+                  }}
                   aria-label={`删除档案 ${item.name}`}
                   className="pr-1.5 pl-0.5 text-muted-foreground hover:text-destructive"
                 >

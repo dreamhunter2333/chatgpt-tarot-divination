@@ -85,17 +85,13 @@ export function saveHistory(item: Omit<DivinationHistoryItem, 'id' | 'timestamp'
       timestamp,
     }
 
-    history.unshift(newItem)
-    // 超出上限时优先淘汰未星标的旧记录
-    let limitedHistory = history
-    if (history.length > MAX_HISTORY_COUNT) {
-      const starred = history.filter((h) => h.starred)
-      const normal = history.filter((h) => !h.starred)
-      const keepNormal = Math.max(0, MAX_HISTORY_COUNT - starred.length)
-      limitedHistory = [...starred, ...normal.slice(0, keepNormal)].sort(
-        (a, b) => b.timestamp - a.timestamp
-      )
-    }
+    // 超出上限时始终保留本次新保存的 newItem 及所有已星标记录，优先淘汰未星标的旧记录
+    const existingStarred = history.filter((h) => h.starred)
+    const existingNormal = history.filter((h) => !h.starred)
+    const keepNormal = Math.max(0, MAX_HISTORY_COUNT - 1 - existingStarred.length)
+    const limitedHistory = [newItem, ...existingStarred, ...existingNormal.slice(0, keepNormal)].sort(
+      (a, b) => b.timestamp - a.timestamp
+    )
     localStorage.setItem(`${HISTORY_KEY_PREFIX}${item.type}`, JSON.stringify(limitedHistory))
     return id
   } catch (error) {
@@ -142,7 +138,7 @@ export function deleteHistoryItem(id: string, type: string): void {
 /**
  * 切换单条记录的星标收藏状态
  */
-export function toggleHistoryStar(id: string, type: string): boolean {
+export function toggleHistoryStar(id: string, type: string): { ok: boolean; starred: boolean } {
   try {
     const history = getHistoryByType(type)
     let nextStarred = false
@@ -152,25 +148,27 @@ export function toggleHistoryStar(id: string, type: string): boolean {
       return { ...item, starred: nextStarred }
     })
     localStorage.setItem(`${HISTORY_KEY_PREFIX}${type}`, JSON.stringify(updated))
-    return nextStarred
+    return { ok: true, starred: nextStarred }
   } catch (error) {
     console.error('Failed to toggle star:', error)
-    return false
+    return { ok: false, starred: false }
   }
 }
 
 /**
  * 更新单条记录的复盘批注笔记
  */
-export function updateHistoryNote(id: string, type: string, note: string): void {
+export function updateHistoryNote(id: string, type: string, note: string): boolean {
   try {
     const history = getHistoryByType(type)
     const updated = history.map((item) =>
       item.id === id ? { ...item, note: note.trim() } : item
     )
     localStorage.setItem(`${HISTORY_KEY_PREFIX}${type}`, JSON.stringify(updated))
+    return true
   } catch (error) {
     console.error('Failed to update note:', error)
+    return false
   }
 }
 
