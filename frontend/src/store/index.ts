@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware'
 export type ApiStyle = 'chat' | 'responses' | 'messages'
 export type ThemePreset = 'paper' | 'celadon' | 'starlight' | 'amethyst'
 export type ReadingStyle = 'classic' | 'healing' | 'direct'
+export type AppLocale = 'zh-CN' | 'zh-TW' | 'en'
 
 export function isDarkThemePreset(preset: ThemePreset): boolean {
   return preset === 'starlight' || preset === 'amethyst'
@@ -39,12 +40,14 @@ interface GlobalState {
   isDark: boolean
   themePreset: ThemePreset
   readingStyle: ReadingStyle
+  locale: AppLocale
   jwt: string
   settings: Settings
   customOpenAISettings: CustomOpenAISettings
   toggleDark: () => void
   setThemePreset: (preset: ThemePreset) => void
   setReadingStyle: (style: ReadingStyle) => void
+  setLocale: (locale: AppLocale) => void
   setJwt: (jwt: string) => void
   setSettings: (settings: Partial<Settings>) => void
   setCustomOpenAISettings: (settings: Partial<CustomOpenAISettings>) => void
@@ -56,6 +59,7 @@ export const useGlobalState = create<GlobalState>()(
       isDark: false,
       themePreset: 'paper',
       readingStyle: 'classic',
+      locale: 'zh-CN',
       jwt: '',
       settings: { fetched: false, error: null },
       customOpenAISettings: {
@@ -85,6 +89,7 @@ export const useGlobalState = create<GlobalState>()(
           isDark: isDarkThemePreset(preset),
         }),
       setReadingStyle: (readingStyle) => set({ readingStyle }),
+      setLocale: (locale) => set({ locale }),
       setJwt: (jwt) => set({ jwt }),
       setSettings: (settings) =>
         set((state) => ({ settings: { ...state.settings, ...settings } })),
@@ -113,12 +118,19 @@ export const useGlobalState = create<GlobalState>()(
           persisted.readingStyle === 'direct'
             ? persisted.readingStyle
             : 'classic'
+        const resolvedLocale: AppLocale =
+          persisted.locale === 'zh-CN' ||
+          persisted.locale === 'zh-TW' ||
+          persisted.locale === 'en'
+            ? persisted.locale
+            : 'zh-CN'
         return {
           ...currentState,
           ...persisted,
           themePreset: resolvedPreset,
           isDark: isDarkThemePreset(resolvedPreset),
           readingStyle: resolvedReadingStyle,
+          locale: resolvedLocale,
         }
       },
     }

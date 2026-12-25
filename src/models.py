@@ -223,6 +223,7 @@ class DivinationBody(BaseModel):
     oracle_book: Optional[OracleBook] = None
     human_design: Optional[HumanDesign] = None
     reading_style: Optional[str] = Field(default=None, max_length=24)
+    locale: Optional[str] = Field(default=None, max_length=16)
     history: Optional[list[ChatMessage]] = Field(default=None, exclude=True)
 
 
