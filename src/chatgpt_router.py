@@ -64,6 +64,29 @@ def build_messages_url(base_url: str) -> str:
     return f"{clean}/v1/messages"
 
 
+def extract_user_free_texts(body: DivinationBody) -> list[str]:
+    texts = [body.prompt]
+    for nested_attr, field_name in (
+        ("new_name", "new_name_prompt"),
+        ("ziwei", "focus"),
+        ("liuyao", "question"),
+        ("xiaoliuren", "question"),
+        ("guanyin", "question"),
+        ("numerology", "focus"),
+        ("astrology", "focus"),
+        ("cezi", "question"),
+        ("astro_dice", "question"),
+        ("maya", "focus"),
+        ("qimen", "question"),
+    ):
+        nested = getattr(body, nested_attr, None)
+        if nested is not None:
+            val = getattr(nested, field_name, None)
+            if isinstance(val, str) and val.strip():
+                texts.append(val)
+    return texts
+
+
 @router.post("/api/divination")
 async def divination(
         request: Request,
@@ -88,7 +111,11 @@ async def divination(
         f"user={user.model_dump_json(context=dict(ensure_ascii=False)) if user else None}, "
         f"body={divination_body.model_dump_json(context=dict(ensure_ascii=False))}"
     )
-    if any(w in divination_body.prompt.lower() for w in STOP_WORDS):
+    if any(
+        w in text.lower()
+        for text in extract_user_free_texts(divination_body)
+        for w in STOP_WORDS
+    ):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Prompt contains stop words"
@@ -142,11 +169,6 @@ async def divination(
             detail=f"No prompt type {divination_body.prompt_type} not supported"
         )
     prompt, system_prompt = divination_obj.build_prompt(divination_body)
-    if any(w in prompt.lower() for w in STOP_WORDS):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Prompt contains stop words"
-        )
     style_suffix = READING_STYLE_PROMPTS.get((divination_body.reading_style or "").strip())
     if style_suffix:
         system_prompt = f"{system_prompt}{style_suffix}"

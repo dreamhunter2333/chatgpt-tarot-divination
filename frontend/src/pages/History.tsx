@@ -214,9 +214,10 @@ export default function HistoryPage() {
       const text = await file.text()
       const added = importHistoryJson(text)
       const refreshed = loadHistory(activeType)
-      // 若当前选中记录在导入中被覆盖，显式同步正文、追问上下文与批注草稿
-      if (selectedId) {
-        const updatedCurrent = refreshed.find((item) => item.id === selectedId) ?? null
+      // 按当前实际显示的记录 ID（selectedItem?.id）同步正文、追问上下文与批注草稿
+      const activeDisplayedId = selectedItem?.id
+      if (activeDisplayedId) {
+        const updatedCurrent = refreshed.find((item) => item.id === activeDisplayedId) ?? null
         if (updatedCurrent) {
           loadHistoryRecord(updatedCurrent)
           setNoteDraft(updatedCurrent.note || '')

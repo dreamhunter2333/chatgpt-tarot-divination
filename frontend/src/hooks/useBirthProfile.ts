@@ -207,7 +207,9 @@ export function useBirthProfile() {
 
   const applySavedProfile = useCallback(
     (id: string): boolean => {
-      const target = savedProfiles.find((p) => p.id === id) ?? loadSavedProfiles().find((p) => p.id === id)
+      const target =
+        loadSavedProfiles().find((p) => p.id === id) ??
+        savedProfiles.find((p) => p.id === id)
       if (!target) return false
       const next: BirthProfile = {
         datetime: target.datetime,
