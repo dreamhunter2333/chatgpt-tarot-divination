@@ -56,6 +56,7 @@ export default function HistoryPage() {
   const [chatMode, setChatMode] = useState(false)
   const [noteDraft, setNoteDraft] = useState('')
   const importInputRef = useRef<HTMLInputElement | null>(null)
+  const selectedItemIdRef = useRef<string | null>(null)
 
   const divinationConfig = activeType !== 'all' ? getDivinationOption(activeType) : null
 
@@ -96,6 +97,10 @@ export default function HistoryPage() {
     if (filteredHistory.length === 0) return null
     return filteredHistory.find((item) => item.id === selectedId) ?? filteredHistory[0]
   }, [filteredHistory, selectedId])
+
+  useEffect(() => {
+    selectedItemIdRef.current = selectedItem?.id ?? null
+  }, [selectedItem])
 
   const followUpDivination = useDivination(selectedItem?.type || 'tarot')
   const { loadHistoryRecord } = followUpDivination
@@ -210,12 +215,16 @@ export default function HistoryPage() {
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
+    if (followUpDivination.streaming || followUpDivination.loading) {
+      toast.error('当前正在进行追问推演，请待生成结束后再导入备份')
+      return
+    }
     try {
       const text = await file.text()
       const added = importHistoryJson(text)
       const refreshed = loadHistory(activeType)
-      // 按当前实际显示的记录 ID（selectedItem?.id）同步正文、追问上下文与批注草稿
-      const activeDisplayedId = selectedItem?.id
+      // 异步读取完成后再取当前实际展示的记录 ID，避免筛选切换竞态
+      const activeDisplayedId = selectedItemIdRef.current
       if (activeDisplayedId) {
         const updatedCurrent = refreshed.find((item) => item.id === activeDisplayedId) ?? null
         if (updatedCurrent) {

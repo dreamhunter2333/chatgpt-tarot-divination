@@ -21,6 +21,9 @@ from . import cezi
 from . import astro_dice
 from . import maya
 from . import qimen
+from . import fusion
+from . import fengshui
+from . import oracle_book
 from .base import DivinationFactory
 
 import logging

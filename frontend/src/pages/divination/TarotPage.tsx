@@ -36,6 +36,9 @@ export default function TarotPage() {
   const [allowReversed, setAllowReversed] = useLocalStorage('tarot_allow_reversed', true)
   const [majorOnly, setMajorOnly] = useLocalStorage('tarot_major_only', false)
   const [showAdvanced, setShowAdvanced] = useState(false)
+  const [manualMode, setManualMode] = useState(false)
+  const [selectedSlots, setSelectedSlots] = useState<number[]>([])
+  const [manualPool, setManualPool] = useState<DrawnTarotCard[]>([])
   const [drawSeq, setDrawSeq] = useState(0)
   const [shuffling, setShuffling] = useState(false)
   const [drawnCards, setDrawnCards] = useState<DrawnTarotCard[]>([])
@@ -51,11 +54,80 @@ export default function TarotPage() {
   }, [])
 
   const currentSpread = TAROT_SPREADS.find((s) => s.id === spreadId) ?? TAROT_SPREADS[0]
+  const requiredCount = currentSpread.positions.length
 
-  // 一键洗牌抽牌（带微动画）并立刻开始解牌
+  const startManualDeck = () => {
+    const { cards } = drawTarotSpread('choice', allowReversed, majorOnly)
+    // 生成 12 张可供点选的神秘牌背池（补足到 12 张）
+    const extra1 = drawTarotSpread('choice', allowReversed, majorOnly).cards
+    const extra2 = drawTarotSpread('three_time', allowReversed, majorOnly).cards
+    const seen = new Set<string>()
+    const pool: DrawnTarotCard[] = []
+    for (const c of [...cards, ...extra1, ...extra2]) {
+      if (!seen.has(c.card.id)) {
+        seen.add(c.card.id)
+        pool.push(c)
+      }
+      if (pool.length >= 12) break
+    }
+    setManualPool(pool)
+    setSelectedSlots([])
+    setDrawnCards([])
+    setManualMode(true)
+  }
+
+  const handlePickSlot = (slotIdx: number) => {
+    if (selectedSlots.includes(slotIdx) || selectedSlots.length >= requiredCount) return
+    const nextSlots = [...selectedSlots, slotIdx]
+    setSelectedSlots(nextSlots)
+    const picked = nextSlots.map((idx, posIdx) => {
+      const posMeta = currentSpread.positions[posIdx]
+      return {
+        ...manualPool[idx],
+        position: posMeta?.name ?? `第${posIdx + 1}张`,
+        positionHint: posMeta?.hint ?? '',
+      }
+    })
+    setDrawnCards(picked)
+    setDrawnSpreadName(currentSpread.name)
+    setDrawSeq((n) => n + 1)
+  }
+
+  const handleStop = () => {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current)
+      timerRef.current = null
+    }
+    setShuffling(false)
+    divination.stop()
+  }
+
+  const submitCards = (spreadName: string, cards: DrawnTarotCard[]) => {
+    const question = prompt.trim() || '我的财务状况如何'
+    const summarySnapshot = `${spreadName} · ${cards.map((c) => `${c.card.name}(${c.reversed ? '逆' : '正'})`).join(' / ')}`
+    setSubmittedSummary(summarySnapshot)
+    divination.onSubmit({
+      prompt: question,
+      tarot: {
+        spread_name: spreadName,
+        cards: cards.map((item) => ({
+          position: item.position,
+          name: item.card.name,
+          english_name: item.card.englishName,
+          orientation: item.reversed ? '逆位' : '正位',
+          keywords: item.reversed ? item.card.reversedKeywords : item.card.uprightKeywords,
+        })),
+      },
+    })
+  }
+
+  // 一键洗牌抽牌（或解读手动已选满的牌阵）
   const handleSubmit = () => {
     if (shuffling) return
-    const question = prompt.trim() || '我的财务状况如何'
+    if (manualMode && drawnCards.length === requiredCount) {
+      submitCards(currentSpread.name, drawnCards)
+      return
+    }
     setShuffling(true)
 
     if (timerRef.current !== null) window.clearTimeout(timerRef.current)
@@ -63,26 +135,12 @@ export default function TarotPage() {
       timerRef.current = null
       const { spread, cards } = drawTarotSpread(spreadId, allowReversed, majorOnly)
       setShuffling(false)
+      setManualMode(false)
+      setSelectedSlots([])
       setDrawSeq((n) => n + 1)
       setDrawnCards(cards)
       setDrawnSpreadName(spread.name)
-
-      const summarySnapshot = `${spread.name} · ${cards.map((c) => `${c.card.name}(${c.reversed ? '逆' : '正'})`).join(' / ')}`
-      setSubmittedSummary(summarySnapshot)
-
-      divination.onSubmit({
-        prompt: question,
-        tarot: {
-          spread_name: spread.name,
-          cards: cards.map((item) => ({
-            position: item.position,
-            name: item.card.name,
-            english_name: item.card.englishName,
-            orientation: item.reversed ? '逆位' : '正位',
-            keywords: item.reversed ? item.card.reversedKeywords : item.card.uprightKeywords,
-          })),
-        },
-      })
+      submitCards(spread.name, cards)
     }, 360)
   }
 
@@ -111,10 +169,16 @@ export default function TarotPage() {
       setShowDrawer={divination.setShowDrawer}
       onSubmit={handleSubmit}
       onFollowUp={divination.askFollowUp}
-      onStop={divination.stop}
+      onStop={handleStop}
       onRetry={divination.retry}
       canRetry={divination.canRetry}
-      submitLabel={shuffling ? '正在洗牌抽牌…' : '抽取塔罗牌'}
+      submitLabel={
+        shuffling
+          ? '正在洗牌抽牌…'
+          : manualMode && drawnCards.length === requiredCount
+            ? '开始解读已选牌阵'
+            : '一键抽牌并解读'
+      }
       promptSummary={submittedSummary || fallbackSummary}
     >
       {/* 1. 提问置顶（第一视觉焦点） */}
@@ -154,19 +218,28 @@ export default function TarotPage() {
       {/* 2. 紧凑一行牌阵胶囊 + 可折叠高级设置 */}
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <Label className="text-xs font-medium text-muted-foreground">牌阵</Label>
-          <button
-            type="button"
-            onClick={() => setShowAdvanced((v) => !v)}
-            aria-expanded={showAdvanced}
-            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <SlidersHorizontal className="h-3 w-3" />
-            <span>
-              {allowReversed ? '含逆位' : '仅正位'}
-              {majorOnly ? ' · 仅大牌' : ''}
-            </span>
-          </button>
+          <Label className="text-xs font-medium text-muted-foreground">牌阵与抽牌方式</Label>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => (manualMode ? setManualMode(false) : startManualDeck())}
+              className="text-[11px] font-medium text-primary hover:underline underline-offset-4"
+            >
+              {manualMode ? '切回一键抽牌' : '亲手选牌'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((v) => !v)}
+              aria-expanded={showAdvanced}
+              className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              <span>
+                {allowReversed ? '含逆位' : '仅正位'}
+                {majorOnly ? ' · 仅大牌' : ''}
+              </span>
+            </button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
@@ -210,6 +283,45 @@ export default function TarotPage() {
               <Label htmlFor="tarot-major-only" className="text-xs cursor-pointer">
                 仅 22 张大阿卡纳
               </Label>
+            </div>
+          </div>
+        )}
+
+        {/* 手动选牌牌堆 */}
+        {manualMode && (
+          <div className="rounded-xl border border-primary/25 bg-primary/5 p-3 space-y-2.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-foreground">
+                凭直觉点选 {requiredCount} 张牌（已选 {selectedSlots.length} / {requiredCount}）
+              </span>
+              <button
+                type="button"
+                onClick={startManualDeck}
+                className="text-[11px] text-primary hover:underline underline-offset-4"
+              >
+                重新洗牌
+              </button>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {manualPool.map((_, slotIdx) => {
+                const pickOrder = selectedSlots.indexOf(slotIdx)
+                const picked = pickOrder >= 0
+                return (
+                  <button
+                    key={slotIdx}
+                    type="button"
+                    disabled={picked || selectedSlots.length >= requiredCount}
+                    onClick={() => handlePickSlot(slotIdx)}
+                    className={`h-14 rounded-lg border text-xs font-mono-data transition-all flex items-center justify-center ${
+                      picked
+                        ? 'border-primary bg-primary text-primary-foreground font-semibold -translate-y-0.5'
+                        : 'border-primary/35 bg-card hover:border-primary hover:-translate-y-0.5 text-primary/70 disabled:opacity-40'
+                    }`}
+                  >
+                    {picked ? `#${pickOrder + 1}` : '✦'}
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}

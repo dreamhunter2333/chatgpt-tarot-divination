@@ -78,6 +78,9 @@ def extract_user_free_texts(body: DivinationBody) -> list[str]:
         ("astro_dice", "question"),
         ("maya", "focus"),
         ("qimen", "question"),
+        ("fusion", "focus"),
+        ("fengshui", "question"),
+        ("oracle_book", "question"),
     ):
         nested = getattr(body, nested_attr, None)
         if nested is not None:

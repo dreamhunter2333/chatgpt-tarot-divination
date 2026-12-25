@@ -38,6 +38,9 @@ const {
   AstroDicePage,
   MayaPage,
   QimenPage,
+  FusionPage,
+  FengshuiPage,
+  OracleBookPage,
 } = LazyPages
 
 function PageFallback() {
@@ -148,9 +151,9 @@ function App() {
   useEffect(() => {
     const baseTitle = '灵枢占卜 · AI 占卜'
     const defaultTitle =
-      '灵枢占卜 · AI 占卜 - 塔罗牌、紫微斗数、奇门遁甲、本命星盘、占星骰子、玛雅历等 22 门智能占卜'
+      '灵枢占卜 · AI 占卜 - 塔罗牌、紫微斗数、奇门遁甲、东西方合参、八宅风水等 25 门智能占卜'
     const defaultDesc =
-      '融合东方易理与西方神秘学的 AI 智能占卜与排盘平台，提供塔罗牌真抽牌、紫微斗数十二宫、奇门遁甲九宫排盘、西方本命星盘、占星骰子、玛雅历 Kin 图腾、生辰八字、六爻金钱卦、观音灵签、卢恩符文、雷诺曼卡、生命灵数等 22 门占卜服务。'
+      '融合东方易理与西方神秘学的 AI 智能占卜与排盘平台，提供塔罗牌真抽牌、东西方双盘合参、紫微斗数、奇门遁甲、八宅风水罗盘、西方本命星盘、占星骰子、玛雅卓尔金历、答案之书神谕等 25 门占卜服务。'
 
     let title = defaultTitle
     let desc = defaultDesc
@@ -164,7 +167,7 @@ function App() {
       }
     } else if (pathname === '/about') {
       title = `占卜典籍与释义 - ${baseTitle}`
-      desc = '深入了解 22 门东西方传统与现代占卜术的起源、排盘原理与文化释义。'
+      desc = '深入了解 25 门东西方传统与现代占卜术的起源、排盘原理与文化释义。'
     } else if (pathname.startsWith('/history')) {
       title = `占卜典录 - ${baseTitle}`
       desc = '回顾历史占卜记录、签文长图分享与多轮追问对话。'
@@ -230,6 +233,9 @@ function App() {
             <Route path="/divination/astro_dice" element={<AstroDicePage />} />
             <Route path="/divination/maya" element={<MayaPage />} />
             <Route path="/divination/qimen" element={<QimenPage />} />
+            <Route path="/divination/fusion" element={<FusionPage />} />
+            <Route path="/divination/fengshui" element={<FengshuiPage />} />
+            <Route path="/divination/oracle_book" element={<OracleBookPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/login/:login_type" element={<LoginPage />} />

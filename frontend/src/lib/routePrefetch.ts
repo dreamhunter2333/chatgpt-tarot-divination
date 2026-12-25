@@ -28,6 +28,9 @@ export const routeLoaders = {
   '/divination/astro_dice': () => import('@/pages/divination/AstroDicePage'),
   '/divination/maya': () => import('@/pages/divination/MayaPage'),
   '/divination/qimen': () => import('@/pages/divination/QimenPage'),
+  '/divination/fusion': () => import('@/pages/divination/FusionPage'),
+  '/divination/fengshui': () => import('@/pages/divination/FengshuiPage'),
+  '/divination/oracle_book': () => import('@/pages/divination/OracleBookPage'),
 } as const
 
 export type PrefetchableRoute = keyof typeof routeLoaders
@@ -76,4 +79,7 @@ export const LazyPages = {
   AstroDicePage: lazy(routeLoaders['/divination/astro_dice']),
   MayaPage: lazy(routeLoaders['/divination/maya']),
   QimenPage: lazy(routeLoaders['/divination/qimen']),
+  FusionPage: lazy(routeLoaders['/divination/fusion']),
+  FengshuiPage: lazy(routeLoaders['/divination/fengshui']),
+  OracleBookPage: lazy(routeLoaders['/divination/oracle_book']),
 }
