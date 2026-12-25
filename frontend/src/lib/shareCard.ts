@@ -1,12 +1,78 @@
 import QRCode from 'qrcode'
+import type { ThemePreset } from '@/store'
+
+export type ShareCardLayout = 'long' | 'poster'
 
 export interface ShareCardOptions {
   title: string
   subtitle?: string
   markdown: string
   dark?: boolean
+  themePreset?: ThemePreset
+  layout?: ShareCardLayout
   dateText?: string
   siteUrl?: string
+}
+
+interface SharePalette {
+  pageBg: string
+  cardBg: string
+  cardBorder: string
+  fg: string
+  muted: string
+  primary: string
+  subtleBg: string
+  divider: string
+}
+
+function resolvePalette(themePreset: ThemePreset | undefined, dark: boolean): SharePalette {
+  const effective: ThemePreset = themePreset ?? (dark ? 'starlight' : 'paper')
+  if (effective === 'celadon') {
+    return {
+      pageBg: '#EAF2EF',
+      cardBg: '#F9FCFB',
+      cardBorder: '#C8DDD6',
+      fg: '#182829',
+      muted: '#57706D',
+      primary: '#256C63',
+      subtleBg: '#EEF6F3',
+      divider: '#D6E6E0',
+    }
+  }
+  if (effective === 'amethyst') {
+    return {
+      pageBg: '#0E0B1A',
+      cardBg: '#17132A',
+      cardBorder: '#342B52',
+      fg: '#EFEBF9',
+      muted: '#A89EC4',
+      primary: '#A78BFA',
+      subtleBg: '#201A38',
+      divider: '#2E264A',
+    }
+  }
+  if (effective === 'starlight') {
+    return {
+      pageBg: '#0E0C0A',
+      cardBg: '#171411',
+      cardBorder: '#332D26',
+      fg: '#F2ECE1',
+      muted: '#A69C8E',
+      primary: '#DCA44A',
+      subtleBg: '#221E19',
+      divider: '#2E2822',
+    }
+  }
+  return {
+    pageBg: '#F4EFE4',
+    cardBg: '#FFFDF9',
+    cardBorder: '#E0D6C5',
+    fg: '#1D1915',
+    muted: '#736A5F',
+    primary: '#9E2A2B',
+    subtleBg: '#F6F1E7',
+    divider: '#E8DFD0',
+  }
 }
 
 type StyledBlock =
@@ -153,6 +219,8 @@ export async function generateShareCardDataUrl({
   subtitle,
   markdown,
   dark = false,
+  themePreset,
+  layout = 'long',
   dateText,
   siteUrl,
 }: ShareCardOptions): Promise<string> {
@@ -164,37 +232,29 @@ export async function generateShareCardDataUrl({
     }
   }
 
+  const palette = resolvePalette(themePreset, dark)
+  const serif = '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif'
+  const sans = '"Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
+
+  if (layout === 'poster') {
+    return generatePosterDataUrl({
+      title,
+      subtitle,
+      markdown,
+      dateText,
+      siteUrl,
+      palette,
+      serif,
+      sans,
+    })
+  }
+
   const W = 750
   const PAD_X = 48
   const CARD_PAD = 40
   const CONTENT_W = W - PAD_X * 2 - CARD_PAD * 2
   // iOS Safari 单 Canvas 像素面积上限约 16.7M px，超长内容自动按面积缩放 DPR 保证完整不截断
   const MAX_CANVAS_AREA = 15_500_000
-
-  const palette = dark
-    ? {
-        pageBg: '#0E0C0A',
-        cardBg: '#171411',
-        cardBorder: '#332D26',
-        fg: '#F2ECE1',
-        muted: '#A69C8E',
-        primary: '#DCA44A',
-        subtleBg: '#221E19',
-        divider: '#2E2822',
-      }
-    : {
-        pageBg: '#F4EFE4',
-        cardBg: '#FFFDF9',
-        cardBorder: '#E0D6C5',
-        fg: '#1D1915',
-        muted: '#736A5F',
-        primary: '#9E2A2B',
-        subtleBg: '#F6F1E7',
-        divider: '#E8DFD0',
-      }
-
-  const serif = '"Noto Serif SC", "Songti SC", "STSong", Georgia, serif'
-  const sans = '"Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif'
 
   // 1. 先用离屏上下文测量总高度
   const measureCanvas = document.createElement('canvas')
@@ -476,6 +536,190 @@ export async function generateShareCardDataUrl({
   ctx.fillStyle = palette.muted
   ctx.font = `400 20px ${sans}`
   ctx.fillText('灵枢占卜 · AI 生成，仅供娱乐与启发思考', contentX, footerDividerY + 34)
+
+  return canvas.toDataURL('image/png')
+}
+
+async function generatePosterDataUrl({
+  title,
+  subtitle,
+  markdown,
+  dateText,
+  siteUrl,
+  palette,
+  serif,
+  sans,
+}: {
+  title: string
+  subtitle?: string
+  markdown: string
+  dateText?: string
+  siteUrl?: string
+  palette: SharePalette
+  serif: string
+  sans: string
+}): Promise<string> {
+  const W = 900
+  const H = 1200
+  const dpr = 2
+  const canvas = document.createElement('canvas')
+  canvas.width = W * dpr
+  canvas.height = H * dpr
+  const ctx = canvas.getContext('2d')
+  if (!ctx) {
+    throw new Error('当前浏览器不支持 Canvas 绘图')
+  }
+  ctx.scale(dpr, dpr)
+
+  // 外底色
+  ctx.fillStyle = palette.pageBg
+  ctx.fillRect(0, 0, W, H)
+
+  // 主海报卡面 + 内细框装饰
+  const M = 46
+  drawRoundedRect(ctx, M, M, W - M * 2, H - M * 2, 28)
+  ctx.fillStyle = palette.cardBg
+  ctx.fill()
+  ctx.strokeStyle = palette.cardBorder
+  ctx.lineWidth = 2
+  ctx.stroke()
+
+  drawRoundedRect(ctx, M + 18, M + 18, W - (M + 18) * 2, H - (M + 18) * 2, 18)
+  ctx.strokeStyle = palette.divider
+  ctx.lineWidth = 1
+  ctx.stroke()
+
+  const contentX = M + 60
+  const contentW = W - contentX * 2
+  let y = M + 86
+
+  // 顶部品牌标与日期
+  ctx.fillStyle = palette.primary
+  ctx.font = `600 22px ${sans}`
+  ctx.fillText('灵枢占卜 · 签文金句', contentX, y)
+
+  const displayDate =
+    dateText ||
+    new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' })
+  ctx.fillStyle = palette.muted
+  ctx.font = `400 20px ${sans}`
+  const dateW = ctx.measureText(displayDate).width
+  ctx.fillText(displayDate, contentX + contentW - dateW, y)
+
+  y += 64
+  ctx.fillStyle = palette.fg
+  ctx.font = `700 46px ${serif}`
+  ctx.fillText(title, contentX, y, contentW)
+
+  y += 28
+  if (subtitle?.trim()) {
+    ctx.font = `400 22px ${sans}`
+    const subLines = wrapText(ctx, `所问：${subtitle.trim()}`, contentW - 36).slice(0, 2)
+    const boxH = subLines.length * 34 + 26
+    drawRoundedRect(ctx, contentX, y, contentW, boxH, 12)
+    ctx.fillStyle = palette.subtleBg
+    ctx.fill()
+    ctx.fillStyle = palette.muted
+    subLines.forEach((line, i) => {
+      ctx.fillText(line, contentX + 18, y + 34 + i * 34)
+    })
+    y += boxH + 34
+  } else {
+    y += 24
+  }
+
+  // 分隔线
+  ctx.strokeStyle = palette.divider
+  ctx.lineWidth = 1.5
+  ctx.beginPath()
+  ctx.moveTo(contentX, y)
+  ctx.lineTo(contentX + contentW, y)
+  ctx.stroke()
+  y += 48
+
+  // 提取精炼要点（优先正文段落与列表项，控制高度适配 3:4 版面）
+  const blocks = parseMarkdownToBlocks(markdown)
+  const highlights: Array<{ text: string; isHeading: boolean }> = []
+  for (const b of blocks) {
+    if (b.type === 'hr') continue
+    if (b.type === 'h1' || b.type === 'h2' || b.type === 'h3') {
+      highlights.push({ text: b.text, isHeading: true })
+    } else {
+      highlights.push({ text: b.text, isHeading: false })
+    }
+    if (highlights.length >= 9) break
+  }
+
+  const maxBodyY = H - M - 205
+  for (const item of highlights) {
+    if (y > maxBodyY) break
+    if (item.isHeading) {
+      ctx.font = `600 26px ${serif}`
+      ctx.fillStyle = palette.primary
+      const lines = wrapText(ctx, item.text, contentW).slice(0, 1)
+      for (const line of lines) {
+        if (y + 34 > maxBodyY) break
+        ctx.fillText(line, contentX, y)
+        y += 38
+      }
+      y += 4
+    } else {
+      ctx.font = `400 26px ${serif}`
+      ctx.fillStyle = palette.fg
+      const lines = wrapText(ctx, item.text, contentW)
+      for (const line of lines) {
+        if (y + 40 > maxBodyY) {
+          const chars = Array.from(line)
+          ctx.fillText(`${chars.slice(0, Math.max(1, chars.length - 1)).join('')}…`, contentX, y)
+          y = maxBodyY + 10
+          break
+        }
+        ctx.fillText(line, contentX, y)
+        y += 40
+      }
+      y += 16
+    }
+  }
+
+  // 底部落款 + 二维码
+  const footerY = H - M - 160
+  ctx.strokeStyle = palette.divider
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(contentX, footerY)
+  ctx.lineTo(contentX + contentW, footerY)
+  ctx.stroke()
+
+  ctx.fillStyle = palette.fg
+  ctx.font = `600 24px ${serif}`
+  ctx.fillText('观星问卜，以象启思', contentX, footerY + 52)
+  ctx.fillStyle = palette.muted
+  ctx.font = `400 19px ${sans}`
+  ctx.fillText('扫码体验 25+ 门东西方 AI 占卜与排盘', contentX, footerY + 88)
+
+  const qrSize = 108
+  const qrX = contentX + contentW - qrSize
+  const qrY = footerY + 20
+  const resolvedUrl =
+    siteUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://divination.app.awsl.uk')
+  try {
+    const qrDataUrl = await QRCode.toDataURL(resolvedUrl, {
+      width: qrSize * 2,
+      margin: 1,
+      color: { dark: palette.fg, light: '#00000000' },
+    })
+    await new Promise<void>((resolve) => {
+      const img = new Image()
+      img.onload = () => {
+        ctx.drawImage(img, qrX, qrY, qrSize, qrSize)
+        resolve()
+      }
+      img.onerror = () => resolve()
+      img.src = qrDataUrl
+    })
+  } catch {
+    // ignore QR generation failures
+  }
 
   return canvas.toDataURL('image/png')
 }

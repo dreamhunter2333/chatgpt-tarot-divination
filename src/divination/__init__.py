@@ -24,6 +24,7 @@ from . import qimen
 from . import fusion
 from . import fengshui
 from . import oracle_book
+from . import human_design
 from .base import DivinationFactory
 
 import logging

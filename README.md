@@ -2,7 +2,7 @@
 
 # 灵枢占卜 · AI Divination
 
-**融汇东西方 25 门传统与现代占卜术的 AI 占卜与精准排盘平台**
+**融汇东西方 26 门传统与现代占卜术的 AI 占卜与精准排盘平台**
 
 [![License](https://img.shields.io/github/license/dreamhunter2333/chatgpt-tarot-divination)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/dreamhunter2333/chatgpt-tarot-divination)](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest)
@@ -68,10 +68,11 @@
 
 ---
 
-## 二十五门占卜术
+## 二十六门占卜术
 
 | 占卜术 | 特色与能力 |
 | :--- | :--- |
+| **人类图能量排盘** | 融合星历与易经 64 卦绘制 SVG 九大能量中心身体图，自动推算五大类型、人生角色、内在权威与激活通道 |
 | **塔罗牌占卜** | 78 张伟特塔罗前端真随机洗牌抽牌，支持 4 种经典牌阵、3D 翻牌牌桌、手选牌堆与正逆位解读 |
 | **东西方双盘合参** | 基于共享生辰档案联合排布四柱八字、西方本命星盘、生命灵数与玛雅历，由 AI 跨体系交叉印证 |
 | **奇门遁甲排盘** | 时家转盘拆补起局，按精确交节时刻排布 3×3 九宫八神、九星、八门、天地盘干、空亡与马星 |

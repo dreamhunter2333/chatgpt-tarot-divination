@@ -265,6 +265,7 @@ export default function TarotPage() {
                 key={spread.id}
                 type="button"
                 onClick={() => {
+                if (spread.id === currentSpread.id) return
                 setSpreadId(spread.id)
                 if (manualMode) {
                   setSelectedSlots([])
