@@ -22,7 +22,9 @@ function sitemapPlugin(): Plugin {
     name: 'generate-sitemap',
     configResolved(config) {
       resolvedSiteUrl =
-        config.env.VITE_SITE_URL || process.env.VITE_SITE_URL || DEFAULT_SITE_URL
+        config.env.VITE_SITE_URL?.trim() ||
+        process.env.VITE_SITE_URL?.trim() ||
+        DEFAULT_SITE_URL
     },
     configureServer(server) {
       server.middlewares.use('/sitemap.xml', (_req, res) => {

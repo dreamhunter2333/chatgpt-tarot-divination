@@ -46,10 +46,11 @@ describe('Sitemap build-time generator', () => {
 
   it('omits <lastmod> when not explicitly supplied and rejects unsupported entries', () => {
     const xmlWithoutLastmod = generateSitemapXml({
-      siteUrl: DEFAULT_SITE_URL,
+      siteUrl: '   ',
       divinationKeys: ['tarot'],
     })
     expect(xmlWithoutLastmod).not.toContain('<lastmod>')
+    expect(xmlWithoutLastmod).toContain(`<loc>${DEFAULT_SITE_URL}/divination/tarot</loc>`)
 
     const concatSample = `
       export const DIVINATION_OPTIONS = [

@@ -197,7 +197,7 @@ export function buildSitemapEntries(divinationKeys: readonly string[]): SitemapE
 }
 
 export function generateSitemapXml(options: GenerateSitemapOptions): string {
-  const baseUrl = normalizeSiteUrl(options.siteUrl || DEFAULT_SITE_URL)
+  const baseUrl = normalizeSiteUrl(options.siteUrl ?? '') || DEFAULT_SITE_URL
   const entries = buildSitemapEntries(options.divinationKeys)
 
   const urlNodes = entries
