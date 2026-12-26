@@ -10,15 +10,20 @@ import {
 
 function sitemapPlugin(): Plugin {
   const constantsPath = path.resolve(import.meta.dirname, './src/config/constants.ts')
+  let resolvedSiteUrl = process.env.VITE_SITE_URL || DEFAULT_SITE_URL
+
   const buildXml = () => {
     const source = fs.readFileSync(constantsPath, 'utf-8')
     const divinationKeys = extractDivinationKeys(source)
-    const siteUrl = process.env.VITE_SITE_URL || DEFAULT_SITE_URL
-    return generateSitemapXml({ siteUrl, divinationKeys })
+    return generateSitemapXml({ siteUrl: resolvedSiteUrl, divinationKeys })
   }
 
   return {
     name: 'generate-sitemap',
+    configResolved(config) {
+      resolvedSiteUrl =
+        config.env.VITE_SITE_URL || process.env.VITE_SITE_URL || DEFAULT_SITE_URL
+    },
     configureServer(server) {
       server.middlewares.use('/sitemap.xml', (_req, res) => {
         res.setHeader('Content-Type', 'application/xml; charset=utf-8')

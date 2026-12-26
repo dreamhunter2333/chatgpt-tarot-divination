@@ -108,6 +108,127 @@ function sliceArrayLiteral(source: string, openBracketIndex: number): string {
 }
 
 /**
+ * Extract top-level object `key` string literals from `DIVINATION_OPTIONS` array body,
+ * skipping comments, nested structures, and string literal contents so commented-out
+ * entries or text containing `key: '...'` are never misidentified as routes.
+ */
+function extractTopLevelObjectKeys(arrayBody: string): string[] {
+  const keys: string[] = []
+  const seen = new Set<string>()
+  let braceDepth = 0
+  let bracketDepth = 0
+  let i = 0
+
+  const skipString = (quote: string): string => {
+    let value = ''
+    i++ // skip opening quote
+    while (i < arrayBody.length) {
+      const ch = arrayBody[i]
+      if (ch === '\\') {
+        if (i + 1 < arrayBody.length) {
+          value += arrayBody[i + 1]
+          i += 2
+        } else {
+          i++
+        }
+        continue
+      }
+      if (ch === quote) {
+        i++ // skip closing quote
+        break
+      }
+      value += ch
+      i++
+    }
+    return value
+  }
+
+  const skipWhitespaceAndComments = () => {
+    while (i < arrayBody.length) {
+      const ch = arrayBody[i]
+      const next = arrayBody[i + 1]
+      if (/\s/.test(ch)) {
+        i++
+        continue
+      }
+      if (ch === '/' && next === '/') {
+        const nl = arrayBody.indexOf('\n', i + 2)
+        i = nl === -1 ? arrayBody.length : nl + 1
+        continue
+      }
+      if (ch === '/' && next === '*') {
+        const end = arrayBody.indexOf('*/', i + 2)
+        i = end === -1 ? arrayBody.length : end + 2
+        continue
+      }
+      break
+    }
+  }
+
+  while (i < arrayBody.length) {
+    skipWhitespaceAndComments()
+    if (i >= arrayBody.length) break
+
+    const ch = arrayBody[i]
+
+    if (ch === "'" || ch === '"' || ch === '`') {
+      skipString(ch)
+      continue
+    }
+
+    if (ch === '{') {
+      braceDepth++
+      i++
+      continue
+    }
+    if (ch === '}') {
+      braceDepth = Math.max(0, braceDepth - 1)
+      i++
+      continue
+    }
+    if (ch === '[') {
+      bracketDepth++
+      i++
+      continue
+    }
+    if (ch === ']') {
+      bracketDepth = Math.max(0, bracketDepth - 1)
+      i++
+      continue
+    }
+
+    // Match top-level property `key: '...'` inside each DIVINATION_OPTIONS item object
+    if (braceDepth === 1 && bracketDepth === 0 && /[A-Za-z_$]/.test(ch)) {
+      const identStart = i
+      while (i < arrayBody.length && /[A-Za-z0-9_$]/.test(arrayBody[i])) {
+        i++
+      }
+      const ident = arrayBody.slice(identStart, i)
+      if (ident === 'key') {
+        skipWhitespaceAndComments()
+        if (arrayBody[i] === ':') {
+          i++
+          skipWhitespaceAndComments()
+          const quote = arrayBody[i]
+          if (quote === "'" || quote === '"') {
+            const keyVal = skipString(quote)
+            if (/^[a-z0-9_]+$/.test(keyVal) && !seen.has(keyVal)) {
+              seen.add(keyVal)
+              keys.push(keyVal)
+            }
+          }
+        }
+      }
+      continue
+    }
+
+    i++
+  }
+
+  return keys
+}
+
+/**
  * Extract all divination keys from `src/config/constants.ts` (`DIVINATION_OPTIONS`)
  * so `vite.config.ts` can generate `sitemap.xml` at build time without importing React/icon modules.
  */
@@ -119,18 +240,7 @@ export function extractDivinationKeys(constantsSource: string): string[] {
 
   const openBracketIndex = startMatch.index + startMatch[0].length - 1
   const arrayBody = sliceArrayLiteral(constantsSource, openBracketIndex)
-
-  const keys: string[] = []
-  const seen = new Set<string>()
-  const keyRegex = /\bkey:\s*['"]([a-z0-9_]+)['"]/g
-  let match: RegExpExecArray | null
-  while ((match = keyRegex.exec(arrayBody)) !== null) {
-    const key = match[1]
-    if (!seen.has(key)) {
-      seen.add(key)
-      keys.push(key)
-    }
-  }
+  const keys = extractTopLevelObjectKeys(arrayBody)
 
   if (keys.length === 0) {
     throw new Error('No divination keys extracted from DIVINATION_OPTIONS')

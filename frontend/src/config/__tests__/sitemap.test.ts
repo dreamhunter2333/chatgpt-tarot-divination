@@ -16,7 +16,26 @@ describe('Sitemap build-time generator', () => {
     const runtimeKeys = DIVINATION_OPTIONS.map((item) => item.key)
 
     expect(extracted).toEqual(runtimeKeys)
-    expect(extracted.length).toBe(26)
+    expect(extracted.length).toBeGreaterThan(0)
+  })
+
+  it('ignores commented-out options, string contents, and nested objects', () => {
+    const sample = `
+      export const DIVINATION_OPTIONS = [
+        // { key: 'commented_single' },
+        /* { key: 'commented_block' }, */
+        {
+          key: 'tarot',
+          description: "example key: 'fake_in_string'",
+          nested: { key: 'fake_nested' },
+        },
+        {
+          key: 'ziwei',
+          title: '紫微斗数',
+        },
+      ]
+    `
+    expect(extractDivinationKeys(sample)).toEqual(['tarot', 'ziwei'])
   })
 
   it('generates valid sitemap XML covering all divination routes and static pages', () => {
