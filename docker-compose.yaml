@@ -9,10 +9,10 @@ services:
       - api_key=sk-xxx
       # - api_base=https://api.openai.com/v1 # optional
       # - model=gpt-5.6-terra # optional
-      # - api_style=chat # optional, chat | responses
-      # - api_temperature=0.9 # optional, chat only
-      # - api_reasoning_effort=none # optional, responses and chat reasoning models (gpt-5*/o1*/o3*/o4*), omit for model default
-      # - api_max_output_tokens=4000 # optional, output token budget
+      # - api_style=chat # optional, chat | responses | messages
+      # - api_temperature=0.9 # optional, chat and messages only
+      # - api_reasoning_effort= # optional, responses and chat reasoning models (gpt-5*/o1*/o3*/o4*), omit for model default
+      # - api_max_output_tokens=16384 # optional, output token budget
       # - rate_limit=[60,3600] # optional, [max requests, window seconds]
       # - user_rate_limit=[600,3600] # optional, [max requests, window seconds]
       - github_client_id=xxx

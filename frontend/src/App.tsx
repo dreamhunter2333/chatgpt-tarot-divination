@@ -185,7 +185,7 @@ function App() {
     if (ogDesc) ogDesc.setAttribute('content', desc)
     const canonical = document.querySelector('link[rel="canonical"]')
     if (canonical) {
-      canonical.setAttribute('href', `https://divination.app.awsl.uk${pathname === '/' ? '/' : pathname}`)
+      canonical.setAttribute('href', `https://divination.awsl.uk${pathname === '/' ? '/' : pathname}`)
     }
   }, [pathname])
 

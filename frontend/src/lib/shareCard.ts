@@ -695,13 +695,13 @@ async function generatePosterDataUrl({
   ctx.fillText('观星问卜，以象启思', contentX, footerY + 52)
   ctx.fillStyle = palette.muted
   ctx.font = `400 19px ${sans}`
-  ctx.fillText('扫码体验 25+ 门东西方 AI 占卜与排盘', contentX, footerY + 88)
+  ctx.fillText('扫码体验 26 门东西方 AI 占卜与排盘', contentX, footerY + 88)
 
   const qrSize = 108
   const qrX = contentX + contentW - qrSize
   const qrY = footerY + 20
   const resolvedUrl =
-    siteUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://divination.app.awsl.uk')
+    siteUrl || (typeof window !== 'undefined' ? window.location.origin : 'https://divination.awsl.uk')
   try {
     const qrDataUrl = await QRCode.toDataURL(resolvedUrl, {
       width: qrSize * 2,
