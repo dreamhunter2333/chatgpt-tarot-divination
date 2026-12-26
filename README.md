@@ -4,11 +4,12 @@
 
 **融汇东西方 26 门传统与现代占卜术的 AI 占卜与精准排盘平台**
 
+[![CI](https://github.com/dreamhunter2333/chatgpt-tarot-divination/actions/workflows/ci.yml/badge.svg)](https://github.com/dreamhunter2333/chatgpt-tarot-divination/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/dreamhunter2333/chatgpt-tarot-divination)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/dreamhunter2333/chatgpt-tarot-divination)](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest)
 [![Stars](https://img.shields.io/github/stars/dreamhunter2333/chatgpt-tarot-divination)](https://github.com/dreamhunter2333/chatgpt-tarot-divination/stargazers)
 
-[在线体验](https://divination.app.awsl.uk/) · [桌面客户端下载](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest) · [一键部署到 Vercel](#方式一vercel-一键部署推荐)
+[在线体验](https://divination.awsl.uk/) · [桌面客户端下载](https://github.com/dreamhunter2333/chatgpt-tarot-divination/releases/latest) · [一键部署到 Vercel](#方式一vercel-一键部署推荐)
 
 </div>
 
@@ -103,10 +104,11 @@
 
 ## 核心特性
 
-- **四套意境主题与解盘风格**：内置朱砂宣纸、青瓷竹简（浅色）与玄夜星盘、紫微星海（深色）四套配色皮肤，支持「典籍雅正 / 温和疗愈 / 直白犀利」三种 AI 解盘风格与多生辰档案本一键切换。
+- **简 / 繁 / 英三语国际化**：支持 `简体中文 / 繁體中文 / English` 一键切换，界面文案与 AI 解盘输出语言同步适配。
+- **四套意境主题、解盘风格与每日专属运势**：内置朱砂宣纸、青瓷竹简（浅色）与玄夜星盘、紫微星海（深色）四套配色皮肤，支持「典籍雅正 / 温和疗愈 / 直白犀利」三种 AI 解盘风格、多生辰档案本一键切换与基于个人命盘的每日流日专属运势。
 - **多轮追问对话（Chat 模式）与典录复盘**：占卜结果页与占卜典录页均支持场景化快捷追问与多轮气泡对话；本地典录支持星标收藏、复盘批注笔记与 JSON 一键导出/导入备份。
 - **块级增量 Markdown 流式渲染**：已完成的语义块由 `React.memo` 锁定不闪烁（流式生成时可随时划词），仅活跃尾块增量解析，自动补全未闭合语法并修复中文标点紧贴 `**` 的加粗问题；支持 `AbortController` 随时停止、一键重测与非劫持式内部自动滚动。
-- **全设备签文长图分享**：纯前端 Canvas 2D 按当前主题绘制高清完整签文长图（自适应 DPR，超长解读不截断），右上角自动嵌入当前站点二维码，微信 / iOS / Android / 桌面均可长按保存或转发。
+- **全设备签文长图与 3:4 社交海报分享**：纯前端 Canvas 2D 按当前四套主题配色绘制「高清完整长图」与「3:4 社交海报」双模式分享图（自适应 DPR，超长解读不截断），自动嵌入当前站点二维码，微信 / iOS / Android / 桌面均可长按保存或转发。
 - **多协议上游 API 支持**：原生兼容三种接口风格，支持服务端 `.env` 默认配置与前端「API 设置」自定义覆盖：
   - `chat`：OpenAI `/v1/chat/completions`
   - `responses`：OpenAI 推理模型 `/v1/responses`（支持 `reasoning_effort`）
@@ -124,7 +126,7 @@
 
 1. 点击下方按钮开始部署：
 
-   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdreamhunter2333%2Fchatgpt-tarot-divination&env=api_key,api_base&project-name=ai-divination&repository-name=ai-divination&demo-title=AI%20Divination&demo-description=AI%20Divination&demo-url=https%3A%2F%2Fdivination.app.awsl.uk)
+   [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fdreamhunter2333%2Fchatgpt-tarot-divination&env=api_key,api_base&project-name=ai-divination&repository-name=ai-divination&demo-title=AI%20Divination&demo-description=AI%20Divination&demo-url=https%3A%2F%2Fdivination.awsl.uk)
 
 2. 在部署时配置环境变量：
    - `api_key`：必填，你的 OpenAI API Key
@@ -160,6 +162,10 @@ services:
       - api_key=sk-xxx                    # 必填：OpenAI API Key
       # - api_base=https://api.openai.com/v1  # 可选：API 地址
       # - model=gpt-5.6-terra              # 可选：模型名称
+      # - api_style=chat                   # 可选：chat | responses | messages
+      # - api_temperature=0.9              # 可选：chat 与 messages 接口生效
+      # - api_reasoning_effort=            # 可选：responses 及 chat 推理模型生效，留空用模型默认
+      # - api_max_output_tokens=16384      # 可选：输出 token 上限
       # - rate_limit=[60,3600]             # 可选：速率限制，[次数,秒]
       # - user_rate_limit=[600,3600]       # 可选：登录用户速率限制，[次数,秒]
       - github_client_id=xxx               # 可选：GitHub OAuth
