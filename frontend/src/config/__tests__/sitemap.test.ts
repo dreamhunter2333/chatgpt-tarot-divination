@@ -19,13 +19,15 @@ describe('Sitemap build-time generator', () => {
     expect(extracted.length).toBeGreaterThan(0)
   })
 
-  it('ignores commented-out options, string contents, and nested objects', () => {
+  it('ignores comments, handles quoted/escaped keys, and ignores nested objects', () => {
     const sample = `
+      // export const DIVINATION_OPTIONS = []
+      /* export const DIVINATION_OPTIONS = [{ key: 'commented_decl' }] */
       export const DIVINATION_OPTIONS = [
         // { key: 'commented_single' },
         /* { key: 'commented_block' }, */
         {
-          key: 'tarot',
+          'key': '\\x74arot',
           description: "example key: 'fake_in_string'",
           nested: { key: 'fake_nested' },
         },
@@ -34,15 +36,15 @@ describe('Sitemap build-time generator', () => {
           title: '紫微斗数',
         },
         {
-          key: 'birth-chart',
+          "key": "birth-chart",
           title: '星盘',
         },
-      ]
+      ] as const
     `
     expect(extractDivinationKeys(sample)).toEqual(['tarot', 'ziwei', 'birth-chart'])
   })
 
-  it('omits <lastmod> when not explicitly supplied and rejects non-literal key expressions', () => {
+  it('omits <lastmod> when not explicitly supplied and rejects unsupported entries', () => {
     const xmlWithoutLastmod = generateSitemapXml({
       siteUrl: DEFAULT_SITE_URL,
       divinationKeys: ['tarot'],
@@ -54,7 +56,14 @@ describe('Sitemap build-time generator', () => {
         { key: 'ta' + 'rot', title: '塔罗牌' },
       ]
     `
-    expect(() => extractDivinationKeys(concatSample)).toThrow(/non-literal/i)
+    expect(() => extractDivinationKeys(concatSample)).toThrow(/static string literal/i)
+
+    const missingKeySample = `
+      export const DIVINATION_OPTIONS = [
+        { title: '缺少 key' },
+      ]
+    `
+    expect(() => extractDivinationKeys(missingKeySample)).toThrow(/missing.*key/i)
   })
 
   it('generates valid sitemap XML covering all divination routes and static pages', () => {

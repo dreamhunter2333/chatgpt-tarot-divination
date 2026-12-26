@@ -1,3 +1,5 @@
+import ts from 'typescript'
+
 export const DEFAULT_SITE_URL = 'https://divination.awsl.uk'
 
 export interface SitemapEntry {
@@ -48,212 +50,108 @@ function normalizeSiteUrl(siteUrl: string): string {
   return siteUrl.trim().replace(/\/+$/, '')
 }
 
-function sliceArrayLiteral(source: string, openBracketIndex: number): string {
-  let depth = 0
-  let inSingle = false
-  let inDouble = false
-  let inTemplate = false
-  let escaped = false
-
-  for (let i = openBracketIndex; i < source.length; i++) {
-    const ch = source[i]
-    const next = source[i + 1]
-
-    if (escaped) {
-      escaped = false
-      continue
-    }
-
-    if (inSingle) {
-      if (ch === '\\') escaped = true
-      else if (ch === "'") inSingle = false
-      continue
-    }
-    if (inDouble) {
-      if (ch === '\\') escaped = true
-      else if (ch === '"') inDouble = false
-      continue
-    }
-    if (inTemplate) {
-      if (ch === '\\') escaped = true
-      else if (ch === '`') inTemplate = false
-      continue
-    }
-
-    // Skip single-line and block comments
-    if (ch === '/' && next === '/') {
-      const nl = source.indexOf('\n', i + 2)
-      i = nl === -1 ? source.length : nl
-      continue
-    }
-    if (ch === '/' && next === '*') {
-      const end = source.indexOf('*/', i + 2)
-      i = end === -1 ? source.length : end + 1
-      continue
-    }
-
-    if (ch === "'") inSingle = true
-    else if (ch === '"') inDouble = true
-    else if (ch === '`') inTemplate = true
-    else if (ch === '[') depth++
-    else if (ch === ']') {
-      depth--
-      if (depth === 0) {
-        return source.slice(openBracketIndex + 1, i)
-      }
-    }
+function unwrapExpression(node: ts.Expression): ts.Expression {
+  let current = node
+  while (
+    ts.isAsExpression(current) ||
+    ts.isSatisfiesExpression(current) ||
+    ts.isParenthesizedExpression(current) ||
+    ts.isNonNullExpression(current)
+  ) {
+    current = current.expression
   }
+  return current
+}
 
-  throw new Error('Unterminated DIVINATION_OPTIONS array literal')
+function getPropertyNameText(name: ts.PropertyName): string | null {
+  if (
+    ts.isIdentifier(name) ||
+    ts.isStringLiteral(name) ||
+    ts.isNoSubstitutionTemplateLiteral(name)
+  ) {
+    return name.text
+  }
+  return null
 }
 
 /**
- * Extract top-level object `key` string literals from `DIVINATION_OPTIONS` array body,
- * skipping comments, nested structures, and string literal contents so commented-out
- * entries or text containing `key: '...'` are never misidentified as routes.
- */
-function extractTopLevelObjectKeys(arrayBody: string): string[] {
-  const keys: string[] = []
-  const seen = new Set<string>()
-  let braceDepth = 0
-  let bracketDepth = 0
-  let i = 0
-
-  const skipString = (quote: string): string => {
-    let value = ''
-    i++ // skip opening quote
-    while (i < arrayBody.length) {
-      const ch = arrayBody[i]
-      if (ch === '\\') {
-        if (i + 1 < arrayBody.length) {
-          value += arrayBody[i + 1]
-          i += 2
-        } else {
-          i++
-        }
-        continue
-      }
-      if (ch === quote) {
-        i++ // skip closing quote
-        break
-      }
-      value += ch
-      i++
-    }
-    return value
-  }
-
-  const skipWhitespaceAndComments = () => {
-    while (i < arrayBody.length) {
-      const ch = arrayBody[i]
-      const next = arrayBody[i + 1]
-      if (/\s/.test(ch)) {
-        i++
-        continue
-      }
-      if (ch === '/' && next === '/') {
-        const nl = arrayBody.indexOf('\n', i + 2)
-        i = nl === -1 ? arrayBody.length : nl + 1
-        continue
-      }
-      if (ch === '/' && next === '*') {
-        const end = arrayBody.indexOf('*/', i + 2)
-        i = end === -1 ? arrayBody.length : end + 2
-        continue
-      }
-      break
-    }
-  }
-
-  while (i < arrayBody.length) {
-    skipWhitespaceAndComments()
-    if (i >= arrayBody.length) break
-
-    const ch = arrayBody[i]
-
-    if (ch === "'" || ch === '"' || ch === '`') {
-      skipString(ch)
-      continue
-    }
-
-    if (ch === '{') {
-      braceDepth++
-      i++
-      continue
-    }
-    if (ch === '}') {
-      braceDepth = Math.max(0, braceDepth - 1)
-      i++
-      continue
-    }
-    if (ch === '[') {
-      bracketDepth++
-      i++
-      continue
-    }
-    if (ch === ']') {
-      bracketDepth = Math.max(0, bracketDepth - 1)
-      i++
-      continue
-    }
-
-    // Match top-level property `key: '...'` inside each DIVINATION_OPTIONS item object
-    if (braceDepth === 1 && bracketDepth === 0 && /[A-Za-z_$]/.test(ch)) {
-      const identStart = i
-      while (i < arrayBody.length && /[A-Za-z0-9_$]/.test(arrayBody[i])) {
-        i++
-      }
-      const ident = arrayBody.slice(identStart, i)
-      if (ident === 'key') {
-        skipWhitespaceAndComments()
-        if (arrayBody[i] === ':') {
-          i++
-          skipWhitespaceAndComments()
-          const quote = arrayBody[i]
-          if (quote !== "'" && quote !== '"') {
-            throw new Error(
-              'DIVINATION_OPTIONS item `key` must be a single or double quoted string literal',
-            )
-          }
-          const keyVal = skipString(quote)
-          skipWhitespaceAndComments()
-          const trailing = arrayBody[i]
-          if (trailing !== ',' && trailing !== '}') {
-            throw new Error(
-              `Unsupported non-literal expression for DIVINATION_OPTIONS key starting with "${keyVal}"`,
-            )
-          }
-          if (!/^[a-z0-9_-]+$/.test(keyVal)) {
-            throw new Error(`Invalid divination route key "${keyVal}"`)
-          }
-          if (!seen.has(keyVal)) {
-            seen.add(keyVal)
-            keys.push(keyVal)
-          }
-        }
-      }
-      continue
-    }
-
-    i++
-  }
-
-  return keys
-}
-
-/**
- * Extract all divination keys from `src/config/constants.ts` (`DIVINATION_OPTIONS`)
+ * Parse `DIVINATION_OPTIONS` from `src/config/constants.ts` using the TypeScript AST
  * so `vite.config.ts` can generate `sitemap.xml` at build time without importing React/icon modules.
  */
 export function extractDivinationKeys(constantsSource: string): string[] {
-  const startMatch = /export\s+const\s+DIVINATION_OPTIONS\b[^=]*=\s*\[/.exec(constantsSource)
-  if (!startMatch) {
-    throw new Error('Failed to locate DIVINATION_OPTIONS in src/config/constants.ts')
+  const sourceFile = ts.createSourceFile(
+    'constants.ts',
+    constantsSource,
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TS,
+  )
+
+  let optionsArray: ts.ArrayLiteralExpression | null = null
+
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isVariableStatement(stmt)) continue
+    const isExported = stmt.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)
+    if (!isExported) continue
+
+    for (const decl of stmt.declarationList.declarations) {
+      if (ts.isIdentifier(decl.name) && decl.name.text === 'DIVINATION_OPTIONS') {
+        if (!decl.initializer) {
+          throw new Error('DIVINATION_OPTIONS has no initializer')
+        }
+        const unwrapped = unwrapExpression(decl.initializer)
+        if (!ts.isArrayLiteralExpression(unwrapped)) {
+          throw new Error('DIVINATION_OPTIONS must be initialized with an array literal')
+        }
+        optionsArray = unwrapped
+        break
+      }
+    }
+    if (optionsArray) break
   }
 
-  const openBracketIndex = startMatch.index + startMatch[0].length - 1
-  const arrayBody = sliceArrayLiteral(constantsSource, openBracketIndex)
-  const keys = extractTopLevelObjectKeys(arrayBody)
+  if (!optionsArray) {
+    throw new Error('Failed to locate exported DIVINATION_OPTIONS in src/config/constants.ts')
+  }
+
+  const keys: string[] = []
+  const seen = new Set<string>()
+
+  for (let idx = 0; idx < optionsArray.elements.length; idx++) {
+    const elem = unwrapExpression(optionsArray.elements[idx])
+    if (!ts.isObjectLiteralExpression(elem)) {
+      throw new Error(`DIVINATION_OPTIONS[${idx}] must be an object literal`)
+    }
+
+    let keyProp: ts.PropertyAssignment | null = null
+    for (const prop of elem.properties) {
+      if (ts.isPropertyAssignment(prop) && getPropertyNameText(prop.name) === 'key') {
+        keyProp = prop
+        break
+      }
+    }
+
+    if (!keyProp) {
+      throw new Error(`DIVINATION_OPTIONS[${idx}] is missing a string literal "key" property`)
+    }
+
+    const valueNode = unwrapExpression(keyProp.initializer)
+    if (!ts.isStringLiteral(valueNode) && !ts.isNoSubstitutionTemplateLiteral(valueNode)) {
+      throw new Error(
+        `DIVINATION_OPTIONS[${idx}].key must be a static string literal (non-literal expression is unsupported)`,
+      )
+    }
+
+    const keyVal = valueNode.text
+    if (!/^[a-z0-9_-]+$/.test(keyVal)) {
+      throw new Error(`Invalid divination route key "${keyVal}" at DIVINATION_OPTIONS[${idx}]`)
+    }
+
+    if (!seen.has(keyVal)) {
+      seen.add(keyVal)
+      keys.push(keyVal)
+    }
+  }
 
   if (keys.length === 0) {
     throw new Error('No divination keys extracted from DIVINATION_OPTIONS')
