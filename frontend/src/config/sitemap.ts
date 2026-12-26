@@ -118,16 +118,31 @@ export function extractDivinationKeys(constantsSource: string): string[] {
   const seen = new Set<string>()
 
   for (let idx = 0; idx < optionsArray.elements.length; idx++) {
-    const elem = unwrapExpression(optionsArray.elements[idx])
+    const rawElem = optionsArray.elements[idx]
+    if (ts.isSpreadElement(rawElem)) {
+      throw new Error(`DIVINATION_OPTIONS[${idx}] cannot use spread syntax`)
+    }
+    const elem = unwrapExpression(rawElem)
     if (!ts.isObjectLiteralExpression(elem)) {
       throw new Error(`DIVINATION_OPTIONS[${idx}] must be an object literal`)
     }
 
     let keyProp: ts.PropertyAssignment | null = null
     for (const prop of elem.properties) {
+      if (ts.isSpreadAssignment(prop)) {
+        throw new Error(`DIVINATION_OPTIONS[${idx}] cannot use object spread`)
+      }
+      if ('name' in prop && prop.name !== undefined && ts.isComputedPropertyName(prop.name)) {
+        throw new Error(`DIVINATION_OPTIONS[${idx}] cannot use computed property names`)
+      }
+      if (ts.isShorthandPropertyAssignment(prop) && prop.name.text === 'key') {
+        throw new Error(`DIVINATION_OPTIONS[${idx}].key must be a static string literal`)
+      }
       if (ts.isPropertyAssignment(prop) && getPropertyNameText(prop.name) === 'key') {
+        if (keyProp) {
+          throw new Error(`DIVINATION_OPTIONS[${idx}] has duplicate "key" properties`)
+        }
         keyProp = prop
-        break
       }
     }
 

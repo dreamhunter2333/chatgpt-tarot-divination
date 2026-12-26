@@ -64,6 +64,20 @@ describe('Sitemap build-time generator', () => {
       ]
     `
     expect(() => extractDivinationKeys(missingKeySample)).toThrow(/missing.*key/i)
+
+    const spreadSample = `
+      export const DIVINATION_OPTIONS = [
+        { key: 'tarot', ...overrides },
+      ]
+    `
+    expect(() => extractDivinationKeys(spreadSample)).toThrow(/object spread/i)
+
+    const computedSample = `
+      export const DIVINATION_OPTIONS = [
+        { key: 'tarot', [dynamicProp]: 'override' },
+      ]
+    `
+    expect(() => extractDivinationKeys(computedSample)).toThrow(/computed property/i)
   })
 
   it('generates valid sitemap XML covering all divination routes and static pages', () => {
