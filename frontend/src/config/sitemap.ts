@@ -210,12 +210,25 @@ function extractTopLevelObjectKeys(arrayBody: string): string[] {
           i++
           skipWhitespaceAndComments()
           const quote = arrayBody[i]
-          if (quote === "'" || quote === '"') {
-            const keyVal = skipString(quote)
-            if (/^[a-z0-9_]+$/.test(keyVal) && !seen.has(keyVal)) {
-              seen.add(keyVal)
-              keys.push(keyVal)
-            }
+          if (quote !== "'" && quote !== '"') {
+            throw new Error(
+              'DIVINATION_OPTIONS item `key` must be a single or double quoted string literal',
+            )
+          }
+          const keyVal = skipString(quote)
+          skipWhitespaceAndComments()
+          const trailing = arrayBody[i]
+          if (trailing !== ',' && trailing !== '}') {
+            throw new Error(
+              `Unsupported non-literal expression for DIVINATION_OPTIONS key starting with "${keyVal}"`,
+            )
+          }
+          if (!/^[a-z0-9_-]+$/.test(keyVal)) {
+            throw new Error(`Invalid divination route key "${keyVal}"`)
+          }
+          if (!seen.has(keyVal)) {
+            seen.add(keyVal)
+            keys.push(keyVal)
           }
         }
       }
@@ -272,7 +285,6 @@ export function buildSitemapEntries(divinationKeys: readonly string[]): SitemapE
 
 export function generateSitemapXml(options: GenerateSitemapOptions): string {
   const baseUrl = normalizeSiteUrl(options.siteUrl || DEFAULT_SITE_URL)
-  const lastmod = options.lastmod || new Date().toISOString().slice(0, 10)
   const entries = buildSitemapEntries(options.divinationKeys)
 
   const urlNodes = entries
@@ -281,7 +293,7 @@ export function generateSitemapXml(options: GenerateSitemapOptions): string {
       return [
         '  <url>',
         `    <loc>${escapeXml(loc)}</loc>`,
-        `    <lastmod>${escapeXml(lastmod)}</lastmod>`,
+        ...(options.lastmod ? [`    <lastmod>${escapeXml(options.lastmod)}</lastmod>`] : []),
         `    <changefreq>${changefreq}</changefreq>`,
         `    <priority>${priority}</priority>`,
         '  </url>',

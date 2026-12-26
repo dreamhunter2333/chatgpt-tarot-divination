@@ -33,9 +33,28 @@ describe('Sitemap build-time generator', () => {
           key: 'ziwei',
           title: '紫微斗数',
         },
+        {
+          key: 'birth-chart',
+          title: '星盘',
+        },
       ]
     `
-    expect(extractDivinationKeys(sample)).toEqual(['tarot', 'ziwei'])
+    expect(extractDivinationKeys(sample)).toEqual(['tarot', 'ziwei', 'birth-chart'])
+  })
+
+  it('omits <lastmod> when not explicitly supplied and rejects non-literal key expressions', () => {
+    const xmlWithoutLastmod = generateSitemapXml({
+      siteUrl: DEFAULT_SITE_URL,
+      divinationKeys: ['tarot'],
+    })
+    expect(xmlWithoutLastmod).not.toContain('<lastmod>')
+
+    const concatSample = `
+      export const DIVINATION_OPTIONS = [
+        { key: 'ta' + 'rot', title: '塔罗牌' },
+      ]
+    `
+    expect(() => extractDivinationKeys(concatSample)).toThrow(/non-literal/i)
   })
 
   it('generates valid sitemap XML covering all divination routes and static pages', () => {
