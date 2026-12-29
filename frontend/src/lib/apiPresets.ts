@@ -138,13 +138,12 @@ export function resolvePurchaseLinks(
   settings: Settings,
 ): PurchaseLink[] {
   if (selectedPreset) {
-    const presetLinks = dedupePurchaseLinks([
+    return dedupePurchaseLinks([
       ...(selectedPreset.purchase_urls ?? []),
       ...(selectedPreset.purchase_url
         ? [{ label: '获取 API KEY', url: selectedPreset.purchase_url }]
         : []),
     ])
-    if (presetLinks.length > 0) return presetLinks
   }
 
   return dedupePurchaseLinks([

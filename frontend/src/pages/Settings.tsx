@@ -55,13 +55,23 @@ export default function SettingsPage() {
       ''
     const availableModels = resolveAvailableModels(matchedPreset, presets, settings)
 
+    const hasSavedCustomConfig = Boolean(
+      customOpenAISettings.presetId ||
+      customOpenAISettings.baseUrl ||
+      customOpenAISettings.apiKey ||
+      customOpenAISettings.model,
+    )
+    const resolvedApiStyle = hasSavedCustomConfig
+      ? resolveValidApiStyle(customOpenAISettings.apiStyle)
+      : resolveValidApiStyle(matchedPreset?.api_style)
+
     setTempSettings({
       enable: customOpenAISettings.enable,
       presetId: resolvedPresetId,
       baseUrl: resolvedBaseUrl,
       apiKey: customOpenAISettings.apiKey || '',
       model: resolvedModel,
-      apiStyle: customOpenAISettings.apiStyle || resolveValidApiStyle(matchedPreset?.api_style),
+      apiStyle: resolvedApiStyle,
       temperature: customOpenAISettings.temperature ?? 0.9,
       reasoningEffort: customOpenAISettings.reasoningEffort || '',
     })
@@ -95,6 +105,7 @@ export default function SettingsPage() {
       setTempSettings((prev) => ({
         ...prev,
         presetId: CUSTOM_PRESET_ID,
+        apiKey: prev.presetId === CUSTOM_PRESET_ID ? prev.apiKey : '',
       }))
       return
     }
@@ -109,6 +120,7 @@ export default function SettingsPage() {
       ...prev,
       presetId: nextPreset.id,
       baseUrl: nextPreset.api_base,
+      apiKey: prev.presetId === nextPreset.id ? prev.apiKey : '',
       model: nextModel,
       apiStyle: resolveValidApiStyle(nextPreset.api_style),
     }))

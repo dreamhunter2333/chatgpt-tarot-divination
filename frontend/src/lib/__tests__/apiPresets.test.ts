@@ -105,6 +105,12 @@ describe('API Presets Resolver', () => {
     expect(resolvePurchaseLinks(presets[0], settings)).toEqual([
       { label: '官方通道', url: 'https://buy.example.com' },
     ])
+    expect(
+      resolvePurchaseLinks(
+        { id: 'empty', name: '无链接服务', api_base: 'https://empty.example.com/v1' },
+        settings,
+      ),
+    ).toEqual([])
     expect(resolvePurchaseLinks(undefined, settings)).toEqual([
       { label: '全局购买', url: 'https://global.example.com' },
     ])
