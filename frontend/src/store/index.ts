@@ -10,8 +10,25 @@ export function isDarkThemePreset(preset: ThemePreset): boolean {
   return preset === 'starlight' || preset === 'amethyst'
 }
 
+export interface PurchaseLink {
+  label: string
+  url: string
+}
+
+export interface ApiPreset {
+  id: string
+  name: string
+  api_base: string
+  default_model?: string
+  models?: string[]
+  purchase_url?: string
+  purchase_urls?: PurchaseLink[]
+  api_style?: ApiStyle
+}
+
 interface CustomOpenAISettings {
   enable: boolean
+  presetId?: string
   baseUrl: string
   apiKey: string
   model: string
@@ -20,7 +37,7 @@ interface CustomOpenAISettings {
   reasoningEffort: string
 }
 
-interface Settings {
+export interface Settings {
   fetched: boolean
   error: string | null
   user_name?: string
@@ -34,6 +51,9 @@ interface Settings {
   default_api_base?: string
   default_model?: string
   purchase_url?: string
+  api_presets?: ApiPreset[]
+  model_list?: string[]
+  purchase_urls?: PurchaseLink[]
 }
 
 interface GlobalState {
@@ -64,6 +84,7 @@ export const useGlobalState = create<GlobalState>()(
       settings: { fetched: false, error: null },
       customOpenAISettings: {
         enable: false,
+        presetId: '',
         baseUrl: '',
         apiKey: '',
         model: '',

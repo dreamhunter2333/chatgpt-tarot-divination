@@ -22,6 +22,7 @@ GITHUB_USER_URL = "https://api.github.com/user"
 
 @router.get("/api/v1/settings", tags=["User"])
 async def info(user: Optional[User] = Depends(get_user)):
+    api_presets = settings.get_api_presets()
     return SettingsInfo(
         login_type=user.login_type if user else "",
         user_name=user.user_name if user else "",
@@ -33,7 +34,10 @@ async def info(user: Optional[User] = Depends(get_user)):
         enable_rate_limit=settings.enable_rate_limit,
         default_api_base=settings.default_api_base,
         default_model=settings.default_model,
-        purchase_url=settings.purchase_url
+        purchase_url=settings.purchase_url,
+        api_presets=api_presets,
+        model_list=settings.get_model_list(api_presets),
+        purchase_urls=settings.get_purchase_urls(api_presets),
     )
 
 
