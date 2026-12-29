@@ -12,7 +12,6 @@ class TestApiPresetsConfig(unittest.TestCase):
             default_model="gpt-5.6-terra",
             model_list="claude-sonnet-4, gemini-2.5-pro, gpt-5.6-terra",
             purchase_url="https://buy.example.com",
-            openai_purchase_url="https://platform.openai.com/api-keys",
         )
         presets = cfg.get_api_presets()
         self.assertEqual([p.id for p in presets], ["default", "openai"])
@@ -30,7 +29,6 @@ class TestApiPresetsConfig(unittest.TestCase):
         cfg = Settings(
             _env_file=None,
             default_api_base="https://api.openai.com/v1",
-            openai_api_base="https://api.openai.com/v1",
         )
         presets = cfg.get_api_presets()
         self.assertEqual(len(presets), 1)
@@ -74,7 +72,6 @@ class TestApiPresetsConfig(unittest.TestCase):
         cfg = Settings(
             _env_file=None,
             default_api_base="https://user:secret@relay.example.com/v1",
-            openai_api_base="https://api.openai.com/v1",
         )
         presets = cfg.get_api_presets()
         self.assertEqual([p.id for p in presets], ["openai"])

@@ -9,6 +9,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from src.models import ApiPreset
 
 _logger = logging.getLogger(__name__)
+_BUILTIN_OPENAI_API_BASE = "https://api.openai.com/v1"
+_BUILTIN_OPENAI_MODELS = ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini", "o4-mini"]
+_BUILTIN_OPENAI_PURCHASE_URL = "https://platform.openai.com/api-keys"
 
 
 def _is_safe_http_url(url: str) -> bool:
@@ -84,18 +87,11 @@ class Settings(BaseSettings):
     ad_client: str = ""
     ad_slot: str = ""
 
-    # API settings dropdown defaults (preset 1: default)
+    # API settings dropdown defaults
     default_api_base: str = "https://api.openai.com/v1"
     default_model: str = "gpt-5.6-terra"
     model_list: str = ""
     purchase_url: str = ""
-
-    # preset 2: OpenAI (configurable via env)
-    openai_api_base: str = "https://api.openai.com/v1"
-    openai_default_model: str = "gpt-4o-mini"
-    openai_model_list: str = "gpt-4o-mini,gpt-4o,gpt-4.1,gpt-4.1-mini,o4-mini"
-    openai_purchase_url: str = "https://platform.openai.com/api-keys"
-
     # optional JSON array override for complete API presets list
     api_presets: str = ""
 
@@ -133,18 +129,11 @@ class Settings(BaseSettings):
         )
         default_purchase_url = _sanitize_http_url(self.purchase_url)
 
-        raw_openai_base = (self.openai_api_base or "").strip()
-        openai_base = _sanitize_http_url(raw_openai_base)
-        if raw_openai_base and not openai_base:
-            _logger.warning("Ignoring invalid or credential-bearing openai_api_base")
+        openai_base = _BUILTIN_OPENAI_API_BASE
+        openai_models = list(_BUILTIN_OPENAI_MODELS)
+        openai_purchase_url = _BUILTIN_OPENAI_PURCHASE_URL
 
-        openai_models = _dedupe_strings(
-            ([self.openai_default_model] if self.openai_default_model.strip() else [])
-            + _parse_str_list(self.openai_model_list)
-        )
-        openai_purchase_url = _sanitize_http_url(self.openai_purchase_url)
-
-        if default_base and openai_base and default_base.rstrip("/") == openai_base.rstrip("/"):
+        if default_base and default_base.rstrip("/") == openai_base.rstrip("/"):
             merged_models = _dedupe_strings(default_models + openai_models)
             return [
                 ApiPreset(
@@ -167,16 +156,15 @@ class Settings(BaseSettings):
                     purchase_url=default_purchase_url,
                 )
             )
-        if openai_base:
-            presets.append(
-                ApiPreset(
-                    id="openai",
-                    api_base=openai_base,
-                    default_model=openai_models[0] if openai_models else self.openai_default_model.strip(),
-                    models=openai_models,
-                    purchase_url=openai_purchase_url,
-                )
+        presets.append(
+            ApiPreset(
+                id="openai",
+                api_base=openai_base,
+                default_model=openai_models[0],
+                models=openai_models,
+                purchase_url=openai_purchase_url,
             )
+        )
         return presets
 
     def get_api_presets(self) -> list[ApiPreset]:
