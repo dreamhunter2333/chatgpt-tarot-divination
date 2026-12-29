@@ -16,14 +16,12 @@ class TestApiPresetsConfig(unittest.TestCase):
         )
         presets = cfg.get_api_presets()
         self.assertEqual([p.id for p in presets], ["default", "openai"])
-        self.assertEqual(presets[0].name, "https://relay.example.com/v1")
         self.assertEqual(presets[0].api_base, "https://relay.example.com/v1")
         self.assertEqual(
             presets[0].models,
             ["gpt-5.6-terra", "claude-sonnet-4", "gemini-2.5-pro"],
         )
         self.assertEqual(presets[0].purchase_url, "https://buy.example.com")
-        self.assertEqual(presets[1].name, "https://api.openai.com/v1")
         self.assertEqual(presets[1].api_base, "https://api.openai.com/v1")
         self.assertEqual(presets[1].purchase_url, "https://platform.openai.com/api-keys")
         self.assertIn("gpt-4o-mini", presets[1].models)
@@ -68,8 +66,6 @@ class TestApiPresetsConfig(unittest.TestCase):
         cfg = Settings(_env_file=None, api_presets=raw_presets)
         presets = cfg.get_api_presets()
         self.assertEqual([p.id for p in presets], ["sponsor", "openai"])
-        self.assertEqual(presets[0].name, "https://sponsor.example.com/v1")
-        self.assertEqual(presets[0].api_style, "messages")
         self.assertEqual(presets[0].purchase_url, "https://a.example.com")
         self.assertEqual(presets[1].purchase_url, "")
         self.assertEqual(cfg.get_model_list(presets), ["claude-4", "gpt-5", "gpt-4o-mini"])

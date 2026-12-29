@@ -1,4 +1,4 @@
-import type { ApiPreset, ApiStyle, Settings } from '@/store'
+import type { ApiPreset, Settings } from '@/store'
 
 export const CUSTOM_PRESET_ID = '__custom__'
 export const CUSTOM_MODEL_VALUE = '__custom__'
@@ -36,11 +36,6 @@ function dedupeStrings(items: readonly (string | undefined)[]): string[] {
   return result
 }
 
-export function resolveValidApiStyle(style?: string): ApiStyle {
-  if (style === 'responses' || style === 'messages') return style
-  return 'chat'
-}
-
 export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
   if (settings.api_presets && settings.api_presets.length > 0) {
     return settings.api_presets
@@ -59,12 +54,10 @@ export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
     return [
       {
         id: 'default',
-        name: defaultBase,
         api_base: defaultBase,
         default_model: mergedModels[0] || defaultModel,
         models: mergedModels,
         purchase_url: defaultPurchaseUrl || 'https://platform.openai.com/api-keys',
-        api_style: 'chat',
       },
     ]
   }
@@ -72,21 +65,17 @@ export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
   return [
     {
       id: 'default',
-      name: defaultBase,
       api_base: defaultBase,
       default_model: defaultModels[0] || defaultModel,
       models: defaultModels,
       purchase_url: defaultPurchaseUrl,
-      api_style: 'chat',
     },
     {
       id: 'openai',
-      name: DEFAULT_OPENAI_BASE,
       api_base: DEFAULT_OPENAI_BASE,
       default_model: DEFAULT_OPENAI_MODELS[0],
       models: DEFAULT_OPENAI_MODELS,
       purchase_url: 'https://platform.openai.com/api-keys',
-      api_style: 'chat',
     },
   ]
 }

@@ -9,7 +9,6 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from src.models import ApiPreset
 
 _logger = logging.getLogger(__name__)
-_VALID_API_STYLES = ("chat", "responses", "messages")
 
 
 def _is_safe_http_url(url: str) -> bool:
@@ -85,7 +84,7 @@ class Settings(BaseSettings):
     ad_client: str = ""
     ad_slot: str = ""
 
-    # openai settings defaults (preset 1: default)
+    # API settings dropdown defaults (preset 1: default)
     default_api_base: str = "https://api.openai.com/v1"
     default_model: str = "gpt-5.6-terra"
     model_list: str = ""
@@ -96,7 +95,6 @@ class Settings(BaseSettings):
     openai_default_model: str = "gpt-4o-mini"
     openai_model_list: str = "gpt-4o-mini,gpt-4o,gpt-4.1,gpt-4.1-mini,o4-mini"
     openai_purchase_url: str = "https://platform.openai.com/api-keys"
-    openai_api_style: str = "chat"
 
     # optional JSON array override for complete API presets list
     api_presets: str = ""
@@ -129,16 +127,12 @@ class Settings(BaseSettings):
             ([self.default_model] if self.default_model.strip() else [])
             + _parse_str_list(self.model_list)
         )
-        default_style = self.api_style if self.api_style in _VALID_API_STYLES else "chat"
         default_purchase_url = _sanitize_http_url(self.purchase_url)
 
         openai_base = _sanitize_http_url(self.openai_api_base) or "https://api.openai.com/v1"
         openai_models = _dedupe_strings(
             ([self.openai_default_model] if self.openai_default_model.strip() else [])
             + _parse_str_list(self.openai_model_list)
-        )
-        openai_style = (
-            self.openai_api_style if self.openai_api_style in _VALID_API_STYLES else "chat"
         )
         openai_purchase_url = _sanitize_http_url(self.openai_purchase_url)
 
@@ -147,33 +141,27 @@ class Settings(BaseSettings):
             return [
                 ApiPreset(
                     id="default",
-                    name=default_base,
                     api_base=default_base,
                     default_model=merged_models[0] if merged_models else self.default_model.strip(),
                     models=merged_models,
                     purchase_url=default_purchase_url or openai_purchase_url,
-                    api_style=default_style,
                 )
             ]
 
         return [
             ApiPreset(
                 id="default",
-                name=default_base,
                 api_base=default_base,
                 default_model=default_models[0] if default_models else self.default_model.strip(),
                 models=default_models,
                 purchase_url=default_purchase_url,
-                api_style=default_style,
             ),
             ApiPreset(
                 id="openai",
-                name=openai_base,
                 api_base=openai_base,
                 default_model=openai_models[0] if openai_models else self.openai_default_model.strip(),
                 models=openai_models,
                 purchase_url=openai_purchase_url,
-                api_style=openai_style,
             ),
         ]
 
@@ -205,7 +193,6 @@ class Settings(BaseSettings):
                 continue
             seen_ids.add(preset_id)
 
-            name = str(item.get("name") or api_base).strip()
             default_model = str(item.get("default_model") or "").strip()
             raw_models = item.get("models")
             models_list: list[str] = []
@@ -215,20 +202,15 @@ class Settings(BaseSettings):
                 models_list = _parse_str_list(raw_models)
             models = _dedupe_strings(([default_model] if default_model else []) + models_list)
             resolved_default_model = default_model or (models[0] if models else "")
-
             purchase_url = _sanitize_http_url(str(item.get("purchase_url") or ""))
-            raw_style = str(item.get("api_style") or "chat").strip()
-            api_style = raw_style if raw_style in _VALID_API_STYLES else "chat"
 
             presets.append(
                 ApiPreset(
                     id=preset_id,
-                    name=name,
                     api_base=api_base,
                     default_model=resolved_default_model,
                     models=models,
                     purchase_url=purchase_url,
-                    api_style=api_style,
                 )
             )
 

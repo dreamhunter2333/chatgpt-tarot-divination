@@ -12,12 +12,10 @@ export function isDarkThemePreset(preset: ThemePreset): boolean {
 
 export interface ApiPreset {
   id: string
-  name: string
   api_base: string
   default_model?: string
   models?: string[]
   purchase_url?: string
-  api_style?: ApiStyle
 }
 
 interface CustomOpenAISettings {

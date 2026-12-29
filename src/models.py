@@ -4,12 +4,10 @@ from pydantic import BaseModel, Field
 
 class ApiPreset(BaseModel):
     id: str
-    name: str
     api_base: str
     default_model: str = ""
     models: list[str] = Field(default_factory=list)
     purchase_url: str = ""
-    api_style: str = "chat"
 
 
 class SettingsInfo(BaseModel):

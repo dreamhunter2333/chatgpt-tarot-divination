@@ -15,7 +15,6 @@ import {
   resolveEffectivePresets,
   resolvePresetPurchaseUrl,
   resolveSelectedPresetId,
-  resolveValidApiStyle,
 } from '@/lib/apiPresets'
 import { Save, Settings as SettingsIcon, ExternalLink, CheckCircle2, BookOpen, ArrowRight } from 'lucide-react'
 import { GithubIcon } from '@/components/GithubIcon'
@@ -55,23 +54,13 @@ export default function SettingsPage() {
       ''
     const availableModels = resolveAvailableModels(matchedPreset, presets, settings)
 
-    const hasSavedCustomConfig = Boolean(
-      customOpenAISettings.presetId ||
-      customOpenAISettings.baseUrl ||
-      customOpenAISettings.apiKey ||
-      customOpenAISettings.model,
-    )
-    const resolvedApiStyle = hasSavedCustomConfig
-      ? resolveValidApiStyle(customOpenAISettings.apiStyle)
-      : resolveValidApiStyle(matchedPreset?.api_style)
-
     setTempSettings({
       enable: customOpenAISettings.enable,
       presetId: resolvedPresetId,
       baseUrl: resolvedBaseUrl,
       apiKey: customOpenAISettings.apiKey || '',
       model: resolvedModel,
-      apiStyle: resolvedApiStyle,
+      apiStyle: customOpenAISettings.apiStyle || 'chat',
       temperature: customOpenAISettings.temperature ?? 0.9,
       reasoningEffort: customOpenAISettings.reasoningEffort || '',
     })
@@ -122,7 +111,6 @@ export default function SettingsPage() {
       baseUrl: nextPreset.api_base,
       apiKey: prev.presetId === nextPreset.id ? prev.apiKey : '',
       model: nextModel,
-      apiStyle: resolveValidApiStyle(nextPreset.api_style),
     }))
     setUseCustomModelInput(false)
   }

@@ -21,7 +21,6 @@ describe('API Presets Resolver', () => {
     const presets = resolveEffectivePresets(settings)
     expect(presets).toHaveLength(2)
     expect(presets[0].id).toBe('default')
-    expect(presets[0].name).toBe('https://proxy.example.com/v1')
     expect(presets[0].api_base).toBe('https://proxy.example.com/v1')
     expect(presets[0].models).toContain('gpt-5.6-terra')
     expect(presets[0].purchase_url).toBe('https://shop.example.com')
@@ -87,22 +86,18 @@ describe('API Presets Resolver', () => {
       api_presets: [
         {
           id: 'default',
-          name: 'https://relay.example.com/v1',
           api_base: 'https://relay.example.com/v1',
           default_model: 'claude-4',
           models: ['claude-4', 'gpt-5.6-terra'],
           purchase_url: 'https://buy.example.com',
-          api_style: 'messages',
         },
         {
           id: 'unsafe',
-          name: 'https://unsafe.example.com/v1',
           api_base: 'https://unsafe.example.com/v1',
           purchase_url: 'https://user:pass@buy.example.com',
         },
         {
           id: 'empty',
-          name: 'https://empty.example.com/v1',
           api_base: 'https://empty.example.com/v1',
           purchase_url: '',
         },
