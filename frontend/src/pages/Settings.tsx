@@ -209,7 +209,11 @@ export default function SettingsPage() {
                 id="base-url"
                 value={tempSettings.baseUrl}
                 onChange={(e) =>
-                  setTempSettings({ ...tempSettings, baseUrl: e.target.value })
+                  setTempSettings((prev) => ({
+                    ...prev,
+                    baseUrl: e.target.value,
+                    apiKey: '',
+                  }))
                 }
                 placeholder="https://api.openai.com/v1"
                 className="h-11 font-mono"

@@ -205,7 +205,7 @@ class Settings(BaseSettings):
                 explicit_default
                 or ModelOption(
                     model=default_model_clean,
-                    api_style=infer_api_style_for_model(default_model_clean, fallback=server_style),
+                    api_style=server_style,
                 )
             )
         default_model_options = _dedupe_model_options(default_options_seed + parsed_model_list)
