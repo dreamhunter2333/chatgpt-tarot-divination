@@ -499,7 +499,10 @@ export default function MainLayout({ children }: MainLayoutProps) {
 
         {/* 侧栏底部固定菜单、状态与工具（不随占卜列表滚动） */}
         <div className="shrink-0 p-3.5 border-t border-border/60 space-y-2.5">
-          <div className="space-y-1">
+          <nav
+            aria-label={`${t.navEncyclopedia} / ${t.navSettings}`}
+            className="space-y-1"
+          >
             <Link
               to="/about"
               className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
@@ -522,7 +525,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
               <Settings className="h-4 w-4 shrink-0" />
               {t.navSettings}
             </Link>
-          </div>
+          </nav>
 
           {status && (
             <Link
