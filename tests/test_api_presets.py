@@ -25,6 +25,72 @@ class TestApiPresetsConfig(unittest.TestCase):
         self.assertEqual(presets[1].purchase_url, "https://platform.openai.com/api-keys")
         self.assertIn(("o4-mini", "responses"), [(m.model, m.api_style) for m in presets[1].model_options])
 
+    def test_list_of_dicts_api_presets_inherits_model_list(self):
+        cfg = Settings(
+            _env_file=None,
+            default_model="gpt-5.6-terra",
+            model_list=[
+                {"model": "gpt-5.6-terra", "api_style": "chat"},
+                {"model": "claude-sonnet-4", "api_style": "messages"},
+            ],
+            api_presets=[
+                {
+                    "api_base": "https://relay.example.com/v1",
+                    "purchase_url": "https://buy.example.com",
+                },
+                {
+                    "url": "https://api.openai.com/v1",
+                    "purchase_url": "https://platform.openai.com/api-keys",
+                },
+            ],
+        )
+        presets = cfg.get_api_presets()
+        self.assertEqual(
+            [(p.api_base, p.purchase_url) for p in presets],
+            [
+                ("https://relay.example.com/v1", "https://buy.example.com"),
+                ("https://api.openai.com/v1", "https://platform.openai.com/api-keys"),
+            ],
+        )
+        self.assertEqual(
+            [(m.model, m.api_style) for m in presets[0].model_options],
+            [("gpt-5.6-terra", "chat"), ("claude-sonnet-4", "messages")],
+        )
+        self.assertIn(("o4-mini", "responses"), [(m.model, m.api_style) for m in presets[1].model_options])
+
+    def test_dict_model_list_and_api_presets_separate_vars(self):
+        cfg = Settings(
+            _env_file=None,
+            default_model="gpt-5.6-terra",
+            model_list={
+                "gpt-5.6-terra": "responses",
+                "claude-sonnet-4": "messages",
+                "gemini-2.5-pro": "chat",
+            },
+            api_presets={
+                "https://relay.example.com/v1": "https://buy.example.com",
+                "https://api.openai.com/v1": "https://platform.openai.com/api-keys",
+                "https://user:pass@bad.example.com/v1": "https://evil.example.com",
+            },
+        )
+        presets = cfg.get_api_presets()
+        self.assertEqual(
+            [(p.api_base, p.purchase_url) for p in presets],
+            [
+                ("https://relay.example.com/v1", "https://buy.example.com"),
+                ("https://api.openai.com/v1", "https://platform.openai.com/api-keys"),
+            ],
+        )
+        self.assertEqual(
+            [(m.model, m.api_style) for m in presets[0].model_options],
+            [
+                ("gpt-5.6-terra", "responses"),
+                ("claude-sonnet-4", "messages"),
+                ("gemini-2.5-pro", "chat"),
+            ],
+        )
+        self.assertIn(("o4-mini", "responses"), [(m.model, m.api_style) for m in presets[1].model_options])
+
     def test_dict_api_presets_unified_config(self):
         cfg = Settings(
             _env_file=None,
