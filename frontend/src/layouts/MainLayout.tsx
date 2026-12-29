@@ -328,7 +328,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       {/* ================= 桌面端左侧常驻典籍侧栏 (≥ 1024px) ================= */}
       <aside
         aria-label="主导航侧栏"
-        className="hidden lg:flex lg:flex-col lg:w-64 xl:w-68 shrink-0 border-r border-border/75 bg-card/65 sticky top-0 h-screen"
+        className="hidden lg:flex lg:flex-col lg:w-64 xl:w-68 shrink-0 border-r border-border/75 bg-card/65 sticky top-0 h-screen overflow-y-auto"
       >
         {/* 品牌头 */}
         <div className="px-5 pt-6 pb-4 border-b border-border/60">
@@ -350,7 +350,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </div>
 
         {/* 导航菜单 */}
-        <nav className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4 space-y-5">
+        <nav className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-3 py-4 space-y-5">
           <div className="space-y-1">
             <Link
               to="/"
@@ -495,10 +495,17 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </div>
           )}
 
-          <div className="space-y-1 pt-2 border-t border-border/60">
+        </nav>
+
+        {/* 侧栏底部固定菜单、状态与工具（不随占卜列表滚动） */}
+        <div className="shrink-0 max-h-[50vh] overflow-y-auto custom-scrollbar p-3.5 border-t border-border/60 space-y-2.5">
+          <nav
+            aria-label={`${t.navEncyclopedia} / ${t.navSettings}`}
+            className="space-y-1"
+          >
             <Link
               to="/about"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
                 pathname === '/about'
                   ? 'bg-primary/10 text-primary font-medium'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
@@ -509,7 +516,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </Link>
             <Link
               to="/settings"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
                 pathname === '/settings'
                   ? 'bg-primary/10 text-primary font-medium'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
@@ -518,11 +525,8 @@ export default function MainLayout({ children }: MainLayoutProps) {
               <Settings className="h-4 w-4 shrink-0" />
               {t.navSettings}
             </Link>
-          </div>
-        </nav>
+          </nav>
 
-        {/* 侧栏底部状态与工具 */}
-        <div className="p-3.5 border-t border-border/60 space-y-2.5">
           {status && (
             <Link
               to="/settings"
