@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   CUSTOM_PRESET_ID,
-  resolveAvailableModels,
+  inferApiStyleForModel,
+  resolveApiStyleForModel,
+  resolveAvailableModelOptions,
   resolveEffectivePresets,
   resolvePresetPurchaseUrl,
   resolveSelectedPresetId,
@@ -79,7 +81,7 @@ describe('API Presets Resolver', () => {
     ).toBe(CUSTOM_PRESET_ID)
   })
 
-  it('isolates preset models and purchase_url 1:1 and rejects unsafe URLs', () => {
+  it('links models to api_style and purchase_url 1:1 while rejecting unsafe URLs', () => {
     const settings: Settings = {
       fetched: true,
       error: null,
@@ -89,6 +91,10 @@ describe('API Presets Resolver', () => {
           api_base: 'https://relay.example.com/v1',
           default_model: 'claude-4',
           models: ['claude-4', 'gpt-5.6-terra'],
+          model_options: [
+            { model: 'claude-4', api_style: 'messages' },
+            { model: 'gpt-5.6-terra', api_style: 'responses' },
+          ],
           purchase_url: 'https://buy.example.com',
         },
         {
@@ -106,12 +112,19 @@ describe('API Presets Resolver', () => {
     }
 
     const presets = resolveEffectivePresets(settings)
-    expect(resolveAvailableModels(presets[0], presets, settings)).toEqual([
-      'claude-4',
-      'gpt-5.6-terra',
+    const defaultModelOpts = resolveAvailableModelOptions(presets[0], presets, settings)
+    expect(defaultModelOpts).toEqual([
+      { model: 'claude-4', api_style: 'messages' },
+      { model: 'gpt-5.6-terra', api_style: 'responses' },
     ])
-    expect(resolveAvailableModels(presets[2], presets, settings)).toEqual([])
-    expect(resolveAvailableModels(undefined, presets, settings)).toEqual([
+    expect(resolveApiStyleForModel('claude-4', defaultModelOpts)).toBe('messages')
+    expect(resolveApiStyleForModel('gpt-5.6-terra', defaultModelOpts)).toBe('responses')
+    expect(inferApiStyleForModel('o4-mini')).toBe('responses')
+    expect(inferApiStyleForModel('anthropic/claude-sonnet-4')).toBe('messages')
+    expect(inferApiStyleForModel('gpt-4o-mini')).toBe('chat')
+
+    expect(resolveAvailableModelOptions(presets[2], presets, settings)).toEqual([])
+    expect(resolveAvailableModelOptions(undefined, presets, settings).map((o) => o.model)).toEqual([
       'extra-model',
       'claude-4',
       'gpt-5.6-terra',

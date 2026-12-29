@@ -1,16 +1,23 @@
 import json
 import logging
-from typing import Tuple
+from typing import Any, Tuple
 from urllib.parse import urlparse
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from src.models import ApiPreset
+from src.models import ApiPreset, ModelOption
 
 _logger = logging.getLogger(__name__)
+_VALID_API_STYLES = ("chat", "responses", "messages")
 _BUILTIN_OPENAI_API_BASE = "https://api.openai.com/v1"
-_BUILTIN_OPENAI_MODELS = ["gpt-4o-mini", "gpt-4o", "gpt-4.1", "gpt-4.1-mini", "o4-mini"]
+_BUILTIN_OPENAI_MODELS = [
+    ModelOption(model="gpt-4o-mini", api_style="chat"),
+    ModelOption(model="gpt-4o", api_style="chat"),
+    ModelOption(model="gpt-4.1", api_style="chat"),
+    ModelOption(model="gpt-4.1-mini", api_style="chat"),
+    ModelOption(model="o4-mini", api_style="responses"),
+]
 _BUILTIN_OPENAI_PURCHASE_URL = "https://platform.openai.com/api-keys"
 
 
@@ -33,29 +40,91 @@ def _sanitize_http_url(url: str) -> str:
     return cleaned if _is_safe_http_url(cleaned) else ""
 
 
-def _dedupe_strings(items: list[str]) -> list[str]:
-    result: list[str] = []
+def infer_api_style_for_model(model: str, fallback: str = "chat") -> str:
+    lower = model.strip().lower()
+    base = lower.rsplit("/", 1)[-1]
+    if base.startswith("claude") or "claude-" in lower:
+        return "messages"
+    if (
+        base.startswith(("o1", "o3", "o4"))
+        or "codex" in base
+    ):
+        return "responses"
+    return fallback if fallback in _VALID_API_STYLES else "chat"
+
+
+def _parse_single_model_token(token: str, fallback_style: str = "chat") -> ModelOption | None:
+    text = token.strip()
+    if not text:
+        return None
+    if ":" in text:
+        maybe_model, maybe_style = text.rsplit(":", 1)
+        style_lower = maybe_style.strip().lower()
+        if maybe_model.strip() and style_lower in _VALID_API_STYLES:
+            return ModelOption(model=maybe_model.strip(), api_style=style_lower)
+    return ModelOption(
+        model=text,
+        api_style=infer_api_style_for_model(text, fallback=fallback_style),
+    )
+
+
+def _dedupe_model_options(options: list[ModelOption]) -> list[ModelOption]:
+    result: list[ModelOption] = []
     seen: set[str] = set()
-    for raw in items:
-        val = str(raw).strip()
-        if val and val not in seen:
-            seen.add(val)
-            result.append(val)
+    for opt in options:
+        name = opt.model.strip()
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        style = opt.api_style if opt.api_style in _VALID_API_STYLES else "chat"
+        result.append(ModelOption(model=name, api_style=style))
     return result
 
 
-def _parse_str_list(raw: str) -> list[str]:
-    text = (raw or "").strip()
-    if not text:
+def _parse_model_options(raw: Any, fallback_style: str = "chat") -> list[ModelOption]:
+    if raw is None:
         return []
-    if text.startswith("["):
-        try:
-            parsed = json.loads(text)
-            if isinstance(parsed, list):
-                return _dedupe_strings([str(x) for x in parsed if isinstance(x, (str, int, float))])
-        except (ValueError, TypeError):
-            _logger.warning("Failed to parse JSON string list from config, falling back to comma split")
-    return _dedupe_strings(text.split(","))
+
+    parsed_list: list[Any] | None = None
+    if isinstance(raw, list):
+        parsed_list = raw
+    elif isinstance(raw, str):
+        text = raw.strip()
+        if not text:
+            return []
+        if text.startswith("["):
+            try:
+                loaded = json.loads(text)
+                if isinstance(loaded, list):
+                    parsed_list = loaded
+            except (ValueError, TypeError):
+                _logger.warning("Failed to parse model_list JSON, falling back to comma split")
+        if parsed_list is None:
+            parsed_list = text.split(",")
+    else:
+        return []
+
+    options: list[ModelOption] = []
+    for item in parsed_list:
+        if isinstance(item, ModelOption):
+            options.append(item)
+        elif isinstance(item, dict):
+            model_name = str(item.get("model") or item.get("id") or item.get("name") or "").strip()
+            if not model_name:
+                continue
+            raw_style = str(item.get("api_style") or item.get("protocol") or "").strip().lower()
+            style = (
+                raw_style
+                if raw_style in _VALID_API_STYLES
+                else infer_api_style_for_model(model_name, fallback=fallback_style)
+            )
+            options.append(ModelOption(model=model_name, api_style=style))
+        elif isinstance(item, (str, int, float)):
+            opt = _parse_single_model_token(str(item), fallback_style=fallback_style)
+            if opt is not None:
+                options.append(opt)
+
+    return _dedupe_model_options(options)
 
 
 class Settings(BaseSettings):
@@ -123,24 +192,38 @@ class Settings(BaseSettings):
         if raw_default_base and not default_base:
             _logger.warning("Ignoring invalid or credential-bearing default_api_base")
 
-        default_models = _dedupe_strings(
-            ([self.default_model] if self.default_model.strip() else [])
-            + _parse_str_list(self.model_list)
+        server_style = self.api_style if self.api_style in _VALID_API_STYLES else "chat"
+        parsed_model_list = _parse_model_options(self.model_list, fallback_style="chat")
+        default_model_clean = self.default_model.strip()
+        explicit_default = next(
+            (opt for opt in parsed_model_list if opt.model == default_model_clean),
+            None,
         )
+        default_options_seed: list[ModelOption] = []
+        if default_model_clean:
+            default_options_seed.append(
+                explicit_default
+                or ModelOption(
+                    model=default_model_clean,
+                    api_style=infer_api_style_for_model(default_model_clean, fallback=server_style),
+                )
+            )
+        default_model_options = _dedupe_model_options(default_options_seed + parsed_model_list)
         default_purchase_url = _sanitize_http_url(self.purchase_url)
 
         openai_base = _BUILTIN_OPENAI_API_BASE
-        openai_models = list(_BUILTIN_OPENAI_MODELS)
+        openai_model_options = list(_BUILTIN_OPENAI_MODELS)
         openai_purchase_url = _BUILTIN_OPENAI_PURCHASE_URL
 
         if default_base and default_base.rstrip("/") == openai_base.rstrip("/"):
-            merged_models = _dedupe_strings(default_models + openai_models)
+            merged_options = _dedupe_model_options(default_model_options + openai_model_options)
             return [
                 ApiPreset(
                     id="default",
                     api_base=default_base,
-                    default_model=merged_models[0] if merged_models else self.default_model.strip(),
-                    models=merged_models,
+                    default_model=merged_options[0].model if merged_options else default_model_clean,
+                    models=[opt.model for opt in merged_options],
+                    model_options=merged_options,
                     purchase_url=default_purchase_url or openai_purchase_url,
                 )
             ]
@@ -151,8 +234,11 @@ class Settings(BaseSettings):
                 ApiPreset(
                     id="default",
                     api_base=default_base,
-                    default_model=default_models[0] if default_models else self.default_model.strip(),
-                    models=default_models,
+                    default_model=(
+                        default_model_options[0].model if default_model_options else default_model_clean
+                    ),
+                    models=[opt.model for opt in default_model_options],
+                    model_options=default_model_options,
                     purchase_url=default_purchase_url,
                 )
             )
@@ -160,8 +246,9 @@ class Settings(BaseSettings):
             ApiPreset(
                 id="openai",
                 api_base=openai_base,
-                default_model=openai_models[0],
-                models=openai_models,
+                default_model=openai_model_options[0].model,
+                models=[opt.model for opt in openai_model_options],
+                model_options=openai_model_options,
                 purchase_url=openai_purchase_url,
             )
         )
@@ -196,14 +283,19 @@ class Settings(BaseSettings):
             seen_ids.add(preset_id)
 
             default_model = str(item.get("default_model") or "").strip()
-            raw_models = item.get("models")
-            models_list: list[str] = []
-            if isinstance(raw_models, list):
-                models_list = [str(m) for m in raw_models if isinstance(m, (str, int, float))]
-            elif isinstance(raw_models, str):
-                models_list = _parse_str_list(raw_models)
-            models = _dedupe_strings(([default_model] if default_model else []) + models_list)
-            resolved_default_model = default_model or (models[0] if models else "")
+            parsed_models = _parse_model_options(item.get("models"))
+            seed: list[ModelOption] = []
+            if default_model:
+                existing = next((opt for opt in parsed_models if opt.model == default_model), None)
+                seed.append(
+                    existing
+                    or ModelOption(
+                        model=default_model,
+                        api_style=infer_api_style_for_model(default_model),
+                    )
+                )
+            model_options = _dedupe_model_options(seed + parsed_models)
+            resolved_default_model = default_model or (model_options[0].model if model_options else "")
             purchase_url = _sanitize_http_url(str(item.get("purchase_url") or ""))
 
             presets.append(
@@ -211,22 +303,34 @@ class Settings(BaseSettings):
                     id=preset_id,
                     api_base=api_base,
                     default_model=resolved_default_model,
-                    models=models,
+                    models=[opt.model for opt in model_options],
+                    model_options=model_options,
                     purchase_url=purchase_url,
                 )
             )
 
         return presets or self._build_default_presets()
 
-    def get_model_list(self, presets: list[ApiPreset] | None = None) -> list[str]:
+    def get_model_options(self, presets: list[ApiPreset] | None = None) -> list[ModelOption]:
         active_presets = presets if presets is not None else self.get_api_presets()
-        combined: list[str] = []
+        combined: list[ModelOption] = []
         for preset in active_presets:
-            if preset.default_model:
-                combined.append(preset.default_model)
-            combined.extend(preset.models)
-        combined.extend(_parse_str_list(self.model_list))
-        return _dedupe_strings(combined)
+            if preset.model_options:
+                combined.extend(preset.model_options)
+            else:
+                if preset.default_model:
+                    combined.append(
+                        ModelOption(
+                            model=preset.default_model,
+                            api_style=infer_api_style_for_model(preset.default_model),
+                        )
+                    )
+                combined.extend(_parse_model_options(preset.models))
+        combined.extend(_parse_model_options(self.model_list))
+        return _dedupe_model_options(combined)
+
+    def get_model_list(self, presets: list[ApiPreset] | None = None) -> list[str]:
+        return [opt.model for opt in self.get_model_options(presets)]
 
 
 settings = Settings()

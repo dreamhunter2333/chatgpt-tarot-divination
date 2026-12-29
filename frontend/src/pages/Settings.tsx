@@ -11,7 +11,8 @@ import { useGlobalState, type ApiStyle } from '@/store'
 import {
   CUSTOM_MODEL_VALUE,
   CUSTOM_PRESET_ID,
-  resolveAvailableModels,
+  resolveApiStyleForModel,
+  resolveAvailableModelOptions,
   resolveEffectivePresets,
   resolvePresetPurchaseUrl,
   resolveSelectedPresetId,
@@ -52,7 +53,17 @@ export default function SettingsPage() {
       matchedPreset?.default_model ||
       settings.default_model ||
       ''
-    const availableModels = resolveAvailableModels(matchedPreset, presets, settings)
+    const availableModelOptions = resolveAvailableModelOptions(matchedPreset, presets, settings)
+    const availableModelNames = availableModelOptions.map((opt) => opt.model)
+    const hasSavedCustomConfig = Boolean(
+      customOpenAISettings.presetId ||
+      customOpenAISettings.baseUrl ||
+      customOpenAISettings.apiKey ||
+      customOpenAISettings.model,
+    )
+    const resolvedApiStyle = hasSavedCustomConfig
+      ? customOpenAISettings.apiStyle || 'chat'
+      : resolveApiStyleForModel(resolvedModel, availableModelOptions)
 
     setTempSettings({
       enable: customOpenAISettings.enable,
@@ -60,11 +71,11 @@ export default function SettingsPage() {
       baseUrl: resolvedBaseUrl,
       apiKey: customOpenAISettings.apiKey || '',
       model: resolvedModel,
-      apiStyle: customOpenAISettings.apiStyle || 'chat',
+      apiStyle: resolvedApiStyle,
       temperature: customOpenAISettings.temperature ?? 0.9,
       reasoningEffort: customOpenAISettings.reasoningEffort || '',
     })
-    setUseCustomModelInput(Boolean(resolvedModel) && !availableModels.includes(resolvedModel))
+    setUseCustomModelInput(Boolean(resolvedModel) && !availableModelNames.includes(resolvedModel))
   }, [customOpenAISettings, settings, presets])
 
   const selectedPreset = useMemo(
@@ -74,8 +85,8 @@ export default function SettingsPage() {
 
   const isCustomPreset = tempSettings.presetId === CUSTOM_PRESET_ID || !selectedPreset
 
-  const availableModels = useMemo(
-    () => resolveAvailableModels(selectedPreset, presets, settings),
+  const availableModelOptions = useMemo(
+    () => resolveAvailableModelOptions(selectedPreset, presets, settings),
     [selectedPreset, presets, settings],
   )
 
@@ -85,7 +96,7 @@ export default function SettingsPage() {
   )
 
   const modelSelectValue =
-    useCustomModelInput || !availableModels.includes(tempSettings.model)
+    useCustomModelInput || !availableModelOptions.some((opt) => opt.model === tempSettings.model)
       ? CUSTOM_MODEL_VALUE
       : tempSettings.model
 
@@ -102,8 +113,11 @@ export default function SettingsPage() {
     const nextPreset = presets.find((p) => p.id === nextPresetId)
     if (!nextPreset) return
 
-    const nextModels = resolveAvailableModels(nextPreset, presets, settings)
-    const nextModel = nextPreset.default_model || nextModels[0] || ''
+    const nextModelOptions = resolveAvailableModelOptions(nextPreset, presets, settings)
+    const nextModel = nextPreset.default_model || nextModelOptions[0]?.model || ''
+    const nextApiStyle = nextModel
+      ? resolveApiStyleForModel(nextModel, nextModelOptions)
+      : tempSettings.apiStyle
 
     setTempSettings((prev) => ({
       ...prev,
@@ -111,6 +125,7 @@ export default function SettingsPage() {
       baseUrl: nextPreset.api_base,
       apiKey: prev.presetId === nextPreset.id ? prev.apiKey : '',
       model: nextModel,
+      apiStyle: nextApiStyle,
     }))
     setUseCustomModelInput(false)
   }
@@ -121,9 +136,11 @@ export default function SettingsPage() {
       return
     }
     setUseCustomModelInput(false)
+    const nextApiStyle = resolveApiStyleForModel(value, availableModelOptions)
     setTempSettings((prev) => ({
       ...prev,
       model: value,
+      apiStyle: nextApiStyle,
     }))
   }
 
@@ -235,9 +252,9 @@ export default function SettingsPage() {
                 <SelectValue placeholder="选择模型" />
               </SelectTrigger>
               <SelectContent>
-                {availableModels.map((modelName) => (
-                  <SelectItem key={modelName} value={modelName}>
-                    {modelName}
+                {availableModelOptions.map((opt) => (
+                  <SelectItem key={opt.model} value={opt.model}>
+                    {opt.model} ({opt.api_style})
                   </SelectItem>
                 ))}
                 <SelectItem value={CUSTOM_MODEL_VALUE}>自定义模型</SelectItem>

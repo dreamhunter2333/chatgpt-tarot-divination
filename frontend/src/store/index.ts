@@ -10,11 +10,17 @@ export function isDarkThemePreset(preset: ThemePreset): boolean {
   return preset === 'starlight' || preset === 'amethyst'
 }
 
+export interface ModelOption {
+  model: string
+  api_style: ApiStyle
+}
+
 export interface ApiPreset {
   id: string
   api_base: string
   default_model?: string
   models?: string[]
+  model_options?: ModelOption[]
   purchase_url?: string
 }
 
@@ -45,6 +51,7 @@ export interface Settings {
   purchase_url?: string
   api_presets?: ApiPreset[]
   model_list?: string[]
+  model_options?: ModelOption[]
 }
 
 interface GlobalState {
