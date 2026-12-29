@@ -350,7 +350,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </div>
 
         {/* 导航菜单 */}
-        <nav className="flex-1 overflow-y-auto custom-scrollbar px-3 py-4 space-y-5">
+        <nav className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-3 py-4 space-y-5">
           <div className="space-y-1">
             <Link
               to="/"
@@ -495,10 +495,14 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </div>
           )}
 
-          <div className="space-y-1 pt-2 border-t border-border/60">
+        </nav>
+
+        {/* 侧栏底部固定菜单、状态与工具（不随占卜列表滚动） */}
+        <div className="shrink-0 p-3.5 border-t border-border/60 space-y-2.5">
+          <div className="space-y-1">
             <Link
               to="/about"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
                 pathname === '/about'
                   ? 'bg-primary/10 text-primary font-medium'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
@@ -509,7 +513,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
             </Link>
             <Link
               to="/settings"
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm transition-colors ${
                 pathname === '/settings'
                   ? 'bg-primary/10 text-primary font-medium'
                   : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
@@ -519,10 +523,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
               {t.navSettings}
             </Link>
           </div>
-        </nav>
 
-        {/* 侧栏底部状态与工具 */}
-        <div className="p-3.5 border-t border-border/60 space-y-2.5">
           {status && (
             <Link
               to="/settings"
