@@ -122,21 +122,29 @@ class Settings(BaseSettings):
         return f"{max_reqs}req/{time_window_seconds}seconds"
 
     def _build_default_presets(self) -> list[ApiPreset]:
-        default_base = _sanitize_http_url(self.default_api_base) or "https://api.openai.com/v1"
+        raw_default_base = (self.default_api_base or "").strip()
+        default_base = _sanitize_http_url(raw_default_base)
+        if raw_default_base and not default_base:
+            _logger.warning("Ignoring invalid or credential-bearing default_api_base")
+
         default_models = _dedupe_strings(
             ([self.default_model] if self.default_model.strip() else [])
             + _parse_str_list(self.model_list)
         )
         default_purchase_url = _sanitize_http_url(self.purchase_url)
 
-        openai_base = _sanitize_http_url(self.openai_api_base) or "https://api.openai.com/v1"
+        raw_openai_base = (self.openai_api_base or "").strip()
+        openai_base = _sanitize_http_url(raw_openai_base)
+        if raw_openai_base and not openai_base:
+            _logger.warning("Ignoring invalid or credential-bearing openai_api_base")
+
         openai_models = _dedupe_strings(
             ([self.openai_default_model] if self.openai_default_model.strip() else [])
             + _parse_str_list(self.openai_model_list)
         )
         openai_purchase_url = _sanitize_http_url(self.openai_purchase_url)
 
-        if default_base.rstrip("/") == openai_base.rstrip("/"):
+        if default_base and openai_base and default_base.rstrip("/") == openai_base.rstrip("/"):
             merged_models = _dedupe_strings(default_models + openai_models)
             return [
                 ApiPreset(
@@ -148,22 +156,28 @@ class Settings(BaseSettings):
                 )
             ]
 
-        return [
-            ApiPreset(
-                id="default",
-                api_base=default_base,
-                default_model=default_models[0] if default_models else self.default_model.strip(),
-                models=default_models,
-                purchase_url=default_purchase_url,
-            ),
-            ApiPreset(
-                id="openai",
-                api_base=openai_base,
-                default_model=openai_models[0] if openai_models else self.openai_default_model.strip(),
-                models=openai_models,
-                purchase_url=openai_purchase_url,
-            ),
-        ]
+        presets: list[ApiPreset] = []
+        if default_base:
+            presets.append(
+                ApiPreset(
+                    id="default",
+                    api_base=default_base,
+                    default_model=default_models[0] if default_models else self.default_model.strip(),
+                    models=default_models,
+                    purchase_url=default_purchase_url,
+                )
+            )
+        if openai_base:
+            presets.append(
+                ApiPreset(
+                    id="openai",
+                    api_base=openai_base,
+                    default_model=openai_models[0] if openai_models else self.openai_default_model.strip(),
+                    models=openai_models,
+                    purchase_url=openai_purchase_url,
+                )
+            )
+        return presets
 
     def get_api_presets(self) -> list[ApiPreset]:
         raw = (self.api_presets or "").strip()

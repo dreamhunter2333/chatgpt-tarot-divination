@@ -70,6 +70,16 @@ class TestApiPresetsConfig(unittest.TestCase):
         self.assertEqual(presets[1].purchase_url, "")
         self.assertEqual(cfg.get_model_list(presets), ["claude-4", "gpt-5", "gpt-4o-mini"])
 
+    def test_invalid_default_api_base_is_skipped_not_substituted(self):
+        cfg = Settings(
+            _env_file=None,
+            default_api_base="https://user:secret@relay.example.com/v1",
+            openai_api_base="https://api.openai.com/v1",
+        )
+        presets = cfg.get_api_presets()
+        self.assertEqual([p.id for p in presets], ["openai"])
+        self.assertEqual(presets[0].api_base, "https://api.openai.com/v1")
+
     def test_invalid_api_presets_json_falls_back(self):
         cfg = Settings(_env_file=None, api_presets="{not-json")
         presets = cfg.get_api_presets()
