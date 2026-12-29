@@ -328,7 +328,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
       {/* ================= 桌面端左侧常驻典籍侧栏 (≥ 1024px) ================= */}
       <aside
         aria-label="主导航侧栏"
-        className="hidden lg:flex lg:flex-col lg:w-64 xl:w-68 shrink-0 border-r border-border/75 bg-card/65 sticky top-0 h-screen"
+        className="hidden lg:flex lg:flex-col lg:w-64 xl:w-68 shrink-0 border-r border-border/75 bg-card/65 sticky top-0 h-screen overflow-y-auto"
       >
         {/* 品牌头 */}
         <div className="px-5 pt-6 pb-4 border-b border-border/60">
@@ -498,7 +498,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
         </nav>
 
         {/* 侧栏底部固定菜单、状态与工具（不随占卜列表滚动） */}
-        <div className="shrink-0 p-3.5 border-t border-border/60 space-y-2.5">
+        <div className="shrink-0 max-h-[50vh] overflow-y-auto custom-scrollbar p-3.5 border-t border-border/60 space-y-2.5">
           <nav
             aria-label={`${t.navEncyclopedia} / ${t.navSettings}`}
             className="space-y-1"
