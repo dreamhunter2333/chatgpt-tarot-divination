@@ -113,21 +113,12 @@ export default function SettingsPage() {
     const nextPreset = presets.find((p) => p.id === nextPresetId)
     if (!nextPreset) return
 
-    const nextModelOptions = resolveAvailableModelOptions(nextPreset, presets, settings)
-    const nextModel = nextPreset.default_model || nextModelOptions[0]?.model || ''
-    const nextApiStyle = nextModel
-      ? resolveApiStyleForModel(nextModel, nextModelOptions)
-      : tempSettings.apiStyle
-
     setTempSettings((prev) => ({
       ...prev,
       presetId: nextPreset.id,
       baseUrl: nextPreset.api_base,
       apiKey: prev.presetId === nextPreset.id ? prev.apiKey : '',
-      model: nextModel,
-      apiStyle: nextApiStyle,
     }))
-    setUseCustomModelInput(false)
   }
 
   const handleModelSelectChange = (value: string) => {

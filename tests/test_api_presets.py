@@ -165,6 +165,27 @@ class TestApiPresetsConfig(unittest.TestCase):
         self.assertEqual([p.id for p in presets], ["openai"])
         self.assertEqual(presets[0].api_base, "https://api.openai.com/v1")
 
+    def test_non_string_and_malformed_env_values_fall_back_safely_and_exclude_logs(self):
+        cfg = Settings(
+            _env_file=None,
+            model_list={"gpt-5": None},
+            api_presets=123,
+        )
+        presets = cfg.get_api_presets()
+        self.assertEqual(len(presets), 1)
+        self.assertEqual(presets[0].api_base, "https://api.openai.com/v1")
+
+        cfg_bool = Settings(_env_file=None, api_presets=True)
+        self.assertEqual(len(cfg_bool.get_api_presets()), 1)
+
+        cfg_secret = Settings(
+            _env_file=None,
+            api_presets=[{"api_base": "https://user:topsecret@relay.example.com/v1"}],
+        )
+        dumped = cfg_secret.model_dump_json()
+        self.assertNotIn("topsecret", dumped)
+        self.assertNotIn("api_presets", dumped)
+
     def test_invalid_api_presets_json_falls_back(self):
         cfg = Settings(_env_file=None, api_presets="{not-json")
         presets = cfg.get_api_presets()

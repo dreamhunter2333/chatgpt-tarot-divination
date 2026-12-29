@@ -174,9 +174,9 @@ class Settings(BaseSettings):
     default_model: str = "gpt-5.6-terra"
     purchase_url: str = ""
     # model -> protocol dict {"model": "chat|responses|messages"}, JSON array, or comma-separated string
-    model_list: dict[str, str] | list[Any] | str = ""
-    # api_base -> purchase_url dict {"https://...": "https://..."} (or object value / JSON array)
-    api_presets: dict[str, Any] | list[Any] | str = ""
+    model_list: Any = ""
+    # api_base -> purchase_url list/dict; excluded from serialization so raw invalid credentials never leak to logs
+    api_presets: Any = Field(default="", exclude=True)
 
     # cache settings
     cache_client_type: str = "memory"
