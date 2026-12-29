@@ -21,6 +21,7 @@ describe('API Presets Resolver', () => {
     const presets = resolveEffectivePresets(settings)
     expect(presets).toHaveLength(2)
     expect(presets[0].id).toBe('default')
+    expect(presets[0].name).toBe('https://proxy.example.com/v1')
     expect(presets[0].api_base).toBe('https://proxy.example.com/v1')
     expect(presets[0].models).toContain('gpt-5.6-terra')
     expect(presets[0].purchase_url).toBe('https://shop.example.com')
@@ -29,11 +30,23 @@ describe('API Presets Resolver', () => {
     expect(presets[1].purchase_url).toBe('https://platform.openai.com/api-keys')
   })
 
-  it('disambiguates presets sharing the same api_base via presetId and falls back to custom', () => {
+  it('deduplicates default and OpenAI when both share the same URL', () => {
     const settings: Settings = {
       fetched: true,
       error: null,
       default_api_base: 'https://api.openai.com/v1',
+      default_model: 'gpt-5.6-terra',
+    }
+    const presets = resolveEffectivePresets(settings)
+    expect(presets).toHaveLength(1)
+    expect(presets[0].api_base).toBe('https://api.openai.com/v1')
+  })
+
+  it('matches saved presetId or baseUrl and falls back to custom', () => {
+    const settings: Settings = {
+      fetched: true,
+      error: null,
+      default_api_base: 'https://proxy.example.com/v1',
       default_model: 'gpt-5.6-terra',
     }
     const presets = resolveEffectivePresets(settings)
@@ -67,14 +80,14 @@ describe('API Presets Resolver', () => {
     ).toBe(CUSTOM_PRESET_ID)
   })
 
-  it('links purchase_url 1:1 to selected preset and filters unsafe URLs', () => {
+  it('isolates preset models and purchase_url 1:1 and rejects unsafe URLs', () => {
     const settings: Settings = {
       fetched: true,
       error: null,
       api_presets: [
         {
           id: 'default',
-          name: '默认服务',
+          name: 'https://relay.example.com/v1',
           api_base: 'https://relay.example.com/v1',
           default_model: 'claude-4',
           models: ['claude-4', 'gpt-5.6-terra'],
@@ -83,13 +96,13 @@ describe('API Presets Resolver', () => {
         },
         {
           id: 'unsafe',
-          name: 'Unsafe',
+          name: 'https://unsafe.example.com/v1',
           api_base: 'https://unsafe.example.com/v1',
-          purchase_url: 'javascript:alert(1)',
+          purchase_url: 'https://user:pass@buy.example.com',
         },
         {
           id: 'empty',
-          name: 'Empty',
+          name: 'https://empty.example.com/v1',
           api_base: 'https://empty.example.com/v1',
           purchase_url: '',
         },
@@ -102,6 +115,7 @@ describe('API Presets Resolver', () => {
       'claude-4',
       'gpt-5.6-terra',
     ])
+    expect(resolveAvailableModels(presets[2], presets, settings)).toEqual([])
     expect(resolveAvailableModels(undefined, presets, settings)).toEqual([
       'extra-model',
       'claude-4',

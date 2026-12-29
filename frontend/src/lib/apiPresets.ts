@@ -9,7 +9,11 @@ const DEFAULT_OPENAI_MODELS = ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1', 'gpt-4.1-mini
 export function isSafeHttpUrl(url: string): boolean {
   try {
     const parsed = new URL(url.trim())
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      !parsed.username &&
+      !parsed.password
+    )
   } catch {
     return false
   }
@@ -50,10 +54,25 @@ export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
       ? settings.purchase_url.trim()
       : ''
 
+  if (normalizeUrl(defaultBase) === normalizeUrl(DEFAULT_OPENAI_BASE)) {
+    const mergedModels = dedupeStrings([...defaultModels, ...DEFAULT_OPENAI_MODELS])
+    return [
+      {
+        id: 'default',
+        name: defaultBase,
+        api_base: defaultBase,
+        default_model: mergedModels[0] || defaultModel,
+        models: mergedModels,
+        purchase_url: defaultPurchaseUrl || 'https://platform.openai.com/api-keys',
+        api_style: 'chat',
+      },
+    ]
+  }
+
   return [
     {
       id: 'default',
-      name: '默认服务',
+      name: defaultBase,
       api_base: defaultBase,
       default_model: defaultModels[0] || defaultModel,
       models: defaultModels,
@@ -62,7 +81,7 @@ export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
     },
     {
       id: 'openai',
-      name: 'OpenAI',
+      name: DEFAULT_OPENAI_BASE,
       api_base: DEFAULT_OPENAI_BASE,
       default_model: DEFAULT_OPENAI_MODELS[0],
       models: DEFAULT_OPENAI_MODELS,
@@ -102,11 +121,10 @@ export function resolveAvailableModels(
   settings: Settings,
 ): string[] {
   if (selectedPreset) {
-    const presetModels = dedupeStrings([
+    return dedupeStrings([
       selectedPreset.default_model,
       ...(selectedPreset.models ?? []),
     ])
-    if (presetModels.length > 0) return presetModels
   }
 
   return dedupeStrings([

@@ -182,24 +182,24 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-2 md:space-y-3">
-            <Label htmlFor="api-preset" className="text-sm md:text-base">API 服务 / 地址</Label>
+            <Label htmlFor="api-preset" className="text-sm md:text-base">API 地址</Label>
             <Select
               value={isCustomPreset ? CUSTOM_PRESET_ID : tempSettings.presetId}
               onValueChange={handlePresetChange}
             >
-              <SelectTrigger id="api-preset" className="h-11">
-                <SelectValue placeholder="选择 API 服务" />
+              <SelectTrigger id="api-preset" className="h-11 font-mono">
+                <SelectValue placeholder="选择 API 地址" />
               </SelectTrigger>
               <SelectContent>
                 {presets.map((preset) => (
-                  <SelectItem key={preset.id} value={preset.id}>
-                    {preset.name}
+                  <SelectItem key={preset.id} value={preset.id} className="font-mono">
+                    {preset.api_base}
                   </SelectItem>
                 ))}
                 <SelectItem value={CUSTOM_PRESET_ID}>自定义 API 地址</SelectItem>
               </SelectContent>
             </Select>
-            {isCustomPreset ? (
+            {isCustomPreset && (
               <Input
                 id="base-url"
                 value={tempSettings.baseUrl}
@@ -207,12 +207,8 @@ export default function SettingsPage() {
                   setTempSettings({ ...tempSettings, baseUrl: e.target.value })
                 }
                 placeholder="https://api.openai.com/v1"
-                className="h-11"
+                className="h-11 font-mono"
               />
-            ) : (
-              <p className="text-xs md:text-sm text-muted-foreground font-mono break-all">
-                {selectedPreset.api_base}
-              </p>
             )}
           </div>
 

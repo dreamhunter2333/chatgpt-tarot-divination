@@ -18,7 +18,12 @@ def _is_safe_http_url(url: str) -> bool:
         parsed.port
     except ValueError:
         return False
-    return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+    return (
+        parsed.scheme in ("http", "https")
+        and bool(parsed.hostname)
+        and parsed.username is None
+        and parsed.password is None
+    )
 
 
 def _sanitize_http_url(url: str) -> str:
@@ -81,14 +86,12 @@ class Settings(BaseSettings):
     ad_slot: str = ""
 
     # openai settings defaults (preset 1: default)
-    default_provider_name: str = "默认服务"
     default_api_base: str = "https://api.openai.com/v1"
     default_model: str = "gpt-5.6-terra"
     model_list: str = ""
     purchase_url: str = ""
 
     # preset 2: OpenAI (configurable via env)
-    openai_provider_name: str = "OpenAI"
     openai_api_base: str = "https://api.openai.com/v1"
     openai_default_model: str = "gpt-4o-mini"
     openai_model_list: str = "gpt-4o-mini,gpt-4o,gpt-4.1,gpt-4.1-mini,o4-mini"
@@ -121,21 +124,15 @@ class Settings(BaseSettings):
         return f"{max_reqs}req/{time_window_seconds}seconds"
 
     def _build_default_presets(self) -> list[ApiPreset]:
+        default_base = _sanitize_http_url(self.default_api_base) or "https://api.openai.com/v1"
         default_models = _dedupe_strings(
             ([self.default_model] if self.default_model.strip() else [])
             + _parse_str_list(self.model_list)
         )
         default_style = self.api_style if self.api_style in _VALID_API_STYLES else "chat"
-        default_preset = ApiPreset(
-            id="default",
-            name=self.default_provider_name.strip() or "默认服务",
-            api_base=_sanitize_http_url(self.default_api_base) or "https://api.openai.com/v1",
-            default_model=default_models[0] if default_models else self.default_model.strip(),
-            models=default_models,
-            purchase_url=_sanitize_http_url(self.purchase_url),
-            api_style=default_style,
-        )
+        default_purchase_url = _sanitize_http_url(self.purchase_url)
 
+        openai_base = _sanitize_http_url(self.openai_api_base) or "https://api.openai.com/v1"
         openai_models = _dedupe_strings(
             ([self.openai_default_model] if self.openai_default_model.strip() else [])
             + _parse_str_list(self.openai_model_list)
@@ -143,16 +140,42 @@ class Settings(BaseSettings):
         openai_style = (
             self.openai_api_style if self.openai_api_style in _VALID_API_STYLES else "chat"
         )
-        openai_preset = ApiPreset(
-            id="openai",
-            name=self.openai_provider_name.strip() or "OpenAI",
-            api_base=_sanitize_http_url(self.openai_api_base) or "https://api.openai.com/v1",
-            default_model=openai_models[0] if openai_models else self.openai_default_model.strip(),
-            models=openai_models,
-            purchase_url=_sanitize_http_url(self.openai_purchase_url),
-            api_style=openai_style,
-        )
-        return [default_preset, openai_preset]
+        openai_purchase_url = _sanitize_http_url(self.openai_purchase_url)
+
+        if default_base.rstrip("/") == openai_base.rstrip("/"):
+            merged_models = _dedupe_strings(default_models + openai_models)
+            return [
+                ApiPreset(
+                    id="default",
+                    name=default_base,
+                    api_base=default_base,
+                    default_model=merged_models[0] if merged_models else self.default_model.strip(),
+                    models=merged_models,
+                    purchase_url=default_purchase_url or openai_purchase_url,
+                    api_style=default_style,
+                )
+            ]
+
+        return [
+            ApiPreset(
+                id="default",
+                name=default_base,
+                api_base=default_base,
+                default_model=default_models[0] if default_models else self.default_model.strip(),
+                models=default_models,
+                purchase_url=default_purchase_url,
+                api_style=default_style,
+            ),
+            ApiPreset(
+                id="openai",
+                name=openai_base,
+                api_base=openai_base,
+                default_model=openai_models[0] if openai_models else self.openai_default_model.strip(),
+                models=openai_models,
+                purchase_url=openai_purchase_url,
+                api_style=openai_style,
+            ),
+        ]
 
     def get_api_presets(self) -> list[ApiPreset]:
         raw = (self.api_presets or "").strip()
@@ -182,7 +205,7 @@ class Settings(BaseSettings):
                 continue
             seen_ids.add(preset_id)
 
-            name = str(item.get("name") or preset_id).strip()
+            name = str(item.get("name") or api_base).strip()
             default_model = str(item.get("default_model") or "").strip()
             raw_models = item.get("models")
             models_list: list[str] = []

@@ -16,23 +16,33 @@ class TestApiPresetsConfig(unittest.TestCase):
         )
         presets = cfg.get_api_presets()
         self.assertEqual([p.id for p in presets], ["default", "openai"])
+        self.assertEqual(presets[0].name, "https://relay.example.com/v1")
         self.assertEqual(presets[0].api_base, "https://relay.example.com/v1")
         self.assertEqual(
             presets[0].models,
             ["gpt-5.6-terra", "claude-sonnet-4", "gemini-2.5-pro"],
         )
         self.assertEqual(presets[0].purchase_url, "https://buy.example.com")
-        self.assertEqual(presets[1].name, "OpenAI")
+        self.assertEqual(presets[1].name, "https://api.openai.com/v1")
         self.assertEqual(presets[1].api_base, "https://api.openai.com/v1")
         self.assertEqual(presets[1].purchase_url, "https://platform.openai.com/api-keys")
         self.assertIn("gpt-4o-mini", presets[1].models)
+
+    def test_same_default_and_openai_url_deduplicated(self):
+        cfg = Settings(
+            _env_file=None,
+            default_api_base="https://api.openai.com/v1",
+            openai_api_base="https://api.openai.com/v1",
+        )
+        presets = cfg.get_api_presets()
+        self.assertEqual(len(presets), 1)
+        self.assertEqual(presets[0].api_base, "https://api.openai.com/v1")
 
     def test_json_api_presets_override_and_sanitization(self):
         raw_presets = json.dumps(
             [
                 {
                     "id": "sponsor",
-                    "name": "合作通道",
                     "api_base": "https://sponsor.example.com/v1",
                     "default_model": "claude-4",
                     "models": ["claude-4", "gpt-5"],
@@ -41,14 +51,16 @@ class TestApiPresetsConfig(unittest.TestCase):
                 },
                 {
                     "id": "openai",
-                    "name": "OpenAI",
                     "api_base": "https://api.openai.com/v1",
                     "models": ["gpt-4o-mini"],
                     "purchase_url": "javascript:void(0)",
                 },
                 {
+                    "id": "leaked_creds",
+                    "api_base": "https://user:secret@relay.example.com/v1",
+                },
+                {
                     "id": "bad",
-                    "name": "Bad",
                     "api_base": "ftp://invalid.example.com",
                 },
             ]
@@ -56,6 +68,7 @@ class TestApiPresetsConfig(unittest.TestCase):
         cfg = Settings(_env_file=None, api_presets=raw_presets)
         presets = cfg.get_api_presets()
         self.assertEqual([p.id for p in presets], ["sponsor", "openai"])
+        self.assertEqual(presets[0].name, "https://sponsor.example.com/v1")
         self.assertEqual(presets[0].api_style, "messages")
         self.assertEqual(presets[0].purchase_url, "https://a.example.com")
         self.assertEqual(presets[1].purchase_url, "")
@@ -64,7 +77,8 @@ class TestApiPresetsConfig(unittest.TestCase):
     def test_invalid_api_presets_json_falls_back(self):
         cfg = Settings(_env_file=None, api_presets="{not-json")
         presets = cfg.get_api_presets()
-        self.assertEqual([p.id for p in presets], ["default", "openai"])
+        self.assertEqual(len(presets), 1)
+        self.assertEqual(presets[0].api_base, "https://api.openai.com/v1")
 
 
 if __name__ == "__main__":
