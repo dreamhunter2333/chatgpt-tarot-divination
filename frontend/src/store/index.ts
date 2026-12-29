@@ -10,11 +10,6 @@ export function isDarkThemePreset(preset: ThemePreset): boolean {
   return preset === 'starlight' || preset === 'amethyst'
 }
 
-export interface PurchaseLink {
-  label: string
-  url: string
-}
-
 export interface ApiPreset {
   id: string
   name: string
@@ -22,7 +17,6 @@ export interface ApiPreset {
   default_model?: string
   models?: string[]
   purchase_url?: string
-  purchase_urls?: PurchaseLink[]
   api_style?: ApiStyle
 }
 
@@ -53,7 +47,6 @@ export interface Settings {
   purchase_url?: string
   api_presets?: ApiPreset[]
   model_list?: string[]
-  purchase_urls?: PurchaseLink[]
 }
 
 interface GlobalState {

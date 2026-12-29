@@ -3,7 +3,7 @@ import {
   CUSTOM_PRESET_ID,
   resolveAvailableModels,
   resolveEffectivePresets,
-  resolvePurchaseLinks,
+  resolvePresetPurchaseUrl,
   resolveSelectedPresetId,
 } from '../apiPresets'
 import type { Settings } from '@/store'
@@ -23,11 +23,10 @@ describe('API Presets Resolver', () => {
     expect(presets[0].id).toBe('default')
     expect(presets[0].api_base).toBe('https://proxy.example.com/v1')
     expect(presets[0].models).toContain('gpt-5.6-terra')
-    expect(presets[0].purchase_urls).toEqual([
-      { label: '获取 API KEY', url: 'https://shop.example.com' },
-    ])
+    expect(presets[0].purchase_url).toBe('https://shop.example.com')
     expect(presets[1].id).toBe('openai')
     expect(presets[1].api_base).toBe('https://api.openai.com/v1')
+    expect(presets[1].purchase_url).toBe('https://platform.openai.com/api-keys')
   })
 
   it('disambiguates presets sharing the same api_base via presetId and falls back to custom', () => {
@@ -68,7 +67,7 @@ describe('API Presets Resolver', () => {
     ).toBe(CUSTOM_PRESET_ID)
   })
 
-  it('resolves models and filters unsafe purchase URLs', () => {
+  it('links purchase_url 1:1 to selected preset and filters unsafe URLs', () => {
     const settings: Settings = {
       fetched: true,
       error: null,
@@ -79,16 +78,23 @@ describe('API Presets Resolver', () => {
           api_base: 'https://relay.example.com/v1',
           default_model: 'claude-4',
           models: ['claude-4', 'gpt-5.6-terra'],
-          purchase_urls: [
-            { label: '官方通道', url: 'https://buy.example.com' },
-            { label: 'XSS', url: 'javascript:alert(1)' },
-            { label: '重复链接', url: 'https://buy.example.com' },
-          ],
+          purchase_url: 'https://buy.example.com',
           api_style: 'messages',
+        },
+        {
+          id: 'unsafe',
+          name: 'Unsafe',
+          api_base: 'https://unsafe.example.com/v1',
+          purchase_url: 'javascript:alert(1)',
+        },
+        {
+          id: 'empty',
+          name: 'Empty',
+          api_base: 'https://empty.example.com/v1',
+          purchase_url: '',
         },
       ],
       model_list: ['extra-model'],
-      purchase_urls: [{ label: '全局购买', url: 'https://global.example.com' }],
     }
 
     const presets = resolveEffectivePresets(settings)
@@ -102,17 +108,9 @@ describe('API Presets Resolver', () => {
       'gpt-5.6-terra',
     ])
 
-    expect(resolvePurchaseLinks(presets[0], settings)).toEqual([
-      { label: '官方通道', url: 'https://buy.example.com' },
-    ])
-    expect(
-      resolvePurchaseLinks(
-        { id: 'empty', name: '无链接服务', api_base: 'https://empty.example.com/v1' },
-        settings,
-      ),
-    ).toEqual([])
-    expect(resolvePurchaseLinks(undefined, settings)).toEqual([
-      { label: '全局购买', url: 'https://global.example.com' },
-    ])
+    expect(resolvePresetPurchaseUrl(presets[0])).toBe('https://buy.example.com')
+    expect(resolvePresetPurchaseUrl(presets[1])).toBe('')
+    expect(resolvePresetPurchaseUrl(presets[2])).toBe('')
+    expect(resolvePresetPurchaseUrl(undefined)).toBe('')
   })
 })

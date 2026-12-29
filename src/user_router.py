@@ -37,7 +37,6 @@ async def info(user: Optional[User] = Depends(get_user)):
         purchase_url=settings.purchase_url,
         api_presets=api_presets,
         model_list=settings.get_model_list(api_presets),
-        purchase_urls=settings.get_purchase_urls(api_presets),
     )
 
 

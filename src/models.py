@@ -2,11 +2,6 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
-class PurchaseLink(BaseModel):
-    label: str
-    url: str
-
-
 class ApiPreset(BaseModel):
     id: str
     name: str
@@ -14,7 +9,6 @@ class ApiPreset(BaseModel):
     default_model: str = ""
     models: list[str] = Field(default_factory=list)
     purchase_url: str = ""
-    purchase_urls: list[PurchaseLink] = Field(default_factory=list)
     api_style: str = "chat"
 
 
@@ -32,7 +26,6 @@ class SettingsInfo(BaseModel):
     purchase_url: str = ""
     api_presets: list[ApiPreset] = Field(default_factory=list)
     model_list: list[str] = Field(default_factory=list)
-    purchase_urls: list[PurchaseLink] = Field(default_factory=list)
 
 
 class OauthBody(BaseModel):

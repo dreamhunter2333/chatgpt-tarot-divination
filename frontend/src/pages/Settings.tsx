@@ -13,7 +13,7 @@ import {
   CUSTOM_PRESET_ID,
   resolveAvailableModels,
   resolveEffectivePresets,
-  resolvePurchaseLinks,
+  resolvePresetPurchaseUrl,
   resolveSelectedPresetId,
   resolveValidApiStyle,
 } from '@/lib/apiPresets'
@@ -90,9 +90,9 @@ export default function SettingsPage() {
     [selectedPreset, presets, settings],
   )
 
-  const purchaseLinks = useMemo(
-    () => resolvePurchaseLinks(selectedPreset, settings),
-    [selectedPreset, settings],
+  const purchaseUrl = useMemo(
+    () => resolvePresetPurchaseUrl(selectedPreset),
+    [selectedPreset],
   )
 
   const modelSelectValue =
@@ -217,24 +217,19 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-2 md:space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <Label htmlFor="api-key" className="text-sm md:text-base">API 密钥</Label>
-              {purchaseLinks.length > 0 && (
-                <div className="flex flex-wrap items-center gap-3">
-                  {purchaseLinks.map((link) => (
-                    <Button
-                      key={link.url}
-                      type="button"
-                      variant="link"
-                      size="sm"
-                      onClick={() => openPurchaseLink(link.url)}
-                      className="h-auto p-0 gap-1"
-                    >
-                      {link.label}
-                      <ExternalLink className="h-3 w-3" />
-                    </Button>
-                  ))}
-                </div>
+              {purchaseUrl && (
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  onClick={() => openPurchaseLink(purchaseUrl)}
+                  className="h-auto p-0 gap-1"
+                >
+                  获取 API KEY
+                  <ExternalLink className="h-3 w-3" />
+                </Button>
               )}
             </div>
             <Input

@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from src.models import ApiPreset, PurchaseLink
+from src.models import ApiPreset
 
 _logger = logging.getLogger(__name__)
 _VALID_API_STYLES = ("chat", "responses", "messages")
@@ -19,6 +19,11 @@ def _is_safe_http_url(url: str) -> bool:
     except ValueError:
         return False
     return parsed.scheme in ("http", "https") and bool(parsed.hostname)
+
+
+def _sanitize_http_url(url: str) -> str:
+    cleaned = (url or "").strip()
+    return cleaned if _is_safe_http_url(cleaned) else ""
 
 
 def _dedupe_strings(items: list[str]) -> list[str]:
@@ -44,52 +49,6 @@ def _parse_str_list(raw: str) -> list[str]:
         except (ValueError, TypeError):
             _logger.warning("Failed to parse JSON string list from config, falling back to comma split")
     return _dedupe_strings(text.split(","))
-
-
-def _dedupe_purchase_links(links: list[PurchaseLink]) -> list[PurchaseLink]:
-    result: list[PurchaseLink] = []
-    seen: set[str] = set()
-    for link in links:
-        url = link.url.strip()
-        if not _is_safe_http_url(url) or url in seen:
-            continue
-        seen.add(url)
-        label = link.label.strip() or "获取 API KEY"
-        result.append(PurchaseLink(label=label, url=url))
-    return result
-
-
-def _parse_purchase_links(raw: str, default_label: str = "获取 API KEY") -> list[PurchaseLink]:
-    text = (raw or "").strip()
-    if not text:
-        return []
-    links: list[PurchaseLink] = []
-    if text.startswith("["):
-        try:
-            parsed = json.loads(text)
-            if isinstance(parsed, list):
-                for idx, item in enumerate(parsed, start=1):
-                    if isinstance(item, dict):
-                        url = str(item.get("url", "")).strip()
-                        label = str(item.get("label") or item.get("name") or f"{default_label} {idx}").strip()
-                        if url:
-                            links.append(PurchaseLink(label=label, url=url))
-                    elif isinstance(item, str) and item.strip():
-                        label = default_label if len(parsed) == 1 else f"{default_label} {idx}"
-                        links.append(PurchaseLink(label=label, url=item.strip()))
-                return _dedupe_purchase_links(links)
-        except (ValueError, TypeError):
-            _logger.warning("Failed to parse purchase_url_list JSON, falling back to comma split")
-
-    parts = [p.strip() for p in text.split(",") if p.strip()]
-    for idx, part in enumerate(parts, start=1):
-        if "|" in part:
-            label, url = part.split("|", 1)
-            links.append(PurchaseLink(label=label.strip() or default_label, url=url.strip()))
-        else:
-            label = default_label if len(parts) == 1 else f"{default_label} {idx}"
-            links.append(PurchaseLink(label=label, url=part))
-    return _dedupe_purchase_links(links)
 
 
 class Settings(BaseSettings):
@@ -121,15 +80,14 @@ class Settings(BaseSettings):
     ad_client: str = ""
     ad_slot: str = ""
 
-    # openai settings defaults & preset lists
+    # openai settings defaults (preset 1: default)
     default_provider_name: str = "默认服务"
     default_api_base: str = "https://api.openai.com/v1"
     default_model: str = "gpt-5.6-terra"
     model_list: str = ""
     purchase_url: str = ""
-    purchase_url_list: str = ""
 
-    # secondary OpenAI preset (configurable via env)
+    # preset 2: OpenAI (configurable via env)
     openai_provider_name: str = "OpenAI"
     openai_api_base: str = "https://api.openai.com/v1"
     openai_default_model: str = "gpt-4o-mini"
@@ -167,23 +125,14 @@ class Settings(BaseSettings):
             ([self.default_model] if self.default_model.strip() else [])
             + _parse_str_list(self.model_list)
         )
-        default_purchase_links: list[PurchaseLink] = []
-        if self.purchase_url.strip():
-            default_purchase_links.append(
-                PurchaseLink(label="获取 API KEY", url=self.purchase_url.strip())
-            )
-        default_purchase_links.extend(_parse_purchase_links(self.purchase_url_list))
-        default_purchase_links = _dedupe_purchase_links(default_purchase_links)
-
         default_style = self.api_style if self.api_style in _VALID_API_STYLES else "chat"
         default_preset = ApiPreset(
             id="default",
             name=self.default_provider_name.strip() or "默认服务",
-            api_base=self.default_api_base.strip() or "https://api.openai.com/v1",
+            api_base=_sanitize_http_url(self.default_api_base) or "https://api.openai.com/v1",
             default_model=default_models[0] if default_models else self.default_model.strip(),
             models=default_models,
-            purchase_url=default_purchase_links[0].url if default_purchase_links else "",
-            purchase_urls=default_purchase_links,
+            purchase_url=_sanitize_http_url(self.purchase_url),
             api_style=default_style,
         )
 
@@ -191,22 +140,16 @@ class Settings(BaseSettings):
             ([self.openai_default_model] if self.openai_default_model.strip() else [])
             + _parse_str_list(self.openai_model_list)
         )
-        openai_purchase_links = _dedupe_purchase_links(
-            [PurchaseLink(label="OpenAI API Keys", url=self.openai_purchase_url.strip())]
-            if self.openai_purchase_url.strip()
-            else []
-        )
         openai_style = (
             self.openai_api_style if self.openai_api_style in _VALID_API_STYLES else "chat"
         )
         openai_preset = ApiPreset(
             id="openai",
             name=self.openai_provider_name.strip() or "OpenAI",
-            api_base=self.openai_api_base.strip() or "https://api.openai.com/v1",
+            api_base=_sanitize_http_url(self.openai_api_base) or "https://api.openai.com/v1",
             default_model=openai_models[0] if openai_models else self.openai_default_model.strip(),
             models=openai_models,
-            purchase_url=openai_purchase_links[0].url if openai_purchase_links else "",
-            purchase_urls=openai_purchase_links,
+            purchase_url=_sanitize_http_url(self.openai_purchase_url),
             api_style=openai_style,
         )
         return [default_preset, openai_preset]
@@ -231,8 +174,8 @@ class Settings(BaseSettings):
         for idx, item in enumerate(parsed):
             if not isinstance(item, dict):
                 continue
-            api_base = str(item.get("api_base", "")).strip()
-            if not _is_safe_http_url(api_base):
+            api_base = _sanitize_http_url(str(item.get("api_base", "")))
+            if not api_base:
                 continue
             preset_id = str(item.get("id") or f"preset_{idx + 1}").strip()
             if not preset_id or preset_id in seen_ids:
@@ -250,24 +193,7 @@ class Settings(BaseSettings):
             models = _dedupe_strings(([default_model] if default_model else []) + models_list)
             resolved_default_model = default_model or (models[0] if models else "")
 
-            links: list[PurchaseLink] = []
-            single_purchase_url = str(item.get("purchase_url") or "").strip()
-            if single_purchase_url:
-                links.append(PurchaseLink(label=f"获取 {name} API KEY", url=single_purchase_url))
-            raw_purchase_urls = item.get("purchase_urls")
-            if isinstance(raw_purchase_urls, list):
-                for l_idx, link_item in enumerate(raw_purchase_urls, start=1):
-                    if isinstance(link_item, dict):
-                        url = str(link_item.get("url", "")).strip()
-                        label = str(link_item.get("label") or link_item.get("name") or f"获取 API KEY {l_idx}").strip()
-                        if url:
-                            links.append(PurchaseLink(label=label, url=url))
-                    elif isinstance(link_item, str) and link_item.strip():
-                        links.append(PurchaseLink(label=f"获取 API KEY {l_idx}", url=link_item.strip()))
-            elif isinstance(raw_purchase_urls, str):
-                links.extend(_parse_purchase_links(raw_purchase_urls))
-            links = _dedupe_purchase_links(links)
-
+            purchase_url = _sanitize_http_url(str(item.get("purchase_url") or ""))
             raw_style = str(item.get("api_style") or "chat").strip()
             api_style = raw_style if raw_style in _VALID_API_STYLES else "chat"
 
@@ -278,8 +204,7 @@ class Settings(BaseSettings):
                     api_base=api_base,
                     default_model=resolved_default_model,
                     models=models,
-                    purchase_url=links[0].url if links else "",
-                    purchase_urls=links,
+                    purchase_url=purchase_url,
                     api_style=api_style,
                 )
             )
@@ -295,16 +220,6 @@ class Settings(BaseSettings):
             combined.extend(preset.models)
         combined.extend(_parse_str_list(self.model_list))
         return _dedupe_strings(combined)
-
-    def get_purchase_urls(self, presets: list[ApiPreset] | None = None) -> list[PurchaseLink]:
-        active_presets = presets if presets is not None else self.get_api_presets()
-        combined: list[PurchaseLink] = []
-        for preset in active_presets:
-            combined.extend(preset.purchase_urls)
-        if self.purchase_url.strip():
-            combined.append(PurchaseLink(label="获取 API KEY", url=self.purchase_url.strip()))
-        combined.extend(_parse_purchase_links(self.purchase_url_list))
-        return _dedupe_purchase_links(combined)
 
 
 settings = Settings()

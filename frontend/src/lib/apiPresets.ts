@@ -1,4 +1,4 @@
-import type { ApiPreset, ApiStyle, PurchaseLink, Settings } from '@/store'
+import type { ApiPreset, ApiStyle, Settings } from '@/store'
 
 export const CUSTOM_PRESET_ID = '__custom__'
 export const CUSTOM_MODEL_VALUE = '__custom__'
@@ -32,21 +32,6 @@ function dedupeStrings(items: readonly (string | undefined)[]): string[] {
   return result
 }
 
-function dedupePurchaseLinks(links: readonly PurchaseLink[]): PurchaseLink[] {
-  const result: PurchaseLink[] = []
-  const seen = new Set<string>()
-  for (const link of links) {
-    const url = (link.url ?? '').trim()
-    if (!isSafeHttpUrl(url) || seen.has(url)) continue
-    seen.add(url)
-    result.push({
-      label: (link.label ?? '').trim() || '获取 API KEY',
-      url,
-    })
-  }
-  return result
-}
-
 export function resolveValidApiStyle(style?: string): ApiStyle {
   if (style === 'responses' || style === 'messages') return style
   return 'chat'
@@ -60,10 +45,10 @@ export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
   const defaultBase = (settings.default_api_base || DEFAULT_OPENAI_BASE).trim()
   const defaultModel = (settings.default_model || 'gpt-5.6-terra').trim()
   const defaultModels = dedupeStrings([defaultModel, ...(settings.model_list ?? [])])
-  const defaultLinks = dedupePurchaseLinks([
-    ...(settings.purchase_url ? [{ label: '获取 API KEY', url: settings.purchase_url }] : []),
-    ...(settings.purchase_urls ?? []),
-  ])
+  const defaultPurchaseUrl =
+    settings.purchase_url && isSafeHttpUrl(settings.purchase_url)
+      ? settings.purchase_url.trim()
+      : ''
 
   return [
     {
@@ -72,8 +57,7 @@ export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
       api_base: defaultBase,
       default_model: defaultModels[0] || defaultModel,
       models: defaultModels,
-      purchase_url: defaultLinks[0]?.url || '',
-      purchase_urls: defaultLinks,
+      purchase_url: defaultPurchaseUrl,
       api_style: 'chat',
     },
     {
@@ -83,7 +67,6 @@ export function resolveEffectivePresets(settings: Settings): ApiPreset[] {
       default_model: DEFAULT_OPENAI_MODELS[0],
       models: DEFAULT_OPENAI_MODELS,
       purchase_url: 'https://platform.openai.com/api-keys',
-      purchase_urls: [{ label: 'OpenAI API Keys', url: 'https://platform.openai.com/api-keys' }],
       api_style: 'chat',
     },
   ]
@@ -133,21 +116,12 @@ export function resolveAvailableModels(
   ])
 }
 
-export function resolvePurchaseLinks(
-  selectedPreset: ApiPreset | undefined,
-  settings: Settings,
-): PurchaseLink[] {
-  if (selectedPreset) {
-    return dedupePurchaseLinks([
-      ...(selectedPreset.purchase_urls ?? []),
-      ...(selectedPreset.purchase_url
-        ? [{ label: '获取 API KEY', url: selectedPreset.purchase_url }]
-        : []),
-    ])
-  }
-
-  return dedupePurchaseLinks([
-    ...(settings.purchase_urls ?? []),
-    ...(settings.purchase_url ? [{ label: '获取 API KEY', url: settings.purchase_url }] : []),
-  ])
+/**
+ * 1:1 purchase URL linked strictly to the currently selected API preset.
+ * Returns empty string when the preset has no purchase URL or when custom API base is selected.
+ */
+export function resolvePresetPurchaseUrl(selectedPreset: ApiPreset | undefined): string {
+  if (!selectedPreset?.purchase_url) return ''
+  const trimmed = selectedPreset.purchase_url.trim()
+  return isSafeHttpUrl(trimmed) ? trimmed : ''
 }
