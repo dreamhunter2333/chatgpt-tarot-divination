@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,14 +8,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { DivinationCardHeader } from '@/components/DivinationCardHeader'
 import { useGlobalState, type ApiStyle } from '@/store'
+import {
+  CUSTOM_MODEL_VALUE,
+  CUSTOM_PRESET_ID,
+  resolveApiStyleForModel,
+  resolveAvailableModelOptions,
+  resolveEffectivePresets,
+  resolvePresetPurchaseUrl,
+  resolveSelectedPresetId,
+} from '@/lib/apiPresets'
 import { Save, Settings as SettingsIcon, ExternalLink, CheckCircle2, BookOpen, ArrowRight } from 'lucide-react'
 import { GithubIcon } from '@/components/GithubIcon'
 
 export default function SettingsPage() {
   const { customOpenAISettings, setCustomOpenAISettings, settings } = useGlobalState()
 
+  const presets = useMemo(() => resolveEffectivePresets(settings), [settings])
+
   const [tempSettings, setTempSettings] = useState({
     enable: false,
+    presetId: '',
     baseUrl: '',
     apiKey: '',
     model: '',
@@ -23,33 +35,119 @@ export default function SettingsPage() {
     temperature: 0.9,
     reasoningEffort: '',
   })
+  const [useCustomModelInput, setUseCustomModelInput] = useState(false)
 
   const [loading, setLoading] = useState(false)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
+    const resolvedPresetId = resolveSelectedPresetId(presets, customOpenAISettings)
+    const matchedPreset = presets.find((p) => p.id === resolvedPresetId)
+    const resolvedBaseUrl =
+      customOpenAISettings.baseUrl ||
+      matchedPreset?.api_base ||
+      settings.default_api_base ||
+      ''
+    const resolvedModel =
+      customOpenAISettings.model ||
+      matchedPreset?.default_model ||
+      settings.default_model ||
+      ''
+    const availableModelOptions = resolveAvailableModelOptions(matchedPreset, presets, settings)
+    const availableModelNames = availableModelOptions.map((opt) => opt.model)
+    const hasSavedCustomConfig = Boolean(
+      customOpenAISettings.presetId ||
+      customOpenAISettings.baseUrl ||
+      customOpenAISettings.apiKey ||
+      customOpenAISettings.model,
+    )
+    const resolvedApiStyle = hasSavedCustomConfig
+      ? customOpenAISettings.apiStyle || 'chat'
+      : resolveApiStyleForModel(resolvedModel, availableModelOptions)
+
     setTempSettings({
       enable: customOpenAISettings.enable,
-      baseUrl: customOpenAISettings.baseUrl || settings.default_api_base || '',
+      presetId: resolvedPresetId,
+      baseUrl: resolvedBaseUrl,
       apiKey: customOpenAISettings.apiKey || '',
-      model: customOpenAISettings.model || settings.default_model || '',
-      apiStyle: customOpenAISettings.apiStyle || 'chat',
+      model: resolvedModel,
+      apiStyle: resolvedApiStyle,
       temperature: customOpenAISettings.temperature ?? 0.9,
       reasoningEffort: customOpenAISettings.reasoningEffort || '',
     })
-  }, [customOpenAISettings, settings])
+    setUseCustomModelInput(Boolean(resolvedModel) && !availableModelNames.includes(resolvedModel))
+  }, [customOpenAISettings, settings, presets])
 
-  const goToPurchase = () => {
-    if (settings.purchase_url) {
-      window.open(settings.purchase_url, '_blank', 'noopener,noreferrer')
+  const selectedPreset = useMemo(
+    () => presets.find((p) => p.id === tempSettings.presetId),
+    [presets, tempSettings.presetId],
+  )
+
+  const isCustomPreset = tempSettings.presetId === CUSTOM_PRESET_ID || !selectedPreset
+
+  const availableModelOptions = useMemo(
+    () => resolveAvailableModelOptions(selectedPreset, presets, settings),
+    [selectedPreset, presets, settings],
+  )
+
+  const purchaseUrl = useMemo(
+    () => resolvePresetPurchaseUrl(selectedPreset),
+    [selectedPreset],
+  )
+
+  const modelSelectValue =
+    useCustomModelInput || !availableModelOptions.some((opt) => opt.model === tempSettings.model)
+      ? CUSTOM_MODEL_VALUE
+      : tempSettings.model
+
+  const handlePresetChange = (nextPresetId: string) => {
+    if (nextPresetId === CUSTOM_PRESET_ID) {
+      setTempSettings((prev) => ({
+        ...prev,
+        presetId: CUSTOM_PRESET_ID,
+        apiKey: prev.presetId === CUSTOM_PRESET_ID ? prev.apiKey : '',
+      }))
+      return
     }
+
+    const nextPreset = presets.find((p) => p.id === nextPresetId)
+    if (!nextPreset) return
+
+    setTempSettings((prev) => ({
+      ...prev,
+      presetId: nextPreset.id,
+      baseUrl: nextPreset.api_base,
+      apiKey: prev.presetId === nextPreset.id ? prev.apiKey : '',
+    }))
+  }
+
+  const handleModelSelectChange = (value: string) => {
+    if (value === CUSTOM_MODEL_VALUE) {
+      setUseCustomModelInput(true)
+      return
+    }
+    setUseCustomModelInput(false)
+    const nextApiStyle = resolveApiStyleForModel(value, availableModelOptions)
+    setTempSettings((prev) => ({
+      ...prev,
+      model: value,
+      apiStyle: nextApiStyle,
+    }))
+  }
+
+  const openPurchaseLink = (url: string) => {
+    window.open(url, '_blank', 'noopener,noreferrer')
   }
 
   const saveSettings = async () => {
     setLoading(true)
     setSaved(false)
     try {
-      setCustomOpenAISettings(tempSettings)
+      setCustomOpenAISettings({
+        ...tempSettings,
+        baseUrl: tempSettings.baseUrl.trim(),
+        model: tempSettings.model.trim(),
+      })
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
     } finally {
@@ -57,12 +155,10 @@ export default function SettingsPage() {
     }
   }
 
-  const hasPurchaseUrl = Boolean(settings.purchase_url)
-
   return (
     <DivinationCardHeader
       title="API 设置"
-      description="自定义您的 OpenAI API 配置"
+      description="选择预设服务或自定义您的 API 配置"
       icon={SettingsIcon}
     >
       <div className="w-full max-w-3xl mx-auto">
@@ -82,26 +178,49 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-2 md:space-y-3">
-            <Label htmlFor="base-url" className="text-sm md:text-base">API 地址</Label>
-            <Input
-              id="base-url"
-              value={tempSettings.baseUrl}
-              onChange={(e) =>
-                setTempSettings({ ...tempSettings, baseUrl: e.target.value })
-              }
-              placeholder="https://api.openai.com"
-              className="h-11"
-            />
+            <Label htmlFor="api-preset" className="text-sm md:text-base">API 地址</Label>
+            <Select
+              value={isCustomPreset ? CUSTOM_PRESET_ID : tempSettings.presetId}
+              onValueChange={handlePresetChange}
+            >
+              <SelectTrigger id="api-preset" className="h-11 font-mono">
+                <SelectValue placeholder="选择 API 地址" />
+              </SelectTrigger>
+              <SelectContent>
+                {presets.map((preset) => (
+                  <SelectItem key={preset.id} value={preset.id} className="font-mono">
+                    {preset.api_base}
+                  </SelectItem>
+                ))}
+                <SelectItem value={CUSTOM_PRESET_ID}>自定义 API 地址</SelectItem>
+              </SelectContent>
+            </Select>
+            {isCustomPreset && (
+              <Input
+                id="base-url"
+                value={tempSettings.baseUrl}
+                onChange={(e) =>
+                  setTempSettings((prev) => ({
+                    ...prev,
+                    baseUrl: e.target.value,
+                    apiKey: '',
+                  }))
+                }
+                placeholder="https://api.openai.com/v1"
+                className="h-11 font-mono"
+              />
+            )}
           </div>
 
           <div className="space-y-2 md:space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <Label htmlFor="api-key" className="text-sm md:text-base">API 密钥</Label>
-              {hasPurchaseUrl && (
+              {purchaseUrl && (
                 <Button
+                  type="button"
                   variant="link"
                   size="sm"
-                  onClick={goToPurchase}
+                  onClick={() => openPurchaseLink(purchaseUrl)}
                   className="h-auto p-0 gap-1"
                 >
                   获取 API KEY
@@ -122,16 +241,31 @@ export default function SettingsPage() {
           </div>
 
           <div className="space-y-2 md:space-y-3">
-            <Label htmlFor="model" className="text-sm md:text-base">模型</Label>
-            <Input
-              id="model"
-              value={tempSettings.model}
-              onChange={(e) =>
-                setTempSettings({ ...tempSettings, model: e.target.value })
-              }
-              placeholder="gpt-5.6-terra"
-              className="h-11"
-            />
+            <Label htmlFor="model-select" className="text-sm md:text-base">模型</Label>
+            <Select value={modelSelectValue} onValueChange={handleModelSelectChange}>
+              <SelectTrigger id="model-select" className="h-11">
+                <SelectValue placeholder="选择模型" />
+              </SelectTrigger>
+              <SelectContent>
+                {availableModelOptions.map((opt) => (
+                  <SelectItem key={opt.model} value={opt.model}>
+                    {opt.model} ({opt.api_style})
+                  </SelectItem>
+                ))}
+                <SelectItem value={CUSTOM_MODEL_VALUE}>自定义模型</SelectItem>
+              </SelectContent>
+            </Select>
+            {modelSelectValue === CUSTOM_MODEL_VALUE && (
+              <Input
+                id="model"
+                value={tempSettings.model}
+                onChange={(e) =>
+                  setTempSettings({ ...tempSettings, model: e.target.value })
+                }
+                placeholder="gpt-5.6-terra"
+                className="h-11"
+              />
+            )}
           </div>
 
           <div className="space-y-2 md:space-y-3">
