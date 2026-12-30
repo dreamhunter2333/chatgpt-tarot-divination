@@ -2,6 +2,7 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'fs'
 import path from 'path'
+import vibegarden from 'vibegarden/vite'
 import {
   DEFAULT_SITE_URL,
   extractDivinationKeys,
@@ -47,6 +48,7 @@ export default defineConfig({
   plugins: [
     react(),
     sitemapPlugin(),
+    vibegarden(),
   ],
   resolve: {
     alias: {

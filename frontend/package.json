@@ -52,6 +52,7 @@
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
     "typescript": "^6.0.3",
+    "vibegarden": "^0.6.21",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
