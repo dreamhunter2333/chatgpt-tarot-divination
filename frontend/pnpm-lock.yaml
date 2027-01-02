@@ -11,9 +11,6 @@ importers:
 
   .:
     dependencies:
-      '@microsoft/fetch-event-source':
-        specifier: ^2.0.1
-        version: 2.0.1
       '@radix-ui/react-dropdown-menu':
         specifier: ^2.3.1
         version: 2.3.1(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -38,6 +35,9 @@ importers:
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
+      fetch-sse-kit:
+        specifier: ^0.1.0
+        version: 0.1.0
       iztro:
         specifier: ^2.7.1
         version: 2.7.1(typescript@6.0.3)
@@ -307,9 +307,6 @@ packages:
 
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
-
-  '@microsoft/fetch-event-source@2.0.1':
-    resolution: {integrity: sha512-W6CLUJ2eBMw3Rec70qrsEW0jOm/3twwJv21mrmj2yORiaVmVYGS4sSS5yUwvQc1ZlDLYGPnClVWmUUMagKNsfA==}
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
@@ -1199,6 +1196,10 @@ packages:
     peerDependenciesMeta:
       picomatch:
         optional: true
+
+  fetch-sse-kit@0.1.0:
+    resolution: {integrity: sha512-UR9puhX5kiGAbS0pegDuVCDFM1ofY+3bnlqPJl2NMFdRXgzvrtVa5aBQUPSdWNNhDBuvhTLUuGhPnsaQZ12sAg==}
+    engines: {node: '>=18.18.0'}
 
   file-entry-cache@11.1.5:
     resolution: {integrity: sha512-+PFTHITI08JIGhnNpGNI8T8inUpgZfk3GNEqfT9R2zZV2iFXg3CvqzSl/uEhs7TSGujYRELEANyDvS8Fj7+S7Q==}
@@ -2123,8 +2124,6 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@microsoft/fetch-event-source@2.0.1': {}
-
   '@oxc-project/types@0.163.0': {}
 
   '@radix-ui/react-arrow@1.1.21(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
@@ -2946,6 +2945,8 @@ snapshots:
   fdir@6.5.0(picomatch@4.0.7):
     optionalDependencies:
       picomatch: 4.0.7
+
+  fetch-sse-kit@0.1.0: {}
 
   file-entry-cache@11.1.5:
     dependencies:
