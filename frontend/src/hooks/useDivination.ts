@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { fetchEventSource, EventStreamContentType } from '@microsoft/fetch-event-source'
+import { fetchEventSource, EventStreamContentType } from 'fetch-sse-kit'
 import { useGlobalState } from '@/store'
 import {
   DivinationHistoryItem,
